@@ -7,3 +7,4 @@ Tools that made the data files. None of them contains anything from the game; th
 - `hints/`: the hints and the conditions they appear under; `test.py` plays through the story and looks for gaps
 - `plus/`: the text of New Game+, `memory.dat`. The recordings were made with ElevenLabs and are not kept here, the finished sounds are in `data/memory.dat`
 - `wide/`: what is beside the narrow rooms. `paint.py` needs whole room pictures exported from your own copy and the LaMa model, `gen.py` paints with Stable Diffusion, `pick.txt` says which version is used, `fix.py` has the rooms that wanted handwork; writes `sides.dat`
+- `wide/water.py`: outlines of the water in each room, height of its waves, `water.dat`

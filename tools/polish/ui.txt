@@ -198,7 +198,7 @@ Go to the door of the planetarium. The rod shines on the floor near the cave of 
 Go to the place with the tusks. The jaw bone is missing from the bones.|Idź do miejsca z kłami. Wśród kości brakuje kości szczęki.
 Use the shovel on the grave and take the tusk. The jaw bone lies in the cave under water, near the museum.|Użyj łopaty na grobie i weź kieł. Kość szczęki leży w jaskini pod wodą, niedaleko muzeum.
 The story of Memory of the Eye is an invention of this project. Its voices are licensed voices of the ElevenLabs library, not those of the original cast.|Historia Pamięci Oka powstała na potrzeby tego projektu. Jej głosy to licencjonowane głosy z biblioteki ElevenLabs, a nie głosy oryginalnej obsady.
-Picture|Obraz
+Art style|Styl grafiki
 Sound and subtitles|Dźwięk i napisy
 Look at the other side|Spójrz na drugą stronę
 Look back into this world|Wróć wzrokiem do tego świata
@@ -271,3 +271,12 @@ THE END: THE LAMPLIGHTERS|KONIEC: LATARNICY
 THE END: THE ONE WHO STAYED|KONIEC: TEN, KTÓRY ZOSTAŁ
 The other side (New Game+)|Druga strona (New Game+)
 The other side, in New Game+|Druga strona, w New Game+
+Hard mode|Tryb trudny
+No hints and no marks. What wants to be found only shows itself when you stand near it.|Bez podpowiedzi i oznaczeń. To, co jest do znalezienia, pokazuje się dopiero, gdy stoisz blisko.
+Hard mode: look for yourself|Tryb trudny: poszukaj samodzielnie
+Hard mode: no hints|Tryb trudny: bez podpowiedzi
+Painted sides|Domalowane boki
+Narrow rooms go on to the edge of the display. What is there was painted by a network, on the model of the room.|Wąskie miejsca sięgają brzegu ekranu. Brakującą część domalowała sieć neuronowa na wzór danego miejsca.
+Real waves|Prawdziwe fale
+Classic|Klasyczna
+Waves, reflections that break on them, and glitter, or the calmer water of before.|Fale, łamiące się na nich odbicia i blask albo dawna, spokojniejsza woda.

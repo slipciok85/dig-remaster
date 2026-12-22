@@ -1474,10 +1474,10 @@ index 00000000..7f9b95a1
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..153b4e49
+index 00000000..2bc79e75
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,668 @@
+@@ -0,0 +1,723 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1725,7 +1725,7 @@ index 00000000..153b4e49
 +
 +RemasterLight::RemasterLight()
 +	: _room(nullptr), _mapsOf(-1), _loaded(false), _failed(false), _glFailed(false), _upload(false), _deep(false), _back(nullptr),
-+	  _w(0), _h(0), _scrollX(0), _scrollY(0), _nextPuff(0), _program(0), _fbo(0), _out(0), _texGeo(0), _texSurf(0), _outW(0), _outH(0) {
++	  _w(0), _h(0), _scrollX(0), _scrollY(0), _nextPuff(0), _program(0), _fbo(0), _out(0), _waterW(0), _waterH(200), _horizon(0), _newWater(true), _uploadWater(false), _texGeo(0), _texSurf(0), _texWater(0), _outW(0), _outH(0) {
 +	memset(_puffs, 0, sizeof(_puffs));
 +	_floor[0] = _floor[1] = _floor[2] = 0;
 +}
@@ -1737,8 +1737,9 @@ index 00000000..153b4e49
 +		glDeleteTextures(1, &_out);
 +		glDeleteTextures(1, &_texGeo);
 +		glDeleteTextures(1, &_texSurf);
++		glDeleteTextures(1, &_texWater);
 +	}
-+	_program = _fbo = _out = _texGeo = _texSurf = 0;
++	_program = _fbo = _out = _texGeo = _texSurf = _texWater = 0;
 +	_outW = _outH = 0;
 +	_upload = true;
 +	_glFailed = false;
@@ -1785,6 +1786,48 @@ index 00000000..153b4e49
 +	_file.resize(f->size());
 +	f->read(_file.begin(), _file.size());
 +	_loaded = true;
++	return true;
++}
++
++bool RemasterLight::loadWater(int room) {
++	_water.clear();
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("water.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'W', '2'))
++		return false;
++	for (int i = f->readSint32LE(); i > 0 && !f->eos(); i--) {
++		const int id = f->readSint32LE(), w = f->readSint32LE(), h = f->readSint32LE(), horizon = f->readSint32LE();
++		const uint32 size = f->readUint32LE();
++		if (id != room) {
++			f->skip(size);
++			continue;
++		}
++		if (w < 1 || w > 4096 || h < 1 || h > 1000 || size > 4000000)
++			return false;
++		const int n = w * h;
++		Common::Array<byte> packed(size), planes(n * 4);
++		unsigned long len = planes.size();
++		if (f->read(packed.begin(), size) != size || !Common::inflateZlib(planes.begin(), &len, packed.begin(), size) || len != planes.size())
++			return false;
++		_water.resize(n * 4);
++		for (int k = 0; k < n * 4; k++)
++			_water[(k % n) * 4 + k / n] = planes[k];
++		_waterW = w;
++		_waterH = h;
++		_horizon = horizon;
++		_uploadWater = true;
++		return true;
++	}
++	return false;
++}
++
++bool RemasterLight::bindWater(int unit) {
++	if (!_room || _water.empty() || !_texWater)
++		return false;
++	glActiveTexture(GL_TEXTURE0 + unit);
++	glBindTexture(GL_TEXTURE_2D, _texWater);
++	if (_uploadWater)
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _waterW, _waterH, 0, GL_RGBA, GL_UNSIGNED_BYTE, _water.begin());
++	_uploadWater = false;
 +	return true;
 +}
 +
@@ -1849,6 +1892,14 @@ index 00000000..153b4e49
 +			_surf[i * 4] = 166 + 89 * clear / 12;
 +			_surf[i * 4 + 1] = CLIP(y - sum / count + 1, 1, 118);
 +		}
++	// The new water does all of this by itself.
++	_water.clear();
++	if (_newWater && loadWater(r.id)) {
++		for (int i = 0; i < n; i++)
++			if (!_surf[i * 4 + 1] || _surf[i * 4 + 1] < 255)
++				_surf[i * 4] = _surf[i * 4 + 1] = 0;
++		r.water = false;
++	}
 +	// Normals, from slopes over a few pixels.
 +	const float K = 3.0f;
 +	const int d = 2;
@@ -1878,6 +1929,10 @@ index 00000000..153b4e49
 +	_h = h;
 +	_scrollX = s.scrollX;
 +	_scrollY = s.scrollY;
++	if (_newWater != s.water) {
++		_newWater = s.water;
++		_mapsOf = -1;
++	}
 +	if (s.video || !s.effects || !s.hd || !s.maskValid || !load())
 +		return false;
 +	for (uint i = 0; i < _rooms.size(); i++)
@@ -1977,8 +2032,8 @@ index 00000000..153b4e49
 +	for (int i = 0; kNames[i]; i++)
 +		_uni[i] = glGetUniformLocation(_program, kNames[i]);
 +	glGenFramebuffers(1, &_fbo);
-+	GLuint *const tex[] = { &_out, &_texGeo, &_texSurf };
-+	for (int i = 0; i < 3; i++) {
++	GLuint *const tex[] = { &_out, &_texGeo, &_texSurf, &_texWater };
++	for (int i = 0; i < 4; i++) {
 +		glGenTextures(1, tex[i]);
 +		glBindTexture(GL_TEXTURE_2D, *tex[i]);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -1986,7 +2041,7 @@ index 00000000..153b4e49
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 +	}
-+	_upload = true;
++	_upload = _uploadWater = true;
 +	_glFailed = false;
 +	return true;
 +}
@@ -2148,10 +2203,10 @@ index 00000000..153b4e49
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..ea6ac2a1
+index 00000000..fec9adce
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,109 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
@@ -2210,6 +2265,12 @@ index 00000000..ea6ac2a1
 +	}
 +	bool deep() const { return _deep; }
 +
++	/** The new water of this room. Binds its map to @p unit; false if there is none. */
++	bool bindWater(int unit);
++	int horizon() const { return _horizon & 0xffff; } ///< Row where the plane of the water would end
++	int waterHeight() const { return _waterH; }
++	float wind() const { return (_horizon >> 16) / 100.0f; } ///< Height of the waves
++
 +private:
 +	struct Light {
 +		float x, y, height, ground, reach, strength, color[3], level;
@@ -2228,11 +2289,15 @@ index 00000000..ea6ac2a1
 +
 +	bool load();
 +	bool loadMaps(Room &r);
++	bool loadWater(int room);
 +	bool createGL();
 +
 +	Common::Array<Room> _rooms;
 +	Common::Array<uint16> _geo;      ///< Ground line, normal, distance
 +	Common::Array<byte> _surf;       ///< Water, waterfall, floor
++	Common::Array<byte> _water;      ///< Coverage, distance to what stands above, to the shore, calmness
++	int _waterW, _waterH, _horizon;
++	bool _newWater, _uploadWater;
 +	Common::Array<byte> _file;
 +	Room *_room;
 +	int _mapsOf;
@@ -2243,7 +2308,7 @@ index 00000000..ea6ac2a1
 +	Puff _puffs[kMaxPuffs];
 +	int _nextPuff;
 +
-+	GLuint _program, _fbo, _out, _texGeo, _texSurf;
++	GLuint _program, _fbo, _out, _texGeo, _texSurf, _texWater;
 +	int _outW, _outH;
 +	GLint _uni[24];
 +};
@@ -25489,10 +25554,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..e73516dd
+index 00000000..074bb572
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1685 @@
+@@ -0,0 +1,1800 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25536,7 +25601,8 @@ index 00000000..e73516dd
 +uniform int actCount;
 +uniform float layered;           // the scene without its actors is there as a second picture
 +uniform vec3 levels;             // black point, gain, fade
-+uniform sampler2D texLit, texGeo, texSurf; // see RemasterLight
++uniform sampler2D texLit, texGeo, texSurf, texWater; // see RemasterLight
++uniform vec3 waves;              // height of the waves of the new water, 0 without it; its horizon; height of its map
 +uniform float lightOn;
 +uniform vec2 roomSize;
 +uniform float farShift;          // how far the distance lags behind the camera
@@ -25818,6 +25884,105 @@ index 00000000..e73516dd
 +	f = f * f * (3.0 - 2.0 * f);
 +	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 +}
++// Water. Its surface is a plane that runs to the horizon, with a sum of waves on it. Everything is
++// worked out on the grid of the picture, so it stays pixel art however real the motion is.
++vec2 ripple(vec2 P, vec2 foot) {
++	P += 5.0 * vec2(cloud(P * 0.021 + time * 0.05), cloud(P * 0.019 - time * 0.04 + 7.0));
++	vec2 s = vec2(0.0);
++	for (int i = 0; i < 7; i++) {
++		float n = float(i), a = 1.50 + 0.80 * sin(n * 2.4 + 0.6), k = 0.095 * pow(1.52, n);
++		vec2 d = vec2(cos(a), sin(a));
++		float far = abs(d.x) * foot.x + abs(d.y) * foot.y, ph = dot(d, P) * k + time * 1.55 * sqrt(k * 9.0) + n * 1.7;
++		// Crests are narrower than troughs.
++		float w = cos(ph) - 0.35 * cos(2.0 * ph);
++		s += d * w * (0.105 - 0.007 * n) * exp(-far * far * k * k * 0.9);
++	}
++	return s * (0.55 + 0.6 * cloud(P * 0.006 + time * 0.03));
++}
++vec2 slopeAt(vec2 r) {
++	float dy = max(r.y - waves.y, 0.0) + 5.0;
++	vec2 s = ripple(vec2((r.x - roomSize.x * 0.5) * 120.0 / dy, 30000.0 / dy), vec2(120.0 / dy, 30000.0 / (dy * dy)) * 0.30);
++	// Far out no single wave can be seen any more, only streaks that come and go.
++	float out_ = smoothstep(46.0, 10.0, dy);
++	float streak = cloud(vec2(r.x * 0.085 + time * 0.22, r.y * 0.95 - time * 0.35)) + 0.6 * cloud(vec2(r.x * 0.21 - time * 0.3, r.y * 1.6)) - 0.8;
++	return waves.x * (s + vec2(0.05, 0.16) * streak * mix(0.25, 1.0, out_));
++}
++vec3 soft1(vec2 p) { layer = 1.0; vec4 c = fine4(p); return c.a > 0.999 ? c.rgb : backAt(p); }
++// Falling water: threads that get faster and wider on their way down.
++vec3 fallAt(vec2 p, vec3 was, float cover) {
++	vec2 r = p + scroll;
++	float sway = 1.2 * sin(r.y * 0.05 - time * 1.7) + 0.6 * sin(r.y * 0.13 - time * 3.1);
++	vec3 base = 0.25 * (soft1(p + vec2(0.0, -9.0)) + soft1(p + vec2(0.7, -3.0)) + soft1(p + vec2(-0.7, 3.0)) + soft1(p + vec2(0.0, 9.0)));
++	float a = cloud(vec2((r.x + sway) * 0.42, r.y * 0.045 - time * 2.3)), b = cloud(vec2((r.x + sway) * 0.95 + 9.0, r.y * 0.085 - time * 3.6)), c = cloud(vec2(r.x * 1.7 + 31.0, r.y * 0.16 - time * 5.2));
++	float thread = 0.45 * a + 0.35 * b + 0.20 * c;
++	vec3 col = mix(base, was, 0.30) * (0.52 + 0.95 * thread);
++	col += max(base, vec3(lum(base))) * smoothstep(0.58, 0.80, thread) * 0.60;
++	return mix(was, clamp(col, 0.0, 1.0), smoothstep(0.32, 0.62, cover));
++}
++// The sea from high above. Its own picture is a pattern that repeats, so only its colour is used.
++vec3 seaAt(vec2 p, vec3 was) {
++	vec3 base = vec3(0.0); float n = 0.0, foam = 0.0;
++	for (int i = 0; i < 8; i++) {
++		float a = float(i) * 0.7854 + 0.3, d = i < 4 ? 3.0 : 7.0;
++		vec3 c = backAt(p + d * vec2(cos(a), sin(a)));
++		float blue = step(c.r * 1.25 + 0.03, c.b) * step(lum(c), 0.45);
++		base += c * blue; n += blue; foam += step(0.55, min(c.r, c.b)) / 8.0;
++	}
++	if (n < 0.5) return was;
++	base /= n;
++	vec2 r = p + scroll;
++	float high = 1.35 - r.y / 260.0; // further away at the top
++	vec2 s = waves.x * ripple(vec2(r.x * 1.15, -r.y * 1.75) * high * 1.5, vec2(0.7, 0.9) * high);
++	float l = s.x * 0.8 + s.y;
++	vec3 col = base * (0.80 + 1.5 * l) + vec3(0.30, 0.48, 0.62) * smoothstep(0.16, 0.34, l) * 0.42;
++	col = mix(col, col * vec3(0.72, 0.80, 0.90), 0.6 * cloud(r * 0.022 + time * 0.03));
++	// The surf runs up to the rocks and draws back again.
++	float wash = 0.5 + 0.5 * sin(time * 0.9 + 6.0 * cloud(r * 0.05));
++	col = mix(col, vec3(0.86, 0.93, 0.98), smoothstep(0.20, 0.75, foam * (0.5 + wash)) * smoothstep(0.35, 0.70, cloud(r * 0.45 + vec2(time * 0.4, -time * 0.3))) * 0.55);
++	return mix(was, clamp(col, 0.0, 1.0), step(was.r * 1.15 + 0.02, was.b) * step(lum(was), 0.50));
++}
++vec3 waterAt(vec2 p, vec4 w, vec3 was) {
++	if (w.g > 0.998) return fallAt(p, was, w.r);
++	if (w.g > 0.99) return mix(was, seaAt(p, was), smoothstep(0.32, 0.62, w.r));
++	vec2 r = p + scroll, s = slopeAt(r);
++	float away = w.g * 255.0, near = w.b * 31.9, dy = max(r.y - waves.y, 0.0) + 5.0;
++	// Below the surface: what was painted, half of it washed out along the waves, moved by them.
++	vec2 m = s * vec2(9.0, 5.0);
++	vec3 body = 0.25 * (soft1(p + vec2(-6.0, 0.6) + m) + soft1(p + vec2(-2.2, -0.8) + m) + soft1(p + vec2(2.2, 0.8) + m) + soft1(p + vec2(6.0, -0.6) + m));
++	vec3 base = mix(body, styled(p + m * 0.8, 1.0), 0.45);
++	// Mirrored: whatever stands on the shore above, broken by the same waves.
++	vec2 q = vec2(p.x + s.x * (10.0 + 0.55 * away), p.y - 2.0 * away + s.y * (9.0 + 0.55 * away));
++	q.y = min(q.y, p.y - away - 0.6);
++	vec2 soft = vec2(0.4, 1.2 + 0.05 * away);
++	float top = smoothstep(-6.0, 14.0, q.y);
++	q.y = q.y < 0.5 ? 0.5 + 0.35 * (0.5 - q.y) : q.y;
++	vec3 mir = 0.5 * (styled(q + soft, 1.0) + styled(q - soft, 1.0));
++	mir = mix(body * 1.15, mir, w.a * mix(0.65, 1.0, top));
++	for (int k = 0; k < 4; k++) {
++		if (k >= mirrorCount) break;
++		vec2 a = p - mirror[k].zw;
++		if (a.y <= mirror[k].x || abs(p.y - away - mirror[k].x - mirror[k].w) > 12.0) continue;
++		a = vec2(a.x + s.x * 14.0, 2.0 * mirror[k].x - a.y + s.y * 10.0);
++		float c = idCover(a, mirror[k].y);
++		if (c > 0.0) mir = mix(mir, styled(a, 0.0) * vec3(0.8, 0.9, 1.0), 0.85 * c);
++	}
++	// Faces that lean away from us show the sky, those that lean to us show the depth.
++	float graze = clamp(1.0 - dy / 140.0, 0.0, 1.0);
++	float show = clamp(0.30 + 0.34 * graze * graze + s.y * 1.55 + s.x * 0.35, 0.06, 0.88);
++	vec3 deep_ = base * (0.80 - 0.10 * graze + clamp(-s.y * 0.9 - s.x * 0.5, -0.22, 0.30));
++	vec3 col = mix(deep_, mir * vec3(0.95, 0.98, 1.03), show);
++	// Glitter, where a crest catches something bright.
++	float crest = smoothstep(0.17, 0.30, (s.y + 0.4 * s.x) / (0.35 + 0.65 * waves.x)), light_ = smoothstep(0.20, 0.75, lum(mir));
++	col += mir * crest * (0.18 + 0.75 * light_);
++	// Along the shore: a thin line of foam that comes and goes, and wet, darker water behind it.
++	float touch = 1.0 - smoothstep(6.0, 10.0, away);
++	float wash = 1.5 + 0.9 * sin(time * 0.95 + 5.0 * cloud(vec2(r.x * 0.045, r.y * 0.045))) + 1.2 * cloud(vec2(r.x * 0.33, r.y * 0.33 + time * 0.25));
++	float line = (0.75 * smoothstep(1.3, 0.1, abs(near - wash)) + 0.45 * smoothstep(wash, 0.0, near)) * smoothstep(0.22, 0.62, cloud(vec2(r.x * 0.30 + time * 0.25, r.y * 0.5 - time * 0.1)));
++	col *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 3.0, near));
++	vec3 pale = mix(vec3(max(lum(mir), lum(body))), max(mir, body), 0.55) * 1.5 + 0.07;
++	col = mix(col, min(pale, vec3(1.0)), (0.20 + 0.22 * waves.x) * line * (0.25 + 0.75 * touch));
++	return mix(was, clamp(col, 0.0, 1.0), smoothstep(0.32, 0.62, w.r));
++}
 +// Another weather than the one that was painted. Lamps and fire stay as they are.
 +vec3 weather(vec3 col) {
 +	float top = max(col.r, max(col.g, col.b)), l = lum(col);
@@ -25954,6 +26119,14 @@ index 00000000..e73516dd
 +				vec3 up = styled(q, 1.0);
 +				col = mix(col, up * vec3(0.84, 0.92, 1.0), 0.40 * smoothstep(0.65, 1.0, surf.r) * exp(-away / 55.0) * smoothstep(0.5, 9.0, q.y));
 +			}
++		}
++		if (waves.x > 0.01 && front < 0.999) {
++			vec4 w = texture2D(texWater, vec2((look.x + scroll.x + 64.0) / (roomSize.x + 128.0), (look.y + scroll.y) / waves.z));
++			// Where the game has put an object over the water, there is none.
++			vec2 c = floor(look - 0.5) + 0.5, f = look - c;
++			float open_ = mix(mix(texture2D(texBack, c / frameSize).a, texture2D(texBack, (c + vec2(1, 0)) / frameSize).a, f.x), mix(texture2D(texBack, (c + vec2(0, 1)) / frameSize).a, texture2D(texBack, (c + vec2(1, 1)) / frameSize).a, f.x), f.y);
++			if (w.g > 0.99 && w.g < 0.998) open_ = 1.0;
++			if (w.r > 0.3 && open_ > 0.2) { col = mix(col, waterAt(look, w, col), smoothstep(0.2, 0.8, open_)); surf = vec4(0.0); }
 +		}
 +		if (((surf.r > 0.6 && surf.g < 0.5) || surf.b > 0.6) && front < 0.999) {
 +			float wet = surf.r > 0.6 ? 0.42 : 0.17;
@@ -26123,11 +26296,11 @@ index 00000000..e73516dd
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -26268,6 +26441,10 @@ index 00000000..e73516dd
 +			b[1] = c[1];
 +			b[2] = c[2];
 +			b[3] = 255;
++			// Is this the room itself, or an object that the game has put there?
++			const int rx = x + s.state.scrollX, ry = y + s.state.scrollY;
++			if (m && s.state.whole && rx >= 0 && rx < s.state.wholeW && ry < s.state.wholeH && s.state.back[y * s.w + x] != s.state.whole[ry * s.state.wholeW + rx])
++				b[3] = 0;
 +		}
 +	}
 +	if (s.w == s.state.frameW)
@@ -27126,6 +27303,9 @@ index 00000000..e73516dd
 +	glUniform1i(_uni[uSurf], kTexCount + 2);
 +	glUniform1i(_uni[uLit], kTexCount + 3);
 +	glUniform2f(_uni[uRoomSize], _lamps.roomWidth(), 200);
++	const bool waves = lamps && _lamps.bindWater(kTexCount + 4);
++	glUniform1i(_uni[uTexWater], kTexCount + 4);
++	glUniform3f(_uni[uWaves], waves ? _lamps.wind() : 0.0f, _lamps.horizon(), _lamps.waterHeight());
 +	float lag = 0;
 +	if (lamps && _lamps.deep() && _lamps.roomWidth() > _cur.state.picW) {
 +		const float centre = (_lamps.roomWidth() - _cur.w) / 2.0f;
@@ -27134,8 +27314,8 @@ index 00000000..e73516dd
 +	glUniform1f(_uni[uFarShift], lag);
 +	GLfloat mirror[4 * 4];
 +	int mirrors = 0;
-+	for (int k = 0; lamps && _lamps.smooth() && k < numFigures && mirrors < 4; k++) {
-+		if (!figures[k].casts)
++	for (int k = 0; lamps && (waves || _lamps.smooth()) && k < numFigures && mirrors < 4; k++) {
++		if (!figures[k].casts || (waves && figures[k].feet < 0.3f))
 +			continue;
 +		mirror[mirrors * 4] = figures[k].ground - _cur.state.scrollY - figures[k].offY;
 +		mirror[mirrors * 4 + 1] = figures[k].mask;
@@ -30042,10 +30222,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..7e0f6c57
+index 00000000..bcadc9ff
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,622 @@
+@@ -0,0 +1,639 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -30159,7 +30339,7 @@ index 00000000..7e0f6c57
 +
 +	rs.room = rmPlusRoomId();
 +	rs.whole = nullptr;
-+	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 424) && _roomHeight >= 200 && _roomHeight <= 600) {
++	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 672) && _roomHeight >= 200 && _roomHeight <= 600) {
 +		if (_rmWholeRoom != _roomResource) {
 +			_rmWholeRoom = _roomResource;
 +			_rmWhole.resize(_roomWidth * _roomHeight);
@@ -30239,6 +30419,23 @@ index 00000000..7e0f6c57
 +			if (m[x] >= Remaster::kMaskActorFirst && m[x] != Remaster::kMaskUI)
 +				rs.actors[(m[x] - Remaster::kMaskActorFirst) / Remaster::kMaskActorStep].pixels++;
 +	}
++	// The sea below the cliff is an actor. The new water needs it as a part of the scene.
++	if (_roomResource == 101 && rs.water && rs.effects)
++		for (int k = 0; k < rs.numActors; k++) {
++			if (rs.actors[k].pixels < 3000)
++				continue;
++			const byte own = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * k;
++			for (int y = 0; y < rows; y++) {
++				byte *m = rs.mask + y * rs.frameW + _rmBorder, *back = rs.back + y * rs.frameW + _rmBorder;
++				for (int x = 0; x < _screenWidth; x++)
++					if (m[x] == own) {
++						back[x] = _rmPreBlast[y * _screenWidth + x];
++						m[x] = Remaster::kMaskScene;
++					}
++			}
++			rs.actors[k].pixels = 0;
++			rs.actors[k].shadow = false;
++		}
 +	rs.maskValid = true;
 +}
 +
@@ -31056,10 +31253,10 @@ index 00000000..b3879fdc
 +		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..7626f03a
+index 00000000..3ff059f8
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,817 @@
+@@ -0,0 +1,818 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -31090,12 +31287,13 @@ index 00000000..7626f03a
 +struct OptionLine { const char *text, *key, *on, *off, *hint; int action; Screen page; };
 +static const OptionLine kOptions[] = {
 +	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage, kScreenOptions },
-+	{ "Graphics", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.", kActStyle, kScreenPicture },
++	{ "Art style", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.", kActStyle, kScreenPicture },
 +	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
 +	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by true pixel art.", kActToggle, kScreenPicture },
 +	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle, kScreenPicture },
++	{ "Water", "remaster_water", "Real waves", "Classic", "Waves, reflections that break on them, and glitter, or the calmer water of before.", kActToggle, kScreenPicture },
 +	{ "Painted sides", "remaster_sides", "On", "Off", "Narrow rooms go on to the edge of the display. What is there was painted by a network, on the model of the room.", kActToggle, kScreenPicture },
 +	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle, kScreenPicture },
 +	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen, kScreenPicture },
@@ -31333,9 +31531,9 @@ index 00000000..7626f03a
 +	case kScreenPicture:
 +	case kScreenSound: {
 +		m.layout = 1;
-+		m.heading = screen == kScreenPicture ? "Picture" : screen == kScreenSound ? "Sound and subtitles" : "Options";
++		m.heading = screen == kScreenPicture ? "Graphics" : screen == kScreenSound ? "Sound and subtitles" : "Options";
 +		if (screen == kScreenOptions) {
-+			m.items.push_back(item("Picture", kActScreen, kScreenPicture));
++			m.items.push_back(item("Graphics", kActScreen, kScreenPicture));
 +			m.items.push_back(item("Sound and subtitles", kActScreen, kScreenSound));
 +		}
 +		const Remaster::State &rs = Remaster::g_state;
@@ -34247,10 +34445,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..fc9b25ca
+index 00000000..d07e1f57
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,100 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -34285,6 +34483,8 @@ index 00000000..fc9b25ca
 +	ConfMan.registerDefault("remaster_language", "en");
 +	g_state.language = ConfMan.get("remaster_language") == "pl" ? kPolish : kEnglish;
 +	ConfMan.registerDefault("remaster_sides", true);
++	ConfMan.registerDefault("remaster_water", true);
++	g_state.water = ConfMan.getBool("remaster_water");
 +	g_state.sides = ConfMan.getBool("remaster_sides");
 +	ConfMan.registerDefault("remaster_hard", false);
 +	g_state.hard = ConfMan.getBool("remaster_hard");
@@ -34351,10 +34551,10 @@ index 00000000..fc9b25ca
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..f0f8950f
+index 00000000..e9c60b9b
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,201 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -34474,7 +34674,8 @@ index 00000000..f0f8950f
 +	float echo;                      ///< 0..1, how much this place echoes
 +	bool hard;                       ///< No hints, no marks
 +	bool sides;                      ///< Something is painted beside narrow rooms
-+	const byte *whole;               ///< Whole picture of a room that is narrower than the display and of the ring corridor, or null
++	bool water;                      ///< Water with real waves, or the older kind
++	const byte *whole;               ///< Picture of the room without anything in it, or null where it is not needed
 +	int wholeW, wholeH;
 +	bool living;                     ///< Clouds, plants, stars and mist move
 +	bool smoothActors;               ///< Pictures between two of an animation

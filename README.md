@@ -31,7 +31,8 @@ Press **F9** in the game to switch between the two at any time.
 **Picture**
 - Pixel art on a grid four times as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look, true pixel art with big square pixels and the untouched original are there as well.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
-- Reflections: the shore stands upside down in the water, and wet or smooth ground mirrors the characters.
+- New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. Still pixel art, and the classic water is one switch away.
+- Wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, painted on by a network in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
@@ -50,7 +51,7 @@ Press **F9** in the game to switch between the two at any time.
 - Texts in English or Polish. The voices are English.
 
 <table>
-<tr><td><img src="docs/wide-shore.jpg" alt="Shore, wide to the edge of the display"></td><td><img src="docs/wide-lake.jpg" alt="Reflections in the water"></td></tr>
+<tr><td><img src="docs/wide-shore.jpg" alt="Shore, wide to the edge of the display"></td><td><img src="docs/wide-lake.jpg" alt="Evening bay with real waves"></td></tr>
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
 <tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cliff.jpg" alt="Cliff by the sea"></td></tr>
 <tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
@@ -91,7 +92,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.3, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.4, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
