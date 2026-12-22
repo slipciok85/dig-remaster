@@ -1,0 +1,10 @@
+# Part 3 recordings: eleven_v4, generations_count 1. Files raw/Q1 H1 B3 L4 M3 G2 K5 O1. Text = story.txt lines in id order with these moods.
+Q1 voice jRpEDPq2J2Sawjsff6HC (Mar) - calm, tired, dry shuttle pilot | H1 voice 0jAP99lf0Bt6Q4P0C6uz (Jacob L.) - warm, grumbling
+B3 oylComjHJMHCmqidJk2u | L4 R5WgLZ1iq28vajcXtks0 | M3 vuw8rJElcMQRFPMdcL7R | G2 QhzTYkz7VbKNwVeK3URf | K5 wGcFBfKz5yUQqhqr0mVy (end_evening, Ven? Ven?, Ilo!) | O1 LvmvHEBEmMJBJw9UuhwO (Tam x3 / Sel. Sel noru! / Asha! x3 / Asha. Noru.)
+Status 18:35: ElevenLabs answers "Query rejected by admin query settings" to every generation; nothing charged (495918 used before).
+Music wanted (eleven_music_v2_5, instrumental, ~75 s loops): chamber (tender celesta waltz), maggie (curious plucked), brink (glass, uneasy), evening (choir pads, evening street), orbit (lonely warm synth).
+Images wanted (gpt-image-2.5-sunburst, flow UjSTWydCm67IIN41NTa4): long evening town, shuttle flight deck, 3 portraits (Keeper, Inventor, child).
+Generated 19:47: voices flow YwFgNhB2pc3ibroLEwZ5 sessions O1 Pm1SdrSouq12D1cgmZyA, Q1 R6ayspZGtGm1ynVjXB84, H1 UVEwSKLv2UYw9WFzlmQA, B3 HPUUmS5cd0P143tOoNni, L4 56z29qiS8swu7WCILBaR, M3 Ia5iWYWS5SwI1kRx1ctu, G2 nRgnWRenaldo8M83xCkW, K5 QI2x1XV5l8ziCs9sp56E
+town flow T9wwA4ZbhV9HgMza0MZW session RUGJf2vw2woRqa3uyO5F; orbit flow 5bXWJEe8gjYCRBupSPxV session TMdQXLFqgODdHpLn0Sb8; ghosts/portraits flow UjSTWydCm67IIN41NTa4 sessions Ghr6aTHlt4EhVHVovD0i / 8chmtoqP49PVyVcyD5Ja
+music flow W6BjMhEHevltQZk47qoQ chamber aRIrycPfK9fjfghwcatr maggie FEZo0p73k4uJFRXZ8UC3 brink mU69wyySEuuqbT4XcgUz evening BzU6YvmjGW0fMKxEmEV3 orbit 8aldrHsZGnPot19DedsA
+sfx flow Lj0XDWOxiG9azFeQbTjc wind WYRLQP67KI2UwxHDDjqe sea Ocga5kpAddu3oPc7b5H3 cave ILr2dir6h6z35t8r0jqN fall eAn0mlyf7W4KY8sLiHrl machine HNV8QP75lZiqRJXOura9 crystal RBMzwy1O2swN9Tv39Ul1 garden bo0Fk0ycchfjZoQOa19w tunnel IsvS72cMOtONyflxNP3l cabin lYFar0qhFNo47aowCsC1 | steps rock MhfO54amVidZdEf4HhQK gravel GH4KdY0CBexl0MEpymCh metal FBBhK1MEUN4q6G25vYPn wet azZlqbndBYougmxH17n4

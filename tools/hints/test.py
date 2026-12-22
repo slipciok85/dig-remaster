@@ -3,7 +3,8 @@ import re
 steps=[]
 for l in open('hints.txt',encoding='utf8'):
     if l[0]=='@':
-        a=[x.strip() for x in re.split(r'(?<!\|)\|(?!\|)',l[1:])]; steps.append(a)
+        a=[x.strip() for x in re.split(r'(?<!\|)\|(?!\|)',l[1:])]
+        if not a[0].startswith('plus_'): steps.append(a)
 from collections import defaultdict
 st=defaultdict(int); own={}; flags=defaultdict(int); cls=defaultdict(int); var=defaultdict(int)
 cls[(427,32)]=cls[(394,32)]=cls[(367,32)]=cls[(511,32)]=cls[(171,32)]=1

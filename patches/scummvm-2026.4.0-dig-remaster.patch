@@ -512,10 +512,10 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..e9e8c526
+index 00000000..b6b5b83f
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,869 @@
+@@ -0,0 +1,922 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -726,7 +726,7 @@ index 00000000..e9e8c526
 +}
 +
 +const RemasterHud::Label *RemasterHud::figure(int kind) {
-+	const byte *art = kind >= 0 && kind < 4 ? Remaster::g_state.figureArt[kind] : nullptr;
++	const byte *art = kind >= 0 && kind < 10 ? Remaster::g_state.figureArt[kind] : nullptr;
 +	if (!art)
 +		return nullptr;
 +	const Common::String name = Common::String::format("figure%d", kind);
@@ -1024,6 +1024,48 @@ index 00000000..e9e8c526
 +	return _labels[key];
 +}
 +
++/** Portrait of somebody, enlarged by the network, in a thin frame. */
++const RemasterHud::Label *RemasterHud::face(int who, int size) {
++	if (who < 0 || who >= Remaster::kFaces || !Remaster::g_faces[who].w || size < 16)
++		return nullptr;
++	const Common::String key = Common::String::format("face%d-%d", who, size);
++	LabelMap::iterator it = _labels.find(key);
++	if (it != _labels.end()) {
++		it->_value.used = g_system->getMillis(true);
++		return &it->_value;
++	}
++	const Remaster::Picture &p = Remaster::g_faces[who];
++	int big = p.w >= size ? 1 : 4;
++	Common::Array<byte> src(p.w * p.h * big * big * 4, 0);
++	if (big == 1)
++		memcpy(src.begin(), p.rgba.begin(), src.size());
++	else if (!RemasterNN::upscale(p.rgba.begin(), p.w, p.h, src.begin()))
++		for (int y = 0; y < p.h * big; y++)
++			for (int x = 0; x < p.w * big; x++)
++				memcpy(&src[(y * p.w * big + x) * 4], &p.rgba[(y / big * p.w + x / big) * 4], 4);
++	const int sw = p.w * big, sh = p.h * big, edge = MAX(2, size / 60);
++	Canvas c(size, size);
++	c.box(0, 0, size, size, kPaper, 0.9f);
++	c.box(edge / 2, edge / 2, size - edge / 2, size - edge / 2, kLine, 0.9f);
++	const int inner = size - 2 * edge;
++	for (int y = 0; y < inner; y++)
++		for (int x = 0; x < inner; x++) {
++			// Average of what falls on this point.
++			const int x0 = x * sw / inner, x1 = MAX(x0 + 1, (x + 1) * sw / inner), y0 = y * sh / inner, y1 = MAX(y0 + 1, (y + 1) * sh / inner);
++			int sum[3] = { 0, 0, 0 };
++			for (int v = y0; v < y1; v++)
++				for (int u = x0; u < x1; u++)
++					for (int k = 0; k < 3; k++)
++						sum[k] += src[(v * sw + u) * 4 + k];
++			byte *d = &c.rgba[((y + edge) * size + x + edge) * 4];
++			for (int k = 0; k < 3; k++)
++				d[k] = sum[k] / ((x1 - x0) * (y1 - y0));
++			d[3] = 255;
++		}
++	_labels[key] = upload(c.rgba, size, size);
++	return &_labels[key];
++}
++
 +/** The title picture of the player's own game, enlarged and freed from its black background. */
 +const RemasterHud::Label &RemasterHud::logo(int width) {
 +	const Common::String key = Common::String::format("logo%d", width);
@@ -1159,16 +1201,23 @@ index 00000000..e9e8c526
 +		top += H / 40;
 +	}
 +
++	const Label *who = menu.face >= 0 ? face(menu.face, H * 22 / 100) : nullptr;
++	const int faceTop = top, textWidth = who ? width - who->w - H / 40 : width;
++	if (who)
++		blit(*who, left + width - who->w, top, fade);
++
 +	for (uint i = 0; i + 1 < menu.body.size(); i += 2) {
 +		if (!menu.body[i].empty()) {
-+			const Label t = words(menu.body[i], _small, 0, 3, width, false);
++			const Label t = words(menu.body[i], _small, 0, 3, textWidth, false);
 +			blit(t, left, top, fade);
 +			top += t.h;
 +		}
-+		const Label p = words(menu.body[i + 1], _large, 4, 0, width, true);
++		const Label p = words(menu.body[i + 1], _large, 4, 0, textWidth, true);
 +		blit(p, left, top, fade);
 +		top += p.h + H / 40;
 +	}
++	if (who)
++		top = MAX(top, faceTop + who->h + H / 60);
 +	if (!menu.body.empty())
 +		top += H / 60;
 +
@@ -1304,7 +1353,7 @@ index 00000000..e9e8c526
 +		const Label &p = panel(windowW, windowH);
 +		blit(p, (windowW - p.w) / 2, (windowH - p.h) / 2, 1);
 +	} else if (!Remaster::g_menu.open) {
-+		const bool chamber = rs.room == 120; // the child sits there for everybody to see
++		const bool chamber = rs.room >= 120; // the child sits there for everybody to see
 +		for (int i = 0; i < rs.numFigures; i++) {
 +			const Remaster::Figure &f = rs.figures[i];
 +			const Label *l = figure(f.kind);
@@ -1368,8 +1417,12 @@ index 00000000..e9e8c526
 +			blit(l, CLIP<float>(x - l.w / 2, 4, windowW - l.w - 4), ty, _hoverFade);
 +		}
 +		if (rs.caption[0] || rs.story[0]) {
-+			const Label l = label(rs.caption[0] ? rs.caption : rs.story, _large, kStyleCaption, MIN(windowW * 9 / 10, windowH * 14 / 10));
-+			blit(l, (windowW - l.w) / 2, windowH - l.h - windowH / 18, 1);
++			const Label l = label(rs.caption[0] ? rs.caption : rs.story, _large, kStyleCaption, MIN(windowW * 9 / 10 - (rs.caption[0] ? 0 : windowH / 5), windowH * 14 / 10));
++			const Label *who = rs.caption[0] ? nullptr : face(rs.face, windowH * 17 / 100);
++			const int room = who ? who->w + windowH / 60 : 0; // the portrait stands to the left of what is said
++			blit(l, (windowW - l.w + room) / 2, windowH - l.h - windowH / 18, 1);
++			if (who)
++				blit(*who, (windowW - l.w - room) / 2, windowH - who->h - windowH / 18, 1);
 +		}
 +	}
 +
@@ -1387,10 +1440,10 @@ index 00000000..e9e8c526
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..7f9b95a1
+index 00000000..dcc623ea
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,82 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_HUD_H
@@ -1442,6 +1495,7 @@ index 00000000..7f9b95a1
 +	const Label &glint(int w, int h);
 +	const Label &bar(int w, int h, int filled, bool hot);
 +	const Label &logo(int width);
++	const Label *face(int who, int size);
 +	bool setupScene();
 +	void drawMenu(const Common::Rect &game, float sx, float sy, GLuint vbo);
 +
@@ -1474,10 +1528,10 @@ index 00000000..7f9b95a1
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..2bc79e75
+index 00000000..067d1bc2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,723 @@
+@@ -0,0 +1,783 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1684,6 +1738,14 @@ index 00000000..2bc79e75
 +	for (int i = 0; i < 8; i++) {
 +		if (puff[i].z >= 1.0) continue;
 +		float age = puff[i].z;
++		if (puff[i].w > 1.5) {           // breath: small, pale, drifts ahead and up
++			vec2 b = r - puff[i].xy - vec2((puff[i].w - 3.0) * age * 7.0, -age * 5.0);
++			float D = length(b * vec2(1.0, 1.3)) / (1.6 + age * 5.0);
++			if (D > 1.0) continue;
++			float h = (1.0 - D) * (1.0 - age) * smoothstep(0.0, 0.12, age) * (0.45 + 0.55 * noise(b * 0.8 + age * 3.0)) * 0.85;
++			o = o * (1.0 - h) + vec4(vec3(0.78, 0.86, 0.96) * h, h);
++			continue;
++		}
 +		vec2 e = r - puff[i].xy - vec2(-puff[i].w * age * 5.0, -age * 4.0);
 +		float R = 2.0 + age * 6.5;
 +		float d = length(e * vec2(1.0, 1.9)) / R;
@@ -1727,6 +1789,7 @@ index 00000000..2bc79e75
 +	: _room(nullptr), _mapsOf(-1), _loaded(false), _failed(false), _glFailed(false), _upload(false), _deep(false), _back(nullptr),
 +	  _w(0), _h(0), _scrollX(0), _scrollY(0), _nextPuff(0), _program(0), _fbo(0), _out(0), _waterW(0), _waterH(200), _horizon(0), _newWater(true), _uploadWater(false), _texGeo(0), _texSurf(0), _texWater(0), _outW(0), _outH(0) {
 +	memset(_puffs, 0, sizeof(_puffs));
++	memset(_rings, 0, sizeof(_rings));
 +	_floor[0] = _floor[1] = _floor[2] = 0;
 +}
 +
@@ -1943,9 +2006,12 @@ index 00000000..2bc79e75
 +		return false;
 +	}
 +	const bool fresh = _room != old;
-+	if (fresh)
++	if (fresh) {
 +		for (int i = 0; i < kMaxPuffs; i++)
 +			_puffs[i].start = 0;
++		memset(_rings, 0, sizeof(_rings));
++		_nextRing = 0;
++	}
 +	// Rooms with a far view that also scroll: the distance moves more slowly there.
 +	_deep = _room->id == 2 || _room->id == 18 || _room->id == 68 || _room->id == 105;
 +
@@ -2018,6 +2084,54 @@ index 00000000..2bc79e75
 +	p.y = y;
 +	p.dir = dir;
 +	p.start = now | 1;
++	// A step close to the water is seen there.
++	if (_water.empty() || dir > 1.5f)
++		return;
++	for (int dy = 0; dy <= 12; dy += 3)
++		for (int k = 0; k < 4; k++) {
++			const int u = 64 + (int)x + (k & 1 ? 1 : -1) * (k < 2 ? 5 : 14), v = (int)y + 4 - dy;
++			if (u < 0 || v < 0 || u >= _waterW || v >= _waterH)
++				continue;
++			const byte *w = &_water[(v * _waterW + u) * 4];
++			if (w[0] > 200 && w[1] < 250) {
++				addRing(u - 64, v, 1.0f, now);
++				return;
++			}
++		}
++}
++
++void RemasterLight::addRing(float x, float y, float strength, uint32 now) {
++	Ring &r = _rings[_ringAt];
++	_ringAt = (_ringAt + 1) % kMaxRings;
++	r.x = x;
++	r.y = y;
++	r.strength = strength;
++	r.start = now | 1;
++}
++
++void RemasterLight::rings(bool on, uint32 now, float *out) {
++	if (on && !_water.empty() && (int32)(now - _nextRing) >= 0) {
++		// Now and then something falls into the water, or comes up in it.
++		uint32 seed = now * 2654435761u;
++		if (_nextRing)
++			for (int i = 0; i < 24; i++) {
++				seed = seed * 1664525u + 1013904223u;
++				const int k = (seed >> 8) % (_waterW * _waterH);
++				const byte *w = &_water[k * 4];
++				if (w[0] > 220 && w[1] < 250 && k / _waterW > horizon() + 3 && w[2] > 24) {
++					addRing(k % _waterW - 64, k / _waterW, 0.7f, now); // the map has 64 columns more on each side
++					break;
++				}
++			}
++		_nextRing = now + 1400 + (seed >> 9) % 3200;
++	}
++	for (int i = 0; i < kMaxRings; i++) {
++		const float age = _rings[i].start ? (now - _rings[i].start) / 2600.0f : 1.0f;
++		out[i * 4] = _rings[i].x;
++		out[i * 4 + 1] = _rings[i].y;
++		out[i * 4 + 2] = CLIP(age, 0.0f, 1.0f);
++		out[i * 4 + 3] = on && age < 1 ? _rings[i].strength : 0;
++	}
 +}
 +
 +bool RemasterLight::createGL() {
@@ -2203,10 +2317,10 @@ index 00000000..2bc79e75
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..fec9adce
+index 00000000..fb2f3605
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,117 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
@@ -2248,6 +2362,9 @@ index 00000000..fec9adce
 +	void shadeAt(int frameX, int frameY, float *rgb) const;
 +
 +	/** Somebody put a foot down. */
++	enum { kMaxRings = 4 };
++	/** Rings on the water at this moment: place, age and strength of each. */
++	void rings(bool on, uint32 now, float *out);
 +	void step(float x, float y, float dir, uint32 now);
 +
 +	/** Draws the light. Binds its textures from unit @p unit on; the mask is in unit 0. */
@@ -2307,6 +2424,11 @@ index 00000000..fec9adce
 +	int _w, _h, _scrollX, _scrollY;
 +	Puff _puffs[kMaxPuffs];
 +	int _nextPuff;
++	struct Ring { float x, y, strength; uint32 start; };
++	Ring _rings[4];
++	uint32 _nextRing = 0;
++	int _ringAt = 0;
++	void addRing(float x, float y, float strength, uint32 now);
 +
 +	GLuint _program, _fbo, _out, _texGeo, _texSurf, _texWater;
 +	int _outW, _outH;
@@ -25554,10 +25676,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..074bb572
+index 00000000..2bcb2e4c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1800 @@
+@@ -0,0 +1,2128 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25761,8 +25883,9 @@ index 00000000..074bb572
 +	return max(col, e * smoothstep(0.05, 0.22, lum(e) - lum(col)));
 +}
 +
-+// True pixel art: one flat colour per game pixel. Of the four squares around a pixel the calmest
-+// one gives the colour, which turns brush strokes and dither into areas with clean borders.
++// Pixel art: one flat colour per game pixel. Of the four squares around a pixel the calmest one gives
++// the colour, which turns brush strokes and dither into clean areas. Lines and lights of the painter
++// that run on for some pixels are kept as they are, single stray pixels are not.
 +vec3 retroStyle(vec2 p) {
 +	vec2 c = floor(p) + 0.5;
 +	vec4 e = src(c);
@@ -25780,25 +25903,16 @@ index 00000000..074bb572
 +		float var = s / 9.0 - dot(m, m);
 +		if (var < calm) { calm = var; best = m; }
 +	}
-+	// Single bright or dark pixels are there on purpose.
-+	return mix(best, e.rgb, smoothstep(0.16, 0.42, length(e.rgb - best)));
-+}
-+
-+float bayer(vec2 p) {
-+	p = mod(floor(p), 4.0);
-+	vec2 h = floor(p * 0.5), l = p - h * 2.0;
-+	float a = l.x + l.y - 2.0 * l.x * l.y, b = h.x + h.y - 2.0 * h.x * h.y;
-+	return (a * 8.0 + l.y * 4.0 + b * 2.0 + h.y) / 16.0 - 0.47;
-+}
-+// Few steps of brightness and few hues, as a palette would have them.
-+vec3 fewColours(vec3 c, vec2 at) {
-+	float v = max(c.r, max(c.g, c.b));
-+	if (v < 0.004) return vec3(0.0);
-+	vec3 hue = c / v;
-+	float step_ = pow(v, 0.62) * 11.0 + bayer(at) * 0.36;
-+	v = pow(clamp(floor(step_ + 0.5) / 11.0, 0.0, 1.0), 1.0 / 0.62);
-+	hue = floor(hue * 9.0 + 0.5) / 9.0;
-+	return hue * v;
++	float with = 0.0;
++	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
++		if (x == 0 && y == 0) continue;
++		vec3 q = src(c + vec2(float(x), float(y))).rgb;
++		with += step(length(q - e.rgb), 0.6 * length(q - best) + 0.02);
++	}
++	float off = length(e.rgb - best), line = smoothstep(0.09, 0.15, off) * step(1.5, with);
++	// A line gets a little more weight than it had in the painting.
++	vec3 own = clamp(e.rgb + (e.rgb - best) * 0.35, 0.0, 1.0);
++	return mix(best, own, max(line, smoothstep(0.30, 0.50, off)));
 +}
 +
 +vec3 styled(vec2 p, float which) {
@@ -25941,10 +26055,25 @@ index 00000000..074bb572
 +	col = mix(col, vec3(0.86, 0.93, 0.98), smoothstep(0.20, 0.75, foam * (0.5 + wash)) * smoothstep(0.35, 0.70, cloud(r * 0.45 + vec2(time * 0.4, -time * 0.3))) * 0.55);
 +	return mix(was, clamp(col, 0.0, 1.0), step(was.r * 1.15 + 0.02, was.b) * step(lum(was), 0.50));
 +}
++// Rings that run outwards from where something has touched the surface.
++uniform vec4 ring[4];                // place, age 0..1, strength
++vec2 ringsAt(vec2 r) {
++	vec2 s = vec2(0.0);
++	for (int i = 0; i < 4; i++) {
++		if (ring[i].w <= 0.0) continue;
++		float size = 5.0 + 0.13 * max(ring[i].y - waves.y, 0.0);
++		vec2 e = (r - ring[i].xy) * vec2(1.0, 2.7);
++		float d = length(e), R = ring[i].z * size * 2.2, wide = size * 0.22;
++		if (abs(d - R) > wide * 5.0) continue;
++		float x = (d - R) / wide;
++		s += e / max(d, 0.5) * sin(x * 1.9) * exp(-x * x * 0.35) * (1.0 - ring[i].z) * ring[i].w;
++	}
++	return s;
++}
 +vec3 waterAt(vec2 p, vec4 w, vec3 was) {
 +	if (w.g > 0.998) return fallAt(p, was, w.r);
 +	if (w.g > 0.99) return mix(was, seaAt(p, was), smoothstep(0.32, 0.62, w.r));
-+	vec2 r = p + scroll, s = slopeAt(r);
++	vec2 r = p + scroll, s = slopeAt(r) + 1.1 * ringsAt(r);
 +	float away = w.g * 255.0, near = w.b * 31.9, dy = max(r.y - waves.y, 0.0) + 5.0;
 +	// Below the surface: what was painted, half of it washed out along the waves, moved by them.
 +	vec2 m = s * vec2(9.0, 5.0);
@@ -26126,6 +26255,18 @@ index 00000000..074bb572
 +			vec2 c = floor(look - 0.5) + 0.5, f = look - c;
 +			float open_ = mix(mix(texture2D(texBack, c / frameSize).a, texture2D(texBack, (c + vec2(1, 0)) / frameSize).a, f.x), mix(texture2D(texBack, (c + vec2(0, 1)) / frameSize).a, texture2D(texBack, (c + vec2(1, 1)) / frameSize).a, f.x), f.y);
 +			if (w.g > 0.99 && w.g < 0.998) open_ = 1.0;
++			if (w.r > 0.3 && open_ > 0.2 && w.g < 0.99) {
++				// The bank is a row of steps: take the mean of the distance to it, or the reflection has steps too.
++				vec2 at = vec2((look.x + scroll.x + 64.0) / (roomSize.x + 128.0), (look.y + scroll.y) / waves.z), px = vec2(1.0 / (roomSize.x + 128.0), 0.0);
++				float sum = w.g, all = 1.0;
++				for (int k = -2; k <= 2; k++) {
++					if (k == 0) continue;
++					vec4 o = texture2D(texWater, at + px * (float(k) * 3.3));
++					float ok = step(0.9, o.r) * step(abs(o.g - w.g), 0.0125);
++					sum += o.g * ok; all += ok;
++				}
++				w.g = sum / all;
++			}
 +			if (w.r > 0.3 && open_ > 0.2) { col = mix(col, waterAt(look, w, col), smoothstep(0.2, 0.8, open_)); surf = vec4(0.0); }
 +		}
 +		if (((surf.r > 0.6 && surf.g < 0.5) || surf.b > 0.6) && front < 0.999) {
@@ -26240,7 +26381,7 @@ index 00000000..074bb572
 +		col += (vec3(-0.012, -0.002, 0.020) * (1.0 - smoothstep(0.0, 0.40, l)) * smoothstep(0.0, 0.08, l)
 +		      + vec3(0.020, 0.007, -0.016) * smoothstep(0.45, 0.95, l)) * scene;
 +		vec2 v = (win / windowSize - 0.5) * vec2(1.0, 0.9);
-+		col *= 1.0 - 0.15 * smoothstep(0.18, 0.62, dot(v, v) * 1.6) * scene;
++		if (pixelGrid.x < 0.5 || pixelGrid.x > 1.5) col *= 1.0 - 0.15 * smoothstep(0.18, 0.62, dot(v, v) * 1.6) * scene;
 +	}
 +
 +	if (side > -1.5) {
@@ -26259,7 +26400,9 @@ index 00000000..074bb572
 +			float edge = max(max(someone(sceneP + vec2(1, 0)), someone(sceneP - vec2(1, 0))), max(someone(sceneP + vec2(0, 1)), someone(sceneP - vec2(0, 1))));
 +			col *= 1.0 - 0.62 * edge;
 +		}
-+		col = mix(fewColours(clamp(col, 0.0, 1.0), p), col, m.y);
++		// The next pass finds the colours of the palette. It has to know what this is.
++		gl_FragColor = vec4(clamp(col, 0.0, 1.0), m.y > 0.5 ? 0.4 : m.x > 0.5 ? 0.8 : 1.0);
++		return;
 +	}
 +	col *= levels.z;
 +
@@ -26269,7 +26412,41 @@ index 00000000..074bb572
 +}
 +)GLSL";
 +
-+// Second pass of the pixel art style: enlarges the grid to the display. Cells keep hard edges, only
++// The pixel art style again: all colours come from one palette of 48 that fits the place. Between two
++// neighbours in it there is a narrow band of checkerboard, as a pixel artist would do it.
++static const char *const kQuantShader = R"GLSL(#version 120
++varying vec2 uv;
++uniform sampler2D texLow;
++uniform vec2 gridSize;
++uniform vec3 palette[48];
++uniform float fade;
++float dist(vec3 a, vec3 b) { vec3 d = (a - b) * vec3(0.8, 1.1, 0.62); return dot(d, d); }
++vec3 choose(vec2 at) {
++	vec4 c = texture2D(texLow, (at + 0.5) / gridSize);
++	if (c.a < 0.6) return c.rgb;
++	vec3 one = c.rgb, two = c.rgb;
++	float d1 = 1e9, d2 = 1e9;
++	for (int i = c.a < 0.9 ? 34 : 0; i < (c.a < 0.9 ? 48 : 34); i++) {
++		float d = dist(c.rgb, palette[i]);
++		if (d < d1) { d2 = d1; two = one; d1 = d; one = palette[i]; }
++		else if (d < d2) { d2 = d; two = palette[i]; }
++	}
++	vec3 way = two - one;
++	float t = dot(c.rgb - one, way) / max(dot(way, way), 1e-5), gap = dist(one, two);
++	return c.a > 0.9 && t > 0.38 && gap < 0.018 && mod(at.x + at.y, 2.0) > 0.5 ? two : one;
++}
++void main() {
++	vec2 at = floor(vec2(uv.x, 1.0 - uv.y) * gridSize);
++	vec3 c = choose(at), l = choose(at - vec2(1, 0)), r = choose(at + vec2(1, 0)), u = choose(at - vec2(0, 1)), d = choose(at + vec2(0, 1));
++	// No stray single pixels, unless they shine.
++	float a = texture2D(texLow, (at + 0.5) / gridSize).a, all = step(dist(l, r), 1e-6) + step(dist(u, d), 1e-6) + step(dist(l, u), 1e-6) + step(dist(r, d), 1e-6);
++	if (a > 0.9 && all > 1.5 && min(min(dist(c, l), dist(c, r)), min(dist(c, u), dist(c, d))) > 1e-6 && dist(c, l) < 0.06)
++		c = dist(l, r) < 1e-6 ? l : u;
++	gl_FragColor = vec4(c * fade, 1.0);
++}
++)GLSL";
++
++// Last pass of the pixel art style: enlarges the grid to the display. Cells keep hard edges, only
 +// the display pixels that a cell border runs through are blended, so all cells look the same size.
 +static const char *const kPresentShader = R"GLSL(#version 120
 +varying vec2 uv;
@@ -26296,11 +26473,11 @@ index 00000000..074bb572
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -26323,12 +26500,19 @@ index 00000000..074bb572
 +		glDeleteBuffers(1, &_vbo);
 +		glDeleteProgram(_program);
 +		glDeleteProgram(_present);
++		glDeleteProgram(_quant);
 +		if (_fbo) {
 +			glDeleteFramebuffers(1, &_fbo);
 +			glDeleteTextures(1, &_gridTex);
++			glDeleteTextures(1, &_palTex);
++			glDeleteTextures(1, &_pastTex);
++			glDeleteFramebuffers(1, &_pastFbo);
++			glDeleteFramebuffers(1, &_palFbo);
 +		}
 +	}
-+	_program = _present = _vbo = _fbo = _gridTex = 0;
++	_program = _present = _quant = _vbo = _fbo = _palFbo = _gridTex = _palTex = _pastTex = _pastFbo = 0;
++	_shown = _past = Shown();
++	_dissolving = kNone;
 +	_gridW = _gridH = 0;
 +	memset(_tex, 0, sizeof(_tex));
 +	memset(_texW, 0, sizeof(_texW));
@@ -26380,6 +26564,116 @@ index 00000000..074bb572
 +	return prog;
 +}
 +
++/** Fits @p count colours to the samples. @p fresh: start from nothing. False if they still fit well. */
++static bool fitPalette(const Common::Array<float> &c, float (*p)[3], int count, bool fresh, float &lastError) {
++	const uint n = c.size() / 3;
++	if (n < 40)
++		return false;
++	auto dist = [&](uint i, const float *q) {
++		const float a = c[i * 3] - q[0], b = c[i * 3 + 1] - q[1], g = c[i * 3 + 2] - q[2];
++		return a * a + b * b + g * g;
++	};
++	if (fresh) {
++		// Start with colours that are far from each other, then let them settle.
++		Common::Array<float> away(n);
++		for (uint i = 0; i < n; i++)
++			away[i] = 1e9f;
++		uint next = n / 2;
++		for (int k = 0; k < count; k++) {
++			memcpy(p[k], &c[next * 3], sizeof(p[k]));
++			float most = -1;
++			for (uint i = 0; i < n; i++) {
++				away[i] = MIN(away[i], dist(i, p[k]));
++				// Common colours first, but nothing that stands out is forgotten.
++				const float want = away[i] * (0.35f + ((i * 7919u) % 1000) / 1000.0f);
++				if (want > most) {
++					most = want;
++					next = i;
++				}
++			}
++		}
++	}
++	float error = 0;
++	for (int turn = 0; turn < (fresh ? 9 : 3); turn++) {
++		float sum[RemasterRenderer::kColours][4], worst = 0;
++		uint far = 0;
++		memset(sum, 0, sizeof(sum));
++		error = 0;
++		for (uint i = 0; i < n; i++) {
++			int at = 0;
++			float d = 1e9f;
++			for (int k = 0; k < count; k++) {
++				const float e = dist(i, p[k]);
++				if (e < d) {
++					d = e;
++					at = k;
++				}
++			}
++			for (int k = 0; k < 3; k++)
++				sum[at][k] += c[i * 3 + k];
++			sum[at][3]++;
++			error += d;
++			if (d > worst) {
++				worst = d;
++				far = i;
++			}
++		}
++		error /= n;
++		if (!fresh && !turn && error < lastError * 1.25f + 2e-5f)
++			return false;
++		for (int i = 0; i < count; i++) {
++			if (sum[i][3] > 0) {
++				for (int k = 0; k < 3; k++)
++					p[i][k] = sum[i][k] / sum[i][3];
++			} else if (worst > 0) {
++				memcpy(p[i], &c[far * 3], sizeof(p[i]));
++				worst = 0;
++			}
++		}
++	}
++	lastError = error;
++	return true;
++}
++
++/**
++ * The palette of the pixel art style: 34 colours for the place, 14 for who is in it. It is made when
++ * a place is entered and then only follows when the colours have really changed, so nothing shimmers.
++ */
++void RemasterRenderer::choosePalette(int place, uint32 now) {
++	const bool fresh = place != _palettePlace;
++	if (!fresh && now - _paletteTime < 350)
++		return;
++	_paletteTime = now;
++	Common::Array<byte> all(_gridW * _gridH * 4);
++	glPixelStorei(GL_PACK_ALIGNMENT, 4);
++	glReadPixels(0, 0, _gridW, _gridH, GL_RGBA, GL_UNSIGNED_BYTE, all.begin());
++	Common::Array<float> scene, people;
++	const float scale[3] = { 0.8f / 255, 1.1f / 255, 0.62f / 255 };
++	for (int y = 0; y < _gridH; y++)
++		for (int x = 0; x < _gridW; x++) {
++			const byte *q = &all[(y * _gridW + x) * 4];
++			const bool person = q[3] < 230;
++			if (q[3] < 150 || (!person && ((y & 1) || (x + (y >> 1)) & 1)))
++				continue;
++			for (int k = 0; k < 3; k++)
++				(person ? people : scene).push_back(q[k] * scale[k]);
++		}
++	float p[kColours][3];
++	for (int i = 0; i < kColours; i++)
++		for (int k = 0; k < 3; k++)
++			p[i][k] = _palette[i][k] * 255 * scale[k];
++	if (fresh)
++		_peopleError = -1;
++	if (scene.size() < 600)
++		return;
++	bool changed = fitPalette(scene, p, kSceneColours, fresh, _paletteError);
++	changed |= fitPalette(people, p + kSceneColours, kColours - kSceneColours, _peopleError < 0, _peopleError);
++	_palettePlace = place;
++	for (int i = 0; changed && i < kColours; i++)
++		for (int k = 0; k < 3; k++)
++			_palette[i][k] = CLIP(p[i][k] / scale[k] / 255, 0.0f, 1.0f);
++}
++
 +bool RemasterRenderer::createGL() {
 +	if (_program)
 +		return true;
@@ -26389,8 +26683,11 @@ index 00000000..074bb572
 +
 +	GLuint prog = buildProgram(kFragmentShader, _uni);
 +	_present = buildProgram(kPresentShader, _uniPresent);
-+	if (!prog || !_present)
++	_quant = buildProgram(kQuantShader, _uniQuant);
++	if (!prog || !_present || !_quant)
 +		return false;
++	_uniPalette = glGetUniformLocation(_quant, "palette");
++	_uniFade = glGetUniformLocation(_quant, "fade");
 +
 +	static const GLfloat quad[] = { -1, -1, 1, -1, -1, 1, 1, 1 };
 +	glGenBuffers(1, &_vbo);
@@ -26414,6 +26711,8 @@ index 00000000..074bb572
 +}
 +
 +void RemasterRenderer::capture(const Graphics::Surface &screen, const byte *palette) {
++	if (Remaster::g_state.hold && !Remaster::g_state.video && _haveCur)
++		return;
 +	Snapshot &s = _next;
 +	s.w = screen.w;
 +	s.h = screen.h;
@@ -26459,6 +26758,8 @@ index 00000000..074bb572
 +			_movieName = s.state.videoName;
 +			_movieFrame = s.state.videoFrame;
 +		}
++		if (s.state.cleanMovies && !s.state.videoText)
++			cleanMovie(s.rgba, s.w, s.h, _movieLastFrame == _movieFrame - 1 && _movieLast.size() == s.rgba.size() ? _movieLast.begin() : nullptr);
 +		_movieNow = s.rgba;
 +		if (s.state.videoPeriod > 0 && !s.state.videoText && _movieLastFrame == _movieFrame - 1 && _movieLast.size() == s.rgba.size())
 +			s.motion = _motion.get(s.state.videoName, s.state.videoFrame, s.flow, s.motionScale);
@@ -26795,11 +27096,91 @@ index 00000000..074bb572
 +	toY = y;
 +}
 +
++/** The movies have 256 colours: what lies between two of them was dithered or left in small squares.
++ *  Neighbours of nearly the same colour are averaged, and so is what has not changed since the last frame. */
++void RemasterRenderer::cleanMovie(Common::Array<byte> &rgba, int w, int h, const byte *last) {
++	static int near[25], order[25], count = 0;
++	if (!count)
++		for (int y = -2; y <= 2; y++)
++			for (int x = -2; x <= 2; x++)
++				if (x || y) {
++					near[count] = (int)(64 * expf(-(x * x + y * y) / 4.5f) + 0.5f);
++					order[count++] = (y + 2) * 8 + x + 2;
++				}
++	Common::Array<byte> from(rgba);
++	if (last) {
++		// Where something moves fast, the movie was stored in flat blocks of 4 x 4. Join each to the next one.
++		Common::Array<byte> moves(w * h);
++		for (int i = 0; i < w * h; i++) {
++			const byte *a = &from[i * 4], *b = last + i * 4;
++			moves[i] = MAX(ABS(a[0] - b[0]), MAX(ABS(a[1] - b[1]), ABS(a[2] - b[2]))) >= 9;
++		}
++		for (int way = 0; way < 2; way++) {
++			const int step = way ? w : 1, lines = way ? w : h, across = way ? 1 : w, length = way ? h : w;
++			for (int k = 0; k < lines; k++)
++				for (int x = 4; x + 2 <= length; x += 4) {
++					const int at = k * across + x * step;
++					if (!moves[at] && !moves[at - step])
++						continue;
++					byte *q = &from[at * 4];
++					const int s = step * 4;
++					int in = 0, gap = 0;
++					for (int c = 0; c < 3; c++) {
++						in = MAX(in, MAX(ABS(q[c] - q[c + s]), ABS(q[c - s] - q[c - 2 * s])));
++						gap = MAX(gap, ABS(q[c] - q[c - s]));
++					}
++					if (in > 9 || gap < 3 || gap > 46)
++						continue; // a real edge, or none
++					for (int c = 0; c < 3; c++) {
++						const int d = q[c] - q[c - s];
++						q[c - s] += d * 3 / 8;
++						q[c] -= d * 3 / 8;
++						q[c - 2 * s] += d / 8;
++						q[c + s] -= d / 8;
++					}
++				}
++		}
++		for (int i = 0; i < w * h * 4; i += 4) {
++			const int d = MAX(ABS(from[i] - last[i]), MAX(ABS(from[i + 1] - last[i + 1]), ABS(from[i + 2] - last[i + 2])));
++			if (d && d < 9)
++				for (int c = 0; c < 3; c++)
++					from[i + c] = (from[i + c] * 9 + last[i + c] * (9 - d) + (18 - d) / 2) / (18 - d);
++		}
++	}
++	const int kReach = 13;
++	for (int y = 0; y < h; y++)
++		for (int x = 0; x < w; x++) {
++			const byte *a = &from[(y * w + x) * 4];
++			int sum[3] = { a[0] * 64 * kReach, a[1] * 64 * kReach, a[2] * 64 * kReach }, all = 64 * kReach;
++			for (int k = 0; k < count; k++) {
++				const int u = x + (order[k] & 7) - 2, v = y + (order[k] >> 3) - 2;
++				if (u < 0 || v < 0 || u >= w || v >= h)
++					continue;
++				const byte *b = &from[(v * w + u) * 4];
++				const int d = MAX(ABS(a[0] - b[0]), MAX(ABS(a[1] - b[1]), ABS(a[2] - b[2])));
++				if (d >= kReach)
++					continue;
++				const int weight = (kReach - d) * near[k];
++				sum[0] += b[0] * weight;
++				sum[1] += b[1] * weight;
++				sum[2] += b[2] * weight;
++				all += weight;
++			}
++			byte *o = &rgba[(y * w + x) * 4];
++			for (int c = 0; c < 3; c++)
++				o[c] = (sum[c] + all / 2) / all;
++		}
++}
++
 +void RemasterRenderer::updateMotion() {
 +	const Remaster::State &s = _cur.state;
 +	const uint32 now = g_system->getMillis(true);
 +	if (!s.video && s.room != _camera.id && _camera.id != -1)
 +		_fadeStart = now;
++	if (_fadeStart == now)
++		_dissolving = s.dissolve && _shown.w && Remaster::g_state.fade > 0.99f && now - _lastDraw < 600 ? kTake : kNone;
++	if (s.video || !s.hd)
++		_dissolving = kNone;
 +	const bool cut = s.room != _camera.id || s.video || ABS(s.scrollX - _camera.toX) > 48 || ABS(s.scrollY - _camera.toY) > 48;
 +	_camera.id = s.video ? -1 : s.room;
 +	_camera.aim(s.scrollX, s.scrollY, now, cut);
@@ -26822,6 +27203,7 @@ index 00000000..074bb572
 +			g->start = now;
 +			g->duration = 100;
 +			g->walked = 0;
++			g->breath = 0;
 +			g->oldMask = 0;
 +			g->changed = 0;
 +		}
@@ -26836,7 +27218,18 @@ index 00000000..074bb572
 +			if (g->walked > height * 0.36f && s.room > 8) {
 +				g->walked = 0;
 +				_lamps.step(wx, wy, dx > 0 ? 1 : dx < 0 ? -1 : 0, now);
++				Remaster::g_state.steps++;
++				Remaster::g_state.stepX = s.actors[n].x;
 +			}
++		}
++		// Breath shows at night, in a storm, and where there is ice or water all around.
++		if (s.traces && _lamps.ready() && s.actors[n].shadow && s.actors[n].id >= 3 && s.actors[n].id <= 5 && s.actors[n].pixels > 200
++				&& (Remaster::g_state.night > 0.5f || Remaster::g_state.storm > 0.6f || s.room == 24 || s.room == 26 || s.room == 57) && (int32)(now - g->breath) > 0) {
++			const float height = s.actors[n].y - s.actors[n].top;
++			const int ahead = wx > g->toX ? 1 : wx < g->toX ? -1 : (s.actors[n].left + s.actors[n].right) / 2 >= s.actors[n].x ? 1 : -1;
++			if (g->breath)
++				_lamps.step(wx + ahead * height * 0.07f, s.actors[n].top + s.scrollY + height * 0.13f, 3 + ahead, now);
++			g->breath = now + 2900 + (now * 7) % 900;
 +		}
 +		g->aim(wx, wy, now, cut || fresh || ABS(wx - g->toX) > 60 || ABS(wy - g->toY) > 40);
 +		g->alive = true;
@@ -27188,29 +27581,51 @@ index 00000000..074bb572
 +	const int cells = live.style == Remaster::kStyleRetro ? 1 : 4;
 +	GLint viewport[4], oldFbo = 0;
 +	float gridLeft = 0;
++	if (_dissolving == kTake) {
++		// What is on the display now stays in a texture of its own, and gives the older one for it.
++		_dissolving = pixel ? kRun : kNone;
++		if (pixel) {
++			SWAP(_shown.few ? _palTex : _gridTex, _pastTex);
++			SWAP(_shown.few ? _palFbo : _fbo, _pastFbo);
++			_past = _shown;
++			if (!_pastTex || !(_shown.few ? _palTex : _gridTex))
++				_gridW = 0;
++			if (_past.gridW != _pastW || _past.gridH != _pastH)
++				_gridW = 0;                 // the older one has another size
++			_pastW = _past.gridW;
++			_pastH = _past.gridH;
++		}
++	}
 +	if (pixel) {
 +		glGetIntegerv(GL_VIEWPORT, viewport);
 +		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &oldFbo);
 +		const float unit = (float)_cur.w / game.width();
 +		gridLeft = floorf(-game.left * unit) - 1;
 +		const int gw = (int)(ceilf((windowW - game.left) * unit) + 1 - gridLeft) * cells, gh = _cur.h * cells;
-+		if (!_fbo) {
++		if (!_fbo)
 +			glGenFramebuffers(1, &_fbo);
++		if (!_gridTex)
 +			glGenTextures(1, &_gridTex);
-+		}
++		if (!_palFbo)
++			glGenFramebuffers(1, &_palFbo);
++		if (!_palTex)
++			glGenTextures(1, &_palTex);
 +		glActiveTexture(GL_TEXTURE0 + kTexCount);
-+		glBindTexture(GL_TEXTURE_2D, _gridTex);
-+		glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
 +		if (gw != _gridW || gh != _gridH) {
-+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, gw, gh, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _gridTex, 0);
++			for (int i = 0; i < 2; i++) {
++				glBindTexture(GL_TEXTURE_2D, i ? _palTex : _gridTex);
++				glBindFramebuffer(GL_FRAMEBUFFER, i ? _palFbo : _fbo);
++				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, gw, gh, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, i ? _palTex : _gridTex, 0);
++			}
 +			_gridW = gw;
 +			_gridH = gh;
 +		}
++		glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
 +		glBindTexture(GL_TEXTURE_2D, 0);
 +		glViewport(0, 0, gw, gh);
 +	}
@@ -27305,6 +27720,11 @@ index 00000000..074bb572
 +	glUniform2f(_uni[uRoomSize], _lamps.roomWidth(), 200);
 +	const bool waves = lamps && _lamps.bindWater(kTexCount + 4);
 +	glUniform1i(_uni[uTexWater], kTexCount + 4);
++	if (waves) {
++		GLfloat rings[RemasterLight::kMaxRings * 4];
++		_lamps.rings(live.traces, ms, rings);
++		glUniform4fv(_uni[uRing], RemasterLight::kMaxRings, rings);
++	}
 +	glUniform3f(_uni[uWaves], waves ? _lamps.wind() : 0.0f, _lamps.horizon(), _lamps.waterHeight());
 +	float lag = 0;
 +	if (lamps && _lamps.deep() && _lamps.roomWidth() > _cur.state.picW) {
@@ -27326,15 +27746,30 @@ index 00000000..074bb572
 +	glUniform1i(_uni[uMirrorCount], mirrors);
 +	if (mirrors)
 +		glUniform4fv(_uni[uMirror], mirrors, mirror);
-+	const float fade = CLIP((ms - _fadeStart) / 260.0f, 0.0f, 1.0f);
++	if (_dissolving == kRun && ms - _fadeStart >= kDissolve)
++		_dissolving = kNone;
++	const float fade = _dissolving == kRun ? 1.0f : CLIP((ms - _fadeStart) / 260.0f, 0.0f, 1.0f);
 +	glUniform3f(_uni[uLevels], _black, _gain, (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +
++	const bool few = pixel && cells == 1;
++	if (few) {
++		choosePalette(live.room + (_cur.state.video ? 1000 : 0), ms);
++		glBindFramebuffer(GL_FRAMEBUFFER, _palFbo);
++		glActiveTexture(GL_TEXTURE0 + kTexCount);
++		glBindTexture(GL_TEXTURE_2D, _gridTex);
++		glUseProgram(_quant);
++		glUniform1i(_uniQuant[uLow], kTexCount);
++		glUniform2f(_uniQuant[uGridSize], _gridW, _gridH);
++		glUniform3fv(_uniPalette, kColours, &_palette[0][0]);
++		glUniform1f(_uniFade, fade * (2 - fade) * live.fade);
++		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++	}
 +	if (pixel) {
 +		glBindFramebuffer(GL_FRAMEBUFFER, oldFbo);
 +		glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 +		glActiveTexture(GL_TEXTURE0 + kTexCount);
-+		glBindTexture(GL_TEXTURE_2D, _gridTex);
++		glBindTexture(GL_TEXTURE_2D, few ? _palTex : _gridTex);
 +		glUseProgram(_present);
 +		glUniform1i(_uniPresent[uLow], kTexCount);
 +		glUniform4f(_uniPresent[uGameRect], game.left, game.top, game.width(), game.height());
@@ -27344,6 +27779,21 @@ index 00000000..074bb572
 +		glUniform2f(_uniPresent[uGridSize], _gridW, _gridH);
 +		glUniform1f(_uniPresent[uTime], now);
 +		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++		const Shown s = { game.left, game.top, game.width(), game.height(), _cur.w, _cur.h, windowW, windowH, _gridW, _gridH, (float)cells, gridLeft, few };
++		_shown = s;
++		if (_dissolving == kRun && _pastTex && _past.windowW == windowW && _past.windowH == windowH) {
++			const float t = CLIP((ms - _fadeStart) / (float)kDissolve, 0.0f, 1.0f);
++			glEnable(GL_BLEND);
++			glBlendColor(0, 0, 0, 1 - t * t * (3 - 2 * t));
++			glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
++			glBindTexture(GL_TEXTURE_2D, _pastTex);
++			glUniform4f(_uniPresent[uGameRect], _past.left, _past.top, _past.width, _past.height);
++			glUniform2f(_uniPresent[uFrameSize], _past.w, _past.h);
++			glUniform2f(_uniPresent[uPixelGrid], _past.cells, _past.gridLeft);
++			glUniform2f(_uniPresent[uGridSize], _past.gridW, _past.gridH);
++			glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++			glDisable(GL_BLEND);
++		}
 +	}
 +	glDisableVertexAttribArray(0);
 +	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -27360,10 +27810,10 @@ index 00000000..074bb572
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..2c6d74a8
+index 00000000..8ffb67e3
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,144 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -27382,6 +27832,7 @@ index 00000000..2c6d74a8
 +
 +class RemasterRenderer {
 +public:
++	enum { kColours = 48, kSceneColours = 34 }; ///< Of the pixel art style
 +	RemasterRenderer();
 +	~RemasterRenderer();
 +
@@ -27432,6 +27883,7 @@ index 00000000..2c6d74a8
 +		bool alive;
 +		float shade[3];              ///< Light at the feet, see RemasterLight
 +		float walked;                ///< Since the last puff of dust
++		uint32 breath;               ///< When the next one shows
 +		byte oldMask;                ///< In the picture before this one, 0 if there is no way from it
 +		float shiftX, shiftY;        ///< From where it is now to where it was then
 +		uint32 changed;              ///< When the new picture of the animation came
@@ -27444,6 +27896,18 @@ index 00000000..2c6d74a8
 +	};
 +
 +	void updateMotion();
++	void cleanMovie(Common::Array<byte> &rgba, int w, int h, const byte *last);
++
++	// The last picture of the place before, while it turns into this one
++	enum { kNone, kTake, kRun, kDissolve = 420 };
++	struct Shown {
++		int left, top, width, height, w, h, windowW, windowH, gridW, gridH;
++		float cells, gridLeft;
++		bool few;
++	};
++	Shown _shown = {}, _past = {};
++	int _dissolving = kNone, _pastW = 0, _pastH = 0;
++	GLuint _pastTex = 0, _pastFbo = 0;
 +
 +	/** Finds out how the limbs of a character moved from the last picture to this one. */
 +	bool trackLimbs(int actor, byte &oldMask);
@@ -27479,6 +27943,13 @@ index 00000000..2c6d74a8
 +
 +	bool _failed;
 +	GLuint _program, _present, _vbo, _fbo, _gridTex, _tex[kTexCount];
++	// The pixel art style
++	void choosePalette(int place, uint32 now);
++	GLuint _quant = 0, _palFbo = 0, _palTex = 0;
++	GLint _uniQuant[64], _uniPalette = -1, _uniFade = -1;
++	float _palette[kColours][3] = {}, _paletteError = 0, _peopleError = -1;
++	int _palettePlace = -1;
++	uint32 _paletteTime = 0;
 +	int _gridW, _gridH;
 +	int _texW[kTexCount], _texH[kTexCount];
 +	GLint _uni[64], _uniPresent[64];
@@ -29711,27 +30182,29 @@ index c4ba35ce..9c1a7804 100644
  	void enableZBuffer() { _zbufferDisabled = false; }
  
 diff --git a/engines/scumm/imuse_digi/dimuse_dispatch.cpp b/engines/scumm/imuse_digi/dimuse_dispatch.cpp
-index ab57dd9d..296f01f2 100644
+index ab57dd9d..36e44556 100644
 --- a/engines/scumm/imuse_digi/dimuse_dispatch.cpp
 +++ b/engines/scumm/imuse_digi/dimuse_dispatch.cpp
-@@ -692,6 +692,7 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
+@@ -692,6 +692,8 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
  		// Real-time lo-fi Radio voice effect
  		if (trackPtr->mailbox)
  			_internalMixer->setRadioChatter();
++		_internalMixer->setVoice(trackPtr->group == DIMUSE_GROUP_SPEECH);
 +		_internalMixer->setEcho(trackPtr->group == DIMUSE_GROUP_SPEECH || trackPtr->group == DIMUSE_GROUP_SFX);
  
  		_internalMixer->mix(
  			srcBuf,
-@@ -705,6 +706,7 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
+@@ -705,6 +707,8 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
  			false);
  
  		_internalMixer->clearRadioChatter();
++		_internalMixer->setVoice(false);
 +		_internalMixer->setEcho(false);
  		mixStartingPoint += effFeedSize;
  		feedSize -= effFeedSize;
  
 diff --git a/engines/scumm/imuse_digi/dimuse_internalmixer.cpp b/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
-index b78115c7..4e2102e2 100644
+index b78115c7..2068fea5 100644
 --- a/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
 +++ b/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
 @@ -25,6 +25,7 @@
@@ -29742,12 +30215,17 @@ index b78115c7..4e2102e2 100644
  #include "scumm/imuse_digi/dimuse_engine.h"
  #include "scumm/imuse_digi/dimuse_internalmixer.h"
  
-@@ -203,6 +204,18 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
+@@ -203,6 +204,23 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
  	int channelVolume;
  	int channelPan;
  
 +	// What this track adds to the mix also goes to the echo.
 +	const int all = _mixBufSize / 4;
++	const bool tidy = _voiceTrack && _mixBuf && _outChannelCount == 2 && !_lowLatencyMode && Remaster::g_state.clearVoices;
++	if (tidy) {
++		_voiceBefore.resize(all * 2);
++		memcpy(_voiceBefore.begin(), _mixBuf, all * 4);
++	}
 +	const bool echo = _echoTrack && _mixBuf && _outChannelCount == 2 && !_lowLatencyMode && Remaster::g_state.space3d && Remaster::g_state.echo > 0;
 +	if (echo) {
 +		if ((int)_echoBus.size() != all) {
@@ -29761,15 +30239,63 @@ index b78115c7..4e2102e2 100644
  	if (_mixBuf) {
  		if (srcBuf) {
  			if (inFrameCount) {
-@@ -286,9 +299,48 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
+@@ -286,9 +304,96 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
  			}
  		}
  	}
 +
++	if (tidy)
++		tidyVoice(CLIP<int>(mixBufStartIndex, 0, all), CLIP<int>(mixBufStartIndex + feedSize, 0, all));
 +	if (echo) {
 +		const int16 *now = (const int16 *)_mixBuf;
 +		for (int i = 0; i < all; i++)
 +			_echoBus[i] += now[i * 2] - _echoBefore[i * 2] + now[i * 2 + 1] - _echoBefore[i * 2 + 1];
++	}
++}
++
++/** What was said in 1995 was recorded close and kept in little space: booming, dull, with hiss in the
++ *  pauses, one line loud and the next one faint. Works on what the voice has added to the mix. */
++void IMuseDigiInternalMixer::tidyVoice(int from, int to) {
++	if (!_voiceReady) {
++		_voiceReady = true;
++		const float sr = _sampleRate;
++		auto peak = [&](int i, float f, float q, float db) {
++			const float A = powf(10, db / 40), w = 2 * (float)M_PI * f / sr, c = cosf(w), al = sinf(w) / (2 * q), a0 = 1 + al / A;
++			const float k[5] = { (1 + al * A) / a0, -2 * c / a0, (1 - al * A) / a0, -2 * c / a0, (1 - al / A) / a0 };
++			memcpy(_voiceEq[i], k, sizeof(k));
++		};
++		const float w = 2 * (float)M_PI * 85 / sr, c = cosf(w), al = sinf(w) / 1.414f, a0 = 1 + al;
++		const float hp[5] = { (1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0 };
++		memcpy(_voiceEq[0], hp, sizeof(hp)); // rumble
++		peak(1, 280, 0.9f, -3.0f);           // boom
++		peak(2, 3100, 0.8f, 3.2f);           // consonants
++		peak(3, 7600, 0.7f, 3.0f);           // air
++	}
++	int16 *mix = (int16 *)_mixBuf;
++	const float fall = expf(-1.0f / (0.12f * _sampleRate)), rise = 1 - expf(-1.0f / (0.004f * _sampleRate)), slow = 1 - expf(-1.0f / (0.35f * _sampleRate));
++	for (int i = from; i < to; i++) {
++		float v[2], loud = 0;
++		for (int c = 0; c < 2; c++) {
++			v[c] = mix[i * 2 + c] - _voiceBefore[i * 2 + c];
++			for (int k = 0; k < 4; k++) {
++				const float *q = _voiceEq[k];
++				float *z = _voiceZ[k][c];
++				const float y = q[0] * v[c] + z[0];
++				z[0] = q[1] * v[c] - q[3] * y + z[1] + 1e-15f;
++				z[1] = q[2] * v[c] - q[4] * y;
++				v[c] = y;
++			}
++			loud = MAX(loud, fabsf(v[c]));
++		}
++		_voiceLevel = MAX(loud, _voiceLevel * fall);
++		// Hiss between two words goes down, faint lines come up, loud ones a little down.
++		const float hush = CLIP(_voiceLevel / 260.0f, 0.35f, 1.0f);
++		if (_voiceLevel > 700)
++			_voiceMean += (_voiceLevel - _voiceMean) * slow;
++		const float even = CLIP(powf(6800.0f / MAX(_voiceMean, 600.0f), 0.45f), 0.80f, 1.65f);
++		_voiceGain += (hush * even - _voiceGain) * rise;
++		for (int c = 0; c < 2; c++)
++			mix[i * 2 + c] = (int16)CLIP(_voiceBefore[i * 2 + c] + v[c] * _voiceGain, -32768.0f, 32767.0f);
 +	}
 +}
 +
@@ -29811,15 +30337,18 @@ index b78115c7..4e2102e2 100644
  	uint8 *destBuffer_tmp = *destBuffer;
  
 diff --git a/engines/scumm/imuse_digi/dimuse_internalmixer.h b/engines/scumm/imuse_digi/dimuse_internalmixer.h
-index 4e8ea57e..55510546 100644
+index 4e8ea57e..a2a6ca02 100644
 --- a/engines/scumm/imuse_digi/dimuse_internalmixer.h
 +++ b/engines/scumm/imuse_digi/dimuse_internalmixer.h
-@@ -63,6 +63,16 @@ private:
+@@ -63,6 +63,19 @@ private:
  	bool _isEarlyDiMUSE = false;
  	bool _lowLatencyMode = false;
  
 +	// Echo of voices and effects, see addEcho()
-+	bool _echoTrack = false;
++	bool _echoTrack = false, _voiceTrack = false, _voiceReady = false;
++	Common::Array<int16> _voiceBefore;
++	float _voiceEq[4][5] = {}, _voiceZ[4][2][2] = {}, _voiceLevel = 0, _voiceMean = 6000, _voiceGain = 1;
++	void tidyVoice(int from, int to);
 +	Common::Array<int32> _echoBus;
 +	Common::Array<int16> _echoBefore;
 +	Common::Array<float> _echoLine[4];
@@ -29831,12 +30360,13 @@ index 4e8ea57e..55510546 100644
  	void mixBits8Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable, bool ftIs11025Hz);
  	void mixBits12Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable);
  	void mixBits16Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable);
-@@ -83,6 +93,8 @@ public:
+@@ -83,6 +96,9 @@ public:
  	IMuseDigiInternalMixer(Audio::Mixer *mixer, int sampleRate, bool isEarlyDiMUSE, bool lowLatencyMode = false);
  	~IMuseDigiInternalMixer();
  	int  init(int bytesPerSample, int numChannels, uint8 *mixBuf, int mixBufSize, int sizeSampleKB, int mixChannelsNum);
 +	/** What is mixed next echoes from the walls of the place. */
 +	void setEcho(bool on) { _echoTrack = on; }
++	void setVoice(bool on) { _voiceTrack = on; }
  	void setRadioChatter();
  	void clearRadioChatter();
  	int  clearMixerBuffer();
@@ -30222,10 +30752,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..bcadc9ff
+index 00000000..f109a9e8
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,639 @@
+@@ -0,0 +1,641 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -30337,6 +30867,7 @@ index 00000000..bcadc9ff
 +	Remaster::State &rs = Remaster::g_state;
 +	const VirtScreen &vs = _virtscr[kMainVirtScreen];
 +
++	rs.hold = false;
 +	rs.room = rmPlusRoomId();
 +	rs.whole = nullptr;
 +	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 672) && _roomHeight >= 200 && _roomHeight <= 600) {
@@ -30799,6 +31330,7 @@ index 00000000..bcadc9ff
 +	if (!_rmStarted) {
 +		_rmStarted = true;
 +		rmLoadLogo();
++		rmLoadFaces();
 +		if (ConfMan.getBool("remaster_title") && !_saveLoadFlag)
 +			rmMenu(true);
 +	}
@@ -30867,10 +31399,10 @@ index 00000000..bcadc9ff
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_hints.cpp b/engines/scumm/remaster_hints.cpp
 new file mode 100644
-index 00000000..6091b057
+index 00000000..dc23061d
 --- /dev/null
 +++ b/engines/scumm/remaster_hints.cpp
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,94 @@
 +/* Dig Remaster - hints. They follow what the player has done, and tell no more than was asked for.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
@@ -30900,9 +31432,10 @@ index 00000000..6091b057
 +void ScummEngine::rmHintSteps(Common::Array<int> &list) const {
 +	const Story q(const_cast<ScummEngine *>(this));
 +	Common::Array<int> later;
-+	if (rmPlusStaged())
-+		return;
++	const bool staged = rmPlusStaged();
 +	for (uint i = 0; i < ARRAYSIZE(kSteps); i++) {
++		if (staged && strncmp(kSteps[i].name, "plus_", 5))
++			continue; // the story waits
 +		if (!kSteps[i].open(q) || kSteps[i].done(q))
 +			continue;
 +		bool here = false;
@@ -30966,10 +31499,10 @@ index 00000000..6091b057
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_hints.inc b/engines/scumm/remaster_hints.inc
 new file mode 100644
-index 00000000..b3879fdc
+index 00000000..53d84a6f
 --- /dev/null
 +++ b/engines/scumm/remaster_hints.inc
-@@ -0,0 +1,281 @@
+@@ -0,0 +1,321 @@
 +/* Generated from tools/hints/hints.txt. */
 +	{ "pig", { 1, 2 }, HINT_IF(!B(37)), HINT_IF(S(42) == 1),
 +		{ "Your equipment is still locked to the shuttle.",
@@ -31250,13 +31783,53 @@ index 00000000..b3879fdc
 +	{ "eye", { 75, 76, 77, 78, 91 }, HINT_IF(B(236)), HINT_IF(false),
 +		{ "Nothing stands between you and the Eye any more.",
 +		  "All five bridges must be lit.",
-+		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 }
++		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 },
++	{ "plus_words", { 92 }, HINT_IF(V(518) == 2), HINT_IF(false),
++		{ "Maggie wants to know what two words mean together.",
++		  "Look at all three consoles first. They show the same people on the same evening.",
++		  "After the three consoles touch the word. Asha noru means to die." }, 0, 0 },
++	{ "plus_brink", { 82 }, HINT_IF(V(518) == 5), HINT_IF(false),
++		{ "Brink wants to write down everything before he goes to the door.",
++		  "Somebody calls from the passage, but only after he has looked at the scales, the notebook and his hand.",
++		  "Touch the scales, the notebook and the hand, then the passage. You need not take any crystal. Whether he answers is up to you." }, 0, 0 },
++	{ "plus_evening", { 48 }, HINT_IF(V(518) == 6), HINT_IF(false),
++		{ "Each of the three waits for one word, and each for another.",
++		  "The child knows who they are. The words are in Maggie's journal, on the page of memories. If one is missing, look for her loose pages and come back.",
++		  "Speak to the child first. Say Sel noru to the old man, Ilo to the mother and Asha noru to the one with the closed hand." }, 0, 0 },
++	{ "plus_orbit", { 48 }, HINT_IF(V(518) == 7), HINT_IF(false),
++		{ "They cannot switch off what keeps them alive, or what brings them home.",
++		  "First look out of the window and listen to the receiver. Then two comforts have to go.",
++		  "Switch off the heating and the lights. Whether they stay is up to you." }, 0, 0 },
++	{ "plus_chamber", { 48 }, HINT_IF(V(518) == 1 && !V(513)), HINT_IF(false),
++		{ "The Inventor asks what his people have told you.",
++		  "All three answers are in the records and in the words of the child.",
++		  "Nine came. She asked for water. And he has to open his own hand." }, 0, 0 },
++	{ "plus_child", { 23 }, HINT_IF(V(500) == 1 && V(518) == 0 && __builtin_popcount(V(501)) >= 4 && !(V(515) & 1)), HINT_IF(false),
++		{ "You are not alone in the nexus.",
++		  "With four records you can look at the other side. Choose it in the menu, where it is offered.",
++		  "In the nexus choose \"Look at the other side\" in the menu and speak to the child." }, 0, 0 },
++	{ "plus_lamps", { 19, 20, 30, 68, 44 }, HINT_IF(V(500) == 1 && V(518) == 0 && (V(515) & 1) && V(511) <= 4), HINT_IF(false),
++		{ "The child sang about five lamps, and a song has an order.",
++		  "Strangers, animals, falling water, a garden, sleeping watchers. You have been to all of these places. Look at them from the other side.",
++		  "On the other side light the lamps in this order: the wreck, the place with the tusks, the waterfall at the museum, the planetarium, the cave on the tomb island. A wrong one puts them all out." }, 0, 0 },
++	{ "plus_door", { 30 }, HINT_IF(V(500) == 1 && V(518) == 0 && V(511) >= 5 && !V(513)), HINT_IF(false),
++		{ "Five lamps burn, and a door has opened.",
++		  "The Inventor made the first crystal by the falling water.",
++		  "Go to the waterfall at the museum and touch the door in the rock." }, 0, 0 },
++	{ "plus_street", { 68 }, HINT_IF(V(500) == 1 && V(518) == 0 && V(511) >= 5 && !(V(512) & 256)), HINT_IF(false),
++		{ "Behind the other side there is another evening.",
++		  "There is a wheel in a garden, and beside it a street that is not always there.",
++		  "At the planetarium look at the other side and follow the street beside the wheel. Take the words from Maggie's journal with you." }, 0, 0 },
++	{ "plus_pages", { 26, 34, 92 }, HINT_IF(V(500) == 1 && V(518) == 0 && B(61) && (V(517) & 7) != 7), HINT_IF(false),
++		{ "Maggie writes everything down, and then she leaves it lying around.",
++		  "Three loose pages wait where she had to wait herself.",
++		  "One lies outside the museum, among the tall pillars above the water, one inside in the dark room with the glowing displays, and one in the command center below the nexus." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..3ff059f8
+index 00000000..34ace306
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,818 @@
+@@ -0,0 +1,923 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -31280,20 +31853,23 @@ index 00000000..3ff059f8
 +
 +enum MenuAction {
 +	kActNone, kActResume, kActContinue, kActNew, kActScreen, kActControls, kActCredits, kActQuit, kActBack,
-+	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory, kActSight,
++	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory, kActJournal, kActSight,
 +	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage
 +};
 +
 +struct OptionLine { const char *text, *key, *on, *off, *hint; int action; Screen page; };
 +static const OptionLine kOptions[] = {
 +	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage, kScreenOptions },
-+	{ "Art style", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.", kActStyle, kScreenPicture },
++	{ "Art style", nullptr, nullptr, nullptr, "HD: fine and in full colour. Original: the untouched picture from 1995. Pixel art: big pixels and a small palette.", kActStyle, kScreenPicture },
 +	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
++	{ "Movie picture", "remaster_clean_movies", "Clean", "Grainy", "Takes away the grain and the small squares that came with the 256 colours of 1995.", kActToggle, kScreenPicture },
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
-+	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by true pixel art.", kActToggle, kScreenPicture },
++	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by the pixel art style.", kActToggle, kScreenPicture },
 +	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle, kScreenPicture },
 +	{ "Water", "remaster_water", "Real waves", "Classic", "Waves, reflections that break on them, and glitter, or the calmer water of before.", kActToggle, kScreenPicture },
++	{ "Breath and ripples", "remaster_traces", "On", "Off", "Rings on still water, and breath that shows in the cold.", kActToggle, kScreenPicture },
++	{ "Between two places", "remaster_dissolve", "Dissolve", "Cut", "One place turns into the next, or changes at once as in 1995. Not used by the original art style.", kActToggle, kScreenPicture },
 +	{ "Painted sides", "remaster_sides", "On", "Off", "Narrow rooms go on to the edge of the display. What is there was painted by a network, on the model of the room.", kActToggle, kScreenPicture },
 +	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle, kScreenPicture },
 +	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen, kScreenPicture },
@@ -31301,6 +31877,9 @@ index 00000000..3ff059f8
 +	{ "Voices", "speech_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
 +	{ "Effects", "sfx_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
 +	{ "Remastered sound", "remaster_audio", "On", "Off", "Deeper bass, clearer voices, wider stereo.", kActToggle, kScreenSound },
++	{ "Sound of places", "remaster_ambience", "On", "Off", "Wind on the cliffs, drops in the caves, the sea, the hum of old machines.", kActToggle, kScreenSound },
++	{ "Footsteps", "remaster_footsteps", "On", "Off", "On rock, gravel, metal and wet stone.", kActToggle, kScreenSound },
++	{ "Clear voices", "remaster_voices", "On", "Off", "Takes the boom and the hiss out of the recordings of 1995 and evens out loud and quiet lines.", kActToggle, kScreenSound },
 +	{ "Surround", "remaster_space", "On", "Off", "Voices and steps come from where somebody stands, and echo in caves and halls.", kActToggle, kScreenSound },
 +	{ "Dialogue", nullptr, nullptr, nullptr, "Voices, subtitles, or both.", kActVoice, kScreenSound },
 +	{ "Text speed", "talkspeed", nullptr, nullptr, "How long subtitles stay when there is no voice.", kActSpeed, kScreenSound },
@@ -31445,6 +32024,94 @@ index 00000000..3ff059f8
 +		out->writeUint16LE(p.w);
 +		out->writeUint16LE(p.h);
 +		out->write(p.rgba.begin(), p.rgba.size());
++		out->finalize();
++		delete out;
++	}
++}
++
++/** Portraits for New Game+, cut from the movies of the player's own copy and kept next to the saved games. */
++void ScummEngine::rmLoadFaces() {
++	static const char *const kFile = "dig-faces.pic";
++	static const struct { const char *movie; int frame, x, y, size; } kShots[Remaster::kFaceMovies] = {
++		{ "sq18b.san", 90, 70, 5, 190 }, { "sq1.san", 2320, 100, 0, 196 }, { "sq1.san", 1960, 203, 34, 84 }, { "sq1.san", 1690, 14, 108, 42 }, { "sq1.san", 1690, 57, 100, 48 }
++	};
++	enum { kSize = 96 };
++	Common::SaveFileManager *files = _system->getSavefileManager();
++	Remaster::Picture *const faces = Remaster::g_faces;
++	if (faces[0].w)
++		return;
++	if (Common::InSaveFile *in = files->openForLoading(kFile)) {
++		bool good = in->readUint32BE() == MKTAG('D', 'I', 'G', '2');
++		for (int i = 0; i < Remaster::kFaceMovies && good; i++) {
++			faces[i].w = faces[i].h = kSize;
++			faces[i].rgba.resize(kSize * kSize * 4);
++			good = in->read(faces[i].rgba.begin(), faces[i].rgba.size()) == faces[i].rgba.size();
++		}
++		delete in;
++		if (good)
++			return;
++		for (int i = 0; i < Remaster::kFaceMovies; i++)
++			faces[i] = Remaster::Picture();
++	}
++
++	Remaster::State &rs = Remaster::g_state;
++	Remaster::Picture low, table, brink, maggie;
++	const Remaster::Picture *const from[] = { &low, &maggie, &brink, &table, &table };
++	rs.mute = true;
++	for (int k = 0; k < 2 && !shouldQuit(); k++) {
++		memset(Remaster::g_shots, 0, sizeof(Remaster::g_shots));
++		if (k) {
++			const Remaster::Shot list[] = { { kShots[3].frame, &table }, { kShots[2].frame, &brink }, { kShots[1].frame, &maggie } };
++			memcpy(Remaster::g_shots, list, sizeof(list));
++		} else {
++			const Remaster::Shot one = { kShots[0].frame, &low };
++			Remaster::g_shots[0] = one;
++		}
++		Common::strlcpy(rs.toast, "Getting the portraits from your copy of the game...", sizeof(rs.toast));
++		rs.toastTime = _system->getMillis(true) - 300;
++		rs.captureFrame = Remaster::g_shots[0].frame;
++		((ScummEngine_v7 *)this)->_splayer->play(kShots[k].movie, 12);
++		rs.captureFrame = 0;
++		((ScummEngine_v7 *)this)->_smushVideoShouldFinish = false;
++		_imuseDigital->stopAllSounds();
++	}
++	memset(Remaster::g_shots, 0, sizeof(Remaster::g_shots));
++	rs.toast[0] = 0;
++	rs.mute = false;
++	rs.caption[0] = 0;
++	Remaster::g_log.clear();
++	if (!low.w || !table.w || !brink.w || !maggie.w)
++		return;
++
++	Common::OutSaveFile *out = files->openForSaving(kFile);
++	if (out)
++		out->writeUint32BE(MKTAG('D', 'I', 'G', '2'));
++	for (int i = 0; i < Remaster::kFaceMovies; i++) {
++		const Remaster::Picture &p = *from[i];
++		faces[i].w = faces[i].h = kSize;
++		faces[i].rgba.resize(kSize * kSize * 4);
++		// Average of what falls on a point; where there is too little, the nearest four.
++		const float step = kShots[i].size / (float)kSize;
++		for (int y = 0; y < kSize; y++)
++			for (int x = 0; x < kSize; x++) {
++				const float cx = kShots[i].x + (x + 0.5f) * step, cy = kShots[i].y + (y + 0.5f) * step, r = MAX(1.0f, step);
++				float sum[3] = { 0, 0, 0 }, all = 0;
++				for (int v = MAX(0, (int)floorf(cy - r)); v <= MIN(p.h - 1, (int)(cy + r)); v++)
++					for (int u = MAX(0, (int)floorf(cx - r)); u <= MIN(p.w - 1, (int)(cx + r)); u++) {
++						const float weight = MAX(0.0f, 1 - fabsf(u + 0.5f - cx) / r) * MAX(0.0f, 1 - fabsf(v + 0.5f - cy) / r);
++						for (int c = 0; c < 3; c++)
++							sum[c] += weight * p.rgba[(v * p.w + u) * 4 + c];
++						all += weight;
++					}
++				byte *d = &faces[i].rgba[(y * kSize + x) * 4];
++				for (int c = 0; c < 3; c++)
++					d[c] = all > 0 ? (byte)(sum[c] / all + 0.5f) : 0;
++				d[3] = 255;
++			}
++		if (out)
++			out->write(faces[i].rgba.begin(), faces[i].rgba.size());
++	}
++	if (out) {
 +		out->finalize();
 +		delete out;
 +	}
@@ -31628,6 +32295,8 @@ index 00000000..3ff059f8
 +		m.heading = "Memories";
 +		for (int i = 0; rmPlusTitle(i); i++)
 +			m.items.push_back(rmPlusFound(i) ? item(rmPlusTitle(i), kActMemory, i) : item("Not found yet", kActMemory, i, false));
++		if (readVar(kPlusWords))
++			m.items.push_back(item("Maggie's journal", kActJournal));
 +		m.items.push_back(item("Back", kActBack));
 +		m.hint = rmPlusStatus();
 +		while (m.selected + 1 < (int)m.items.size() && !m.items[m.selected].enabled)
@@ -31702,6 +32371,12 @@ index 00000000..3ff059f8
 +		_rmStoryItems.clear();
 +		_rmStoryItems.push_back("Back");
 +		rmPlusRecord(it.arg, false);
++		rmMenuBuild(kScreenStory);
++		return true;
++	case kActJournal:
++		rmPlusJournal();
++		_rmStoryItems.clear();
++		_rmStoryItems.push_back("Back");
 +		rmMenuBuild(kScreenStory);
 +		return true;
 +	case kActHintMore:
@@ -31823,6 +32498,7 @@ index 00000000..3ff059f8
 +	m = Remaster::Menu();
 +	m.title = title;
 +	m.art = page == kRmPageStory && _rmStoryArt;
++	m.face = page == kRmPageStory ? _rmStoryFace : -1;
 +	_rmReturn = kScreenMain;
 +	_rmPage = page;
 +	_rmHintStep = -1; // start with what matters here
@@ -31834,6 +32510,8 @@ index 00000000..3ff059f8
 +	PauseToken pause;
 +	if (!title)
 +		pause = pauseEngine();
++	if (page == kRmPageStory)
++		rmPlusPlayOn();
 +	const Common::Point mouse = _mouse;
 +	pushMenuCursor();
 +	if (page == kRmPageStory && _rmStoryVoice >= 0)
@@ -32077,10 +32755,10 @@ index 00000000..3ff059f8
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..3a190ccc
+index 00000000..c943c6ac
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,1247 @@
+@@ -0,0 +1,1642 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
@@ -32097,6 +32775,7 @@ index 00000000..3a190ccc
 +#include "graphics/remaster.h"
 +#include "scumm/actor.h"
 +#include "scumm/boxes.h"
++#include "scumm/imuse_digi/dimuse_engine.h"
 +#include "scumm/object.h"
 +#include "scumm/remaster_plus.h"
 +#include "scumm/scumm_v7.h"
@@ -32178,13 +32857,15 @@ index 00000000..3a190ccc
 +};
 +
 +/** What happens when the player gets there. */
-+enum { kSpotLamp = 200, kSpotGirl = 210, kSpotEcho = 220, kSpotDoor = 230, kSpotGrave = 231, kSpotStage = 300 };
++enum { kSpotLamp = 200, kSpotGirl = 210, kSpotEcho = 220, kSpotDoor = 230, kSpotGrave = 231, kSpotEvening = 232, kSpotNote = 240, kSpotStage = 300 };
 +
 +struct PlusSpot { int16 room, x, y; const char *name; };
 +/** In the order of the song. */
 +static const PlusSpot kLamps[] = { { 19, 96, 108, "A cold lamp" }, { 20, 172, 128, "A cold lamp" }, { 30, 110, 98, "A cold lamp" }, { 68, 452, 116, "A cold lamp" }, { 44, 352, 108, "A cold lamp" } };
 +static const PlusSpot kEchoes[] = { { 26, 560, 122, "A voice" }, { 34, 300, 122, "A voice" }, { 92, 205, 122, "A voice" } };
-+static const PlusSpot kGirl = { 23, 566, 112, "A child" }, kDoor = { 30, 246, 146, "A door in the rock" }, kGrave = { 20, 248, 122, "The open grave" };
++static const PlusSpot kGirl = { 23, 566, 112, "A child" }, kDoor = { 30, 246, 146, "A door in the rock" }, kGrave = { 20, 248, 122, "The open grave" }, kEvening = { 68, 374, 98, "A street that was not there" };
++/** Pages of Maggie's journal, each with a word. */
++static const PlusSpot kNotes[] = { { 26, 160, 138, "A page from a notebook" }, { 34, 150, 150, "A page from a notebook" }, { 92, 230, 142, "A page from a notebook" } };
 +
 +/** A scene beside the story. The scripts of the game sleep, and afterwards everything is as it was. */
 +struct PlusStage {
@@ -32192,27 +32873,39 @@ index 00000000..3a190ccc
 +	bool sight;
 +	const char *in, *head, *where;
 +	PlusSpot spots[6];              ///< room: number of the action
-+	PlusFigure figures[3];
++	PlusFigure figures[4];          ///< The last ones can be left out
++	int16 music;                    ///< Recording that plays here, 0 what the game plays
++	bool still;                     ///< Nobody walks: the player looks around and points
 +};
 +enum { kActLook, kActChoose, kActLeave };
-+enum { kStageChamber, kStageWords, kStageWatchers, kStageOther };
++enum { kStageChamber, kStageWords, kStageWatchers, kStageOther, kStageBrink, kStageEvening, kStageOrbit };
++enum { kMusicChamber = 500, kMusicMaggie, kMusicBrink, kMusicEvening, kMusicOrbit };
 +static const PlusStage kStages[] = {
 +	{ 48, 120, 3, 300, 176, 224, false, "ch_in", nullptr, nullptr,
 +		{ { 1, 262, 90, "The window" }, { 2, 380, 96, "Crystals" }, { 3, 420, 111, "A gray stone" }, { 4, 78, 112, "The Inventor's machine" }, { 5, 330, 152, "The way back" }, { 0, 0, 0, nullptr } },
-+		{ { 0, 168, 176, 3, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++		{ { 0, 168, 176, 3, false } }, kMusicChamber, false },
 +	{ 92, 0, 4, 120, 171, 200, false, "m1_in", "What the Walls Say", "Maggie Robbins, somewhere else, at the same time.",
 +		{ { 11, 48, 108, "A console" }, { 12, 160, 108, "A console" }, { 13, 270, 108, "A console" }, { 14, 340, 130, "The word" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
-+		{ { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++		{ { 0, 0, 0, -1, false } }, kMusicMaggie, false },
 +	{ 44, 0, 4, 415, 163, 280, false, "m2_in", "The Smiling Picture", "Maggie Robbins, an hour earlier.",
 +		{ { 21, 330, 98, "A picture on the wall" }, { 22, 150, 62, "Silk" }, { 23, 380, 128, "A loose rock" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
-+		{ { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++		{ { 0, 0, 0, -1, false } }, kMusicMaggie, false },
 +	{ 68, 0, 4, 280, 140, 280, true, "m3_in", "Where Nobody Has a Watch", "Maggie Robbins, on the other side.",
 +		{ { 31, 345, 100, "The people in the grass" }, { 32, 182, 104, "A child" }, { 33, 440, 112, "Call them" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
-+		{ { 0, 180, 134, 3, false }, { 0, 340, 152, 2, false }, { 0, 520, 140, 2, true } } }
++		{ { 0, 180, 134, 3, false }, { 0, 340, 152, 2, false }, { 0, 520, 140, 2, true } }, kMusicMaggie, false },
++	{ 82, 0, 5, 120, 122, 160, false, "br_in", "The Weight of Light", "Ludger Brink, in the golden chamber, when nobody could find him.",
++		{ { 41, 186, 142, "Crystals" }, { 42, 104, 146, "The scales" }, { 43, 76, 134, "A notebook" }, { 44, 66, 98, "His own hand" }, { 45, 146, 96, "The passage" }, { 0, 0, 0, nullptr } },
++		{ { 0, 0, 0, -1, false } }, kMusicBrink, false },
++	{ 48, 121, 3, 322, 174, 224, false, "le_in", "The Long Evening", "Boston Low, further in than anybody should go.",
++		{ { 51, 292, 134, "A child" }, { 52, 236, 92, "An old man with a lantern" }, { 53, 104, 90, "A woman at her door" }, { 54, 388, 92, "The one with the closed hand" }, { 55, 176, 178, "The way back" }, { 0, 0, 0, nullptr } },
++		{ { 0, 276, 172, 3, false }, { 0, 236, 154, 4, false }, { 0, 104, 152, 5, false }, { 0, 396, 154, 6, false } }, kMusicEvening, false },
++	{ 48, 122, 3, 224, 176, 224, false, "orb_in", "Day Nine", "Space shuttle Atlantis, in orbit. Cora Miles and Ken Borden.",
++		{ { 61, 226, 26, "The empty spot" }, { 62, 25, 66, "The receiver" }, { 63, 28, 150, "A photograph" }, { 64, 230, 174, "The power" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
++		{ { 0, 0, 0, -1, false } }, kMusicOrbit, true }
 +};
 +
 +/** What follows when somebody has finished talking. */
-+enum { kThenNothing, kThenChamberIn, kThenGirl, kThenGrave, kThenMaggie, kThenQuestions, kThenWork, kThenLeave, kThenSong, kThenCallOut };
++enum { kThenNothing, kThenChamberIn, kThenGirl, kThenGrave, kThenMaggie, kThenQuestions, kThenWork, kThenLeave, kThenSong, kThenCallOut, kThenPassage, kThenEveningOut, kThenOrbit, kThenSpeak };
 +
 +enum { kSoundRain = 100, kSoundThunder = 101, kSoundChime = 104, kSoundDrone = 105 };
 +
@@ -32220,7 +32913,9 @@ index 00000000..3a190ccc
 +	bool wanted;                     ///< A new game of this kind was chosen
 +	Common::SeekableReadStream *file;
 +	Common::HashMap<int, uint32> offset, size;
-+	Audio::SoundHandle voice, rain, drone, effect;
++	Audio::SoundHandle voice, rain, drone, effect, music, step[3], place_[2];
++	int placeKind[2], steps, stepAt, lastStep; ///< See rmPlaces()
++	float placeLevel[2];
 +	int room;
 +	uint32 roomSince, quietSince, lastTick, lastLine, nextFlash, flashAt, thunderAt, surge;
 +	int thunder;
@@ -32240,11 +32935,11 @@ index 00000000..3a190ccc
 +	int kept[kPlusLast - kPlusActive + 1];
 +	int then;                        ///< See above
 +	int seen;                        ///< Places looked at in the side scene
-+	uint32 followAt;
-+	Common::Array<byte> picture[4], place;
-+	RmPlusState() : wanted(false), file(nullptr), room(0), roomSince(0), quietSince(0), lastTick(0), lastLine(0), nextFlash(0), flashAt(0), thunderAt(0), surge(0), thunder(0),
++	uint32 followAt, stagedAt;
++	Common::Array<byte> picture[10], place;
++	RmPlusState() : placeKind(), steps(0), stepAt(0), lastStep(0), placeLevel(), wanted(false), file(nullptr), room(0), roomSince(0), quietSince(0), lastTick(0), lastLine(0), nextFlash(0), flashAt(0), thunderAt(0), surge(0), thunder(0),
 +		speaker(0), lineEnd(0), locked(false), userPut(0), cursor(0), walkTo(-1), walkSince(0), freeing(false), fadeSince(0),
-+		stage(0), stageWanted(-1), leaving(false), returning(false), fading(0), then(0), seen(0), followAt(0) { memset(kept, 0, sizeof(kept)); }
++		stage(0), stageWanted(-1), leaving(false), returning(false), fading(0), then(0), seen(0), followAt(0), stagedAt(0) { memset(kept, 0, sizeof(kept)); }
 +	~RmPlusState() { delete file; }
 +};
 +
@@ -32262,9 +32957,10 @@ index 00000000..3a190ccc
 +			}
 +			_rmPlus->file = f;
 +			RmPlusState &p = *_rmPlus;
-+			if (p.offset.contains(300) && p.offset.contains(400)) {
++			if (p.offset.contains(300)) {
 +				f->seek(p.offset[300]);
-+				for (int i = 0; i < 4; i++) {
++				const int64 end = p.offset[300] + p.size[300];
++				for (uint i = 0; i < ARRAYSIZE(p.picture) && f->pos() + 4 < end; i++) {
 +					const int16 w = f->readSint16LE(), h = f->readSint16LE();
 +					if (w <= 0 || h <= 0 || w > 255 || h > 255)
 +						break;
@@ -32274,9 +32970,23 @@ index 00000000..3a190ccc
 +					f->read(&p.picture[i][2], w * h);
 +					Remaster::g_state.figureArt[i] = p.picture[i].begin();
 +				}
-+				p.place.resize(p.size[400]);
-+				f->seek(p.offset[400]);
-+				f->read(p.place.begin(), p.place.size());
++			}
++			// Portraits of those who are not in any movie.
++			for (int i = 0; i < Remaster::kFaces - Remaster::kFaceMovies; i++) {
++				Remaster::Picture &face = Remaster::g_faces[Remaster::kFaceMovies + i];
++				if (!p.offset.contains(310 + i))
++					continue;
++				f->seek(p.offset[310 + i]);
++				const int w = f->readUint16LE(), h = f->readUint16LE();
++				if (w < 16 || h < 16 || w > 512 || h > 512 || p.size[310 + i] < (uint32)(4 + w * h * 3))
++					continue;
++				face.w = w;
++				face.h = h;
++				face.rgba.resize(w * h * 4);
++				for (int k = 0; k < w * h; k++) {
++					f->read(&face.rgba[k * 4], 3);
++					face.rgba[k * 4 + 3] = 255;
++				}
 +			}
 +		} else {
 +			warning("Remaster: memory.dat is missing");
@@ -32288,6 +32998,13 @@ index 00000000..3a190ccc
 +
 +bool ScummEngine::rmPlusOn() const {
 +	return _rmWide && _numVariables > kPlusLast && _scummVars[kPlusActive] == 1;
++}
++
++/** Portrait of the one who speaks, as in Remaster::g_faces. */
++static int faceOf(char who) {
++	static const char *const kWho = "LMBQHKCGOUW";
++	const char *at = strchr(kWho, who);
++	return at && Remaster::g_faces[at - kWho].w ? at - kWho : -1;
 +}
 +
 +/** Number of the recording of a line. The numbers from 100 on belong to other sounds. */
@@ -32374,8 +33091,10 @@ index 00000000..3a190ccc
 +		_rmStoryItems.push_back("Go on");
 +	_rmStoryPick = -1;
 +	_rmStoryVoice = line;
++	_rmStoryFace = line >= 0 ? faceOf(kLines[line].who) : _rmStoryFace;
 +	rmMenu(false, kRmPageStory);
 +	_mixer->stopHandle(p.voice);
++	_rmStoryFace = -1;
 +	return MAX(0, _rmStoryPick);
 +}
 +
@@ -32429,6 +33148,12 @@ index 00000000..3a190ccc
 +		s += " " + Common::String::format(Remaster::tr("Lamps lit: %d of 5.").c_str(), q.V(kPlusLamps));
 +	if (q.V(kPlusFreed))
 +		s += " " + Remaster::tr("Brink opened his own hand.");
++	int chapters = (q.V(kPlusWork) != 0) + ((q.V(kPlusDeeds) & 256) != 0), ends = 0;
++	for (int i = 0; i < 5; i++)
++		chapters += (q.V(kPlusChapters) >> i) & 1;
++	for (int i = 0; i < 6; i++)
++		ends += (ConfMan.getInt("remaster_ends") >> i) & 1;
++	s += " " + Common::String::format(Remaster::tr("Chapters seen: %d of 7. Endings seen: %d of 6.").c_str(), chapters, ends);
 +	return s;
 +}
 +
@@ -32448,7 +33173,7 @@ index 00000000..3a190ccc
 +		const int seen = _rmPlus->seen;
 +		for (uint i = 0; i < ARRAYSIZE(st.spots); i++) {
 +			const int act = st.spots[i].room;
-+			if (!act || ((act == 14 || act == 23) && (seen & 7) != (act == 14 ? 7 : 3)) || (act == 33 && (seen & 3) != 3) || (act == 4 && q.V(kPlusWork)))
++			if (!act || ((act == 14 || act == 23) && (seen & 7) != (act == 14 ? 7 : 3)) || (act == 33 && (seen & 3) != 3) || (act == 64 && (seen & 3) != 3) || (act >= 52 && act <= 54 && (!(seen & 1) || (seen & (8 << (act - 52))))) || (act == 4 && q.V(kPlusWork)))
 +				continue;
 +			add(kSpotStage + i, st.spots[i]);
 +		}
@@ -32468,6 +33193,11 @@ index 00000000..3a190ccc
 +		add(kSpotDoor, kDoor);
 +	if (kGrave.room == _currentRoom && q.REC(2) && (q.HAD(164) || q.HAD(159)) && !(q.V(kPlusDeeds) & 2))
 +		add(kSpotGrave, kGrave);
++	if (kEvening.room == _currentRoom && q.V(kPlusSight) && q.V(kPlusLamps) >= 5 && !(q.V(kPlusDeeds) & 256))
++		add(kSpotEvening, kEvening);
++	for (uint i = 0; i < ARRAYSIZE(kNotes); i++)
++		if (kNotes[i].room == _currentRoom && q.records() >= 2 && !(q.V(kPlusWords) & (1 << i)))
++			add(kSpotNote + i, kNotes[i]);
 +	for (uint i = 0; i < ARRAYSIZE(kRecords) && n < kPlusLights; i++)
 +		if (kRecords[i].room == _currentRoom && !q.REC(i + 1) && (i < 12 || q.records() >= 12)) {
 +			id[n] = i;
@@ -32486,7 +33216,7 @@ index 00000000..3a190ccc
 +/** Name of a light, encoded as the names of the game are. */
 +Common::String ScummEngine::rmPlusLightName(int id) const {
 +	const char *name = id < 100 ? "A memory" : id < kSpotLamp ? kMoved[id - 100].name : id < kSpotGirl ? kLamps[0].name : id == kSpotGirl ? kGirl.name
-+		: id < kSpotDoor ? kEchoes[0].name : id == kSpotDoor ? kDoor.name : id == kSpotGrave ? kGrave.name : rmPlusStaged() ? kStages[_rmPlus->stage - 1].spots[id - kSpotStage].name : "";
++		: id < kSpotDoor ? kEchoes[0].name : id == kSpotDoor ? kDoor.name : id == kSpotGrave ? kGrave.name : id == kSpotEvening ? kEvening.name : id >= kSpotNote && id < kSpotStage ? kNotes[0].name : rmPlusStaged() ? kStages[_rmPlus->stage - 1].spots[id - kSpotStage].name : "";
 +	return Common::U32String(Remaster::tr(name)).encode(Remaster::gameCodePage());
 +}
 +
@@ -32503,16 +33233,21 @@ index 00000000..3a190ccc
 +	_mixer->stopHandle(p.rain);
 +	_mixer->stopHandle(p.drone);
 +	_mixer->stopHandle(p.effect);
++	_mixer->stopHandle(p.music);
 +	p.lines.clear();
 +	p.wanted = p.locked = p.freeing = false;
 +	p.room = p.speaker = 0;
 +	p.lineEnd = p.fadeSince = p.surge = p.thunderAt = p.flashAt = p.nextFlash = 0;
 +	p.walkTo = -1;
++	if (_numVariables <= kPlusLast)
++		return;
 +	if (p.returning)
 +		memcpy(&_scummVars[kPlusActive], p.kept, sizeof(p.kept)); // what happened in the side scene stays
 +	else
 +		Remaster::g_state.fade = 1;
 +	p.returning = p.leaving = false;
++	_scummVars[kPlusStage] = 0;
++	p.stagedAt = _system->getMillis();
 +	p.stage = p.fading = p.then = p.seen = 0;
 +	p.stageWanted = -1;
 +	Remaster::g_state.story[0] = 0;
@@ -32538,6 +33273,11 @@ index 00000000..3a190ccc
 +			Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusClick");
 +			if (!ego)
 +				return true;
++			if (rmPlusStaged() && kStages[p.stage - 1].still) {
++				p.walkTo = id[i];
++				p.walkSince = _system->getMillis();
++				return true;
++			}
 +			// In a level place one stays on its floor, elsewhere one goes as near as possible.
 +			ego->startWalkActor(x[i], rmPlusLevel() ? kStages[p.stage - 1].y : y[i] + 26, -1);
 +			p.walkTo = id[i];
@@ -32545,6 +33285,8 @@ index 00000000..3a190ccc
 +			return true;
 +		}
 +	if (rmPlusStaged()) {
++		if (kStages[p.stage - 1].still)
++			return true;
 +		if (Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusClick"))
 +			ego->startWalkActor(mx, rmPlusLevel() ? MAX(my, kStages[p.stage - 1].y - 7) : my, -1);
 +		return true;
@@ -32594,6 +33336,7 @@ index 00000000..3a190ccc
 +		return;
 +	}
 +	const PlusLine &l = kLines[p.lines[0]];
++	rs.face = faceOf(l.who);
 +	const uint32 ms = play(p, _mixer, recording(p.lines[0]), p.voice, true);
 +	p.lines.remove_at(0);
 +	const Common::String text = Common::U32String(Remaster::tr(l.text)).encode(Remaster::gameCodePage()); // as the game's own lines
@@ -32654,7 +33397,7 @@ index 00000000..3a190ccc
 +		const PlusScene &c = kCalls[call(name)];
 +		for (int i = c.first; i < c.first + c.count; i++) {
 +			const char w = kLines[i].who;
-+			rmPlusPage(kHead, w == 'L' ? "Boston Low" : w == 'M' ? "Maggie Robbins" : w == 'B' ? "Ludger Brink" : w == 'C' ? "The Inventor" : w == 'G' ? "The child" : "The Keeper", Remaster::tr(kLines[i].text), i, nullptr);
++			rmPlusPage(kHead, w == 'L' ? "Boston Low" : w == 'M' ? "Maggie Robbins" : w == 'B' ? "Ludger Brink" : w == 'C' ? "The Inventor" : w == 'G' ? "The child" : w == 'Q' ? "Cora Miles" : w == 'H' ? "Ken Borden" : "The Keeper", Remaster::tr(kLines[i].text), i, nullptr);
 +		}
 +	};
 +	const int deeds = q.V(kPlusDeeds);
@@ -32664,6 +33407,14 @@ index 00000000..3a190ccc
 +		tell("end_lied");
 +	if (deeds & 2)
 +		tell("end_grave");
++	if (deeds & 128)
++		tell("end_page");
++	if (deeds & 256)
++		tell("end_evening");
++	if (deeds & 512)
++		tell("end_waited");
++	else if (deeds & 1024)
++		tell("end_beacon");
 +	const char *end = "THE END";
 +	const bool all = q.V(kPlusFreed) && q.records() == 13;
 +	if (used >= 5 && (deeds & 8) && !q.V(kPlusWork)) {
@@ -32702,14 +33453,87 @@ index 00000000..3a190ccc
 +			tell("end_soft");
 +		end = ends[pick];
 +	}
++	const int ends = ConfMan.getInt("remaster_ends") | (1 << _scummVars[kPlusChoice]);
++	ConfMan.setInt("remaster_ends", ends);
++	ConfMan.flushToDisk();
 +	rmPlusPage(kHead, end, rmPlusStatus(), -1, nullptr);
 +	_rmStoryArt = false;
++}
++
++/** Every kind of place has a sound of its own. One fades into the next. */
++void ScummEngine::rmPlaces(uint32 now) {
++	static const char *const kPlaces =
++		"...........b..eah.agaabehheefhdabcbachac"
++		"edcdc.f.ca.aahbaacfahabcce..gah..fedaee."
++		"hhfhbe..ffabf.hheeeeeb...b.ef..........."
++		"..i";
++	static const char *const kFloors =
++		"..............mgm.gggrgmrmmmrmwrwwgrrmgr"
++		"mwrwrrrrrrrrrmggrrrrmggrrmrrgrmrrrrrrmmr"
++		"mmrmwmrrrrrrrrmmrrrrrrrrrrrmrrrrrrrrrrrr"
++		"rr.";
++	enum { kSoundPlace = 600, kSoundStep = 620, kStepsEach = 6 };
++	static const byte loud[] = { 0, 60, 62, 105, 58, 46, 50, 52, 50, 44 };
++	Remaster::State &rs = Remaster::g_state;
++	RmPlusState &p = rmPlusState();
++	static uint32 last = 0;
++	const float dt = MIN<uint32>(now - last, 200) / 1000.0f;
++	last = now;
++	const int room = rmPlusRoomId();
++	const char c = room > 0 && room < 123 ? kPlaces[room] : '.';
++	const int kind = !rs.ambience || rs.video || c == '.' ? 0 : c - 'a' + 1;
++	if (p.placeKind[0] != kind) {
++		// What was fading out already makes room, the newest moves to its place.
++		if (p.placeKind[1] == kind && kind) {
++			SWAP(p.place_[0], p.place_[1]);
++			SWAP(p.placeKind[0], p.placeKind[1]);
++			SWAP(p.placeLevel[0], p.placeLevel[1]);
++		} else {
++			_mixer->stopHandle(p.place_[1]);
++			p.place_[1] = p.place_[0];
++			p.placeKind[1] = p.placeKind[0];
++			p.placeLevel[1] = p.placeLevel[0];
++			p.place_[0] = Audio::SoundHandle();
++			p.placeKind[0] = kind;
++			p.placeLevel[0] = 0;
++			if (kind)
++				play(p, _mixer, kSoundPlace + kind, p.place_[0], false, 0, 0, true);
++		}
++	}
++	for (int i = 0; i < 2; i++) {
++		if (!p.placeKind[i])
++			continue;
++		p.placeLevel[i] = i ? MAX(0.0f, p.placeLevel[i] - dt / 1.6f) : MIN(1.0f, p.placeLevel[i] + dt / 2.2f);
++		if (i && p.placeLevel[i] <= 0) {
++			_mixer->stopHandle(p.place_[i]);
++			p.placeKind[i] = 0;
++		} else {
++			// In a storm the rain is louder than the place.
++			_mixer->setChannelVolume(p.place_[i], (byte)(loud[p.placeKind[i]] * p.placeLevel[i] * (1 - 0.6f * rs.storm)));
++		}
++	}
++
++	if (p.steps == rs.steps)
++		return;
++	p.steps = rs.steps;
++	const char f = room > 0 && room < 123 ? kFloors[room] : '.';
++	if (!rs.footsteps || rs.video || f == '.')
++		return;
++	const int floor = f == 'g' ? 1 : f == 'm' ? 2 : f == 'w' ? 3 : 0;
++	int which = _rnd.getRandomNumber(kStepsEach - 1);
++	if (which == p.lastStep)
++		which = (which + 1) % kStepsEach; // never the same twice
++	p.lastStep = which;
++	p.stepAt = (p.stepAt + 1) % ARRAYSIZE(p.step);
++	const int pan = rs.space3d && rs.frameW ? CLIP((rs.stepX * 2 - rs.frameW) * 90 / rs.frameW, -90, 90) : 0;
++	play(p, _mixer, kSoundStep + floor * kStepsEach + which, p.step[p.stepAt], false, 60 + _rnd.getRandomNumber(18), pan);
 +}
 +
 +/** Runs once per game frame, whether the player is in control or not. */
 +void ScummEngine::rmPlusTick() {
 +	Remaster::State &rs = Remaster::g_state;
 +	const uint32 now = _system->getMillis();
++	rmPlaces(now);
 +	if (_rmPlus && _rmPlus->wanted && _currentRoom && _numVariables > kPlusLast) {
 +		_rmPlus->wanted = false;
 +		for (int i = kPlusActive; i <= kPlusLast; i++)
@@ -32755,7 +33579,7 @@ index 00000000..3a190ccc
 +		p.surge = now;
 +	}
 +	const float surge = p.surge && now - p.surge < 25000 ? 1 - (now - p.surge) / 25000.0f : 0;
-+	rs.taint = rs.video ? 0 : MIN(1.0f, q.V(kPlusUsed) * 0.13f + surge * 0.6f);
++	rs.taint = rs.video ? 0 : p.stage - 1 == kStageBrink ? (p.seen & 3) * 0.3f : p.stage - 1 == kStageOrbit ? 0 : MIN(1.0f, q.V(kPlusUsed) * 0.13f + surge * 0.6f);
 +
 +	rmPlusFigures();
 +	const float sight = !rs.video && (rmPlusStaged() ? kStages[p.stage - 1].sight : q.V(kPlusSight) != 0);
@@ -32815,7 +33639,7 @@ index 00000000..3a190ccc
 +
 +	// Lights to find.
 +	int id[kPlusLights], x[kPlusLights], y[kPlusLights];
-+	const int n = rs.video ? 0 : rmPlusLights(id, x, y);
++	const int n = rs.video || p.locked || p.fading ? 0 : rmPlusLights(id, x, y); // none while somebody talks
 +	rs.numGlints = n;
 +	if (rs.hard && !rmPlusStaged()) {
 +		// Only what is near shows itself.
@@ -32925,19 +33749,11 @@ index 00000000..3a190ccc
 +	if (now - p.quietSince < 1800 || now - p.roomSince < 2500 || now - p.lastLine < 7000)
 +		return;
 +
-+	// Maggie, while nobody looks.
-+	const int ch = q.V(kPlusChapters);
-+	if (!q.V(kPlusSight) && q.records() >= 5) {
-+		if (!(ch & 1) && q.B(61) && !q.here(4) && q.V(315) < 12 && _currentRoom == 23)
-+			p.stageWanted = kStageWords;
-+		else if (!(ch & 2) && q.V(315) == 12)
-+			p.stageWanted = kStageWatchers;
-+		else if (!(ch & 4) && q.B(120) && q.V(315) >= 13 && _currentRoom != 73 && _currentRoom != 74)
-+			p.stageWanted = kStageOther;
-+		if (p.stageWanted >= 0) {
-+			p.fading = -1;
-+			return;
-+		}
++	// Somebody else, somewhere else.
++	p.stageWanted = rmPlusStageWanted(now);
++	if (p.stageWanted >= 0) {
++		p.fading = -1;
++		return;
 +	}
 +	if (q.here(4) && !q.V(kPlusSight) && q.V(kPlusUsed) >= 2 && !(q.V(kPlusDeeds) & (4 | 8))) {
 +		rmPlusCall("maggieask", kThenMaggie);
@@ -32957,6 +33773,29 @@ index 00000000..3a190ccc
 +// ---------------------------------------------------------------------------------------------
 +// The other side, the side scenes, and who comes along
 +// ---------------------------------------------------------------------------------------------
++
++
++/** Which chapter begins now, -1 none. */
++int ScummEngine::rmPlusStageWanted(uint32 now) const {
++	const PlusStory q(const_cast<ScummEngine *>(this));
++	const int ch = q.V(kPlusChapters), n = q.records();
++	const bool rest = !_rmPlus->stagedAt || now - _rmPlus->stagedAt > 150000; // not one right after the other
++	if (q.V(kPlusSight) || n < 3 || _currentRoom == 73 || _currentRoom == 74)
++		return -1;
++	if (n >= 5) {
++		if (!(ch & 1) && q.B(61) && !q.here(4) && q.V(315) < 12 && _currentRoom == 23)
++			return kStageWords;
++		if (!(ch & 2) && q.V(315) == 12)
++			return kStageWatchers;
++		if (!(ch & 4) && q.B(120) && q.V(315) >= 13)
++			return kStageOther;
++	}
++	if (!(ch & 8) && rest && n >= 4 && q.V(315) >= 12 && !q.here(5))
++		return kStageBrink;
++	if (!(ch & 16) && rest && q.B(61) && q.outside() && _rmPlus->offset.contains(400 + kStages[kStageOrbit].light - 120))
++		return kStageOrbit;
++	return -1;
++}
 +
 +void ScummEngine::rmPlusCall(const char *name, int then) {
 +	const PlusScene &s = kCalls[call(name)];
@@ -33015,8 +33854,18 @@ index 00000000..3a190ccc
 +	if (rs.video)
 +		return;
 +	if (p.stage) {
-+		for (uint i = 0; i < ARRAYSIZE(kStages[0].figures); i++)
-+			add(kStages[p.stage - 1].figures[i]);
++		for (uint i = 0; i < ARRAYSIZE(kStages[0].figures); i++) {
++			PlusFigure f = kStages[p.stage - 1].figures[i];
++			if (!f.x)
++				continue;
++			if (f.kind > 3) { // their backs, until somebody finds the right word
++				if (p.seen & (8 << (i - 1)))
++					f.kind += 3;
++				if (!rs.figureArt[f.kind])
++					f.kind = i == 2 ? 1 : 0;
++			}
++			add(f);
++		}
 +		return;
 +	}
 +	for (uint i = 0; i < ARRAYSIZE(kFigures); i++)
@@ -33078,6 +33927,7 @@ index 00000000..3a190ccc
 +			static const char *const kWords[] = { "To give something away", "To die", "To say goodbye", "To ask for help", nullptr };
 +			if (rmPlusAsk("Asha noru", "To open one's hand. Everybody sits around the old one, and nobody cries. What does it mean?", kWords) == 1) {
 +				v[kPlusChapters] |= 1;
++				v[kPlusWords] |= kWordAsha | kWordNoru;
 +				rmPlusCall("m1_right", kThenLeave);
 +			} else {
 +				rmPlusCall("m1_wrong");
@@ -33098,6 +33948,62 @@ index 00000000..3a190ccc
 +		case 33:
 +			v[kPlusChapters] |= 4;
 +			rmPlusCall("m3_call", kThenCallOut);
++			break;
++		case 41: {
++			const int n = p.seen & 3;
++			if (n == 3) {
++				rmPlusCall("br_take3");
++				break;
++			}
++			p.seen++;
++			play(p, _mixer, kSoundChime, p.effect, false, 100);
++			rmPlusCall(n == 0 ? "br_take1" : n == 1 ? "br_take2" : "br_take3");
++			break;
++		}
++		case 42: case 43: {
++			static const char *const kWeigh[] = { "br_weigh1", "br_weigh1", "br_weigh2", "br_weigh3" }, *const kNote[] = { "br_note1", "br_note1", "br_note2", "br_note3" };
++			p.seen |= act == 42 ? 4 : 8;
++			rmPlusCall((act == 42 ? kWeigh : kNote)[p.seen & 3]);
++			break;
++		}
++		case 44:
++			p.seen |= 16;
++			rmPlusCall("br_hand");
++			break;
++		case 45:
++			if ((p.seen & 28) != 28) {
++				rmPlusCall("br_wind");
++			} else if (!(p.seen & 3)) {
++				p.seen |= 32;
++				rmPlusCall("br_clean", kThenPassage);
++			} else {
++				rmPlusThen(kThenPassage);
++			}
++			break;
++		case 51:
++			p.seen |= 1;
++			v[kPlusWords] |= kWordIlo;
++			rmPlusCall("le_girl");
++			break;
++		case 52: case 53: case 54:
++			rmPlusSpeak(act - 52);
++			break;
++		case 55:
++			rmPlusThen(kThenLeave);
++			break;
++		case 61:
++			p.seen |= 1;
++			rmPlusCall("orb_window");
++			break;
++		case 62:
++			p.seen |= 2;
++			rmPlusCall("orb_radio");
++			break;
++		case 63:
++			rmPlusCall("orb_photo");
++			break;
++		case 64:
++			rmPlusCall("orb_power", kThenOrbit);
 +			break;
 +		default:
 +			break;
@@ -33131,6 +34037,20 @@ index 00000000..3a190ccc
 +		p.fading = -1;
 +	} else if (what == kSpotGrave) {
 +		rmPlusCall("graveask", kThenGrave);
++	} else if (what == kSpotEvening) {
++		p.stageWanted = kStageEvening;
++		p.fading = -1;
++	} else if (what >= kSpotNote && what < kSpotNote + 3) {
++		static const char *const pages[] = { "jp_tam", "jp_sel", "jp_ven" };
++		const int l = kCalls[call(pages[what - kSpotNote])].first;
++		Common::String text = Remaster::tr(kLines[l].text);
++		v[kPlusWords] |= 1 << (what - kSpotNote);
++		if ((v[kPlusWords] & (kWordAsha | kWordNoru)) != (kWordAsha | kWordNoru)) {
++			v[kPlusWords] |= kWordAsha | kWordNoru;
++			text += "\n\n" + Remaster::tr("On the back, in pencil: asha, the hand. Noru, to open. Asha noru, to open one's hand: that is how they say to die.");
++		}
++		play(p, _mixer, kSoundChime, p.effect, false, 120);
++		rmPlusPage("Memory of the Eye", "From Maggie's journal", text, l, nullptr);
 +	}
 +}
 +
@@ -33195,12 +34115,137 @@ index 00000000..3a190ccc
 +			rmPlusCall("m3_out", kThenLeave);
 +		}
 +		break;
++	case kThenPassage: {
++		const PlusScene &s = kCalls[call("br_voice")];
++		if (p.seen & 64) {
++			static const char *const kItems[] = { "Answer him", "Hide the crystals", nullptr };
++			const bool hide = rmPlusAsk("Ludger Brink", "Somebody stands at the end of the passage with a lamp. He has brought something to eat.", kItems) == 1;
++			v[kPlusChapters] |= 8;
++			if (!hide)
++				v[kPlusDeeds] |= 128;
++			rmPlusCall(hide ? "br_hide" : "br_answer", kThenLeave);
++		} else {
++			p.seen |= 64;
++			rmPlusSay(s.first, s.count, true);
++			p.then = kThenPassage;
++		}
++		break;
++	}
++	case kThenSpeak: case kThenSpeak + 1: case kThenSpeak + 2:
++		rmPlusSpeak(action - kThenSpeak);
++		break;
++	case kThenEveningOut:
++		v[kPlusDeeds] |= 256;
++		rmPlusCall("le_out", kThenLeave);
++		break;
++	case kThenOrbit: {
++		if (p.seen & 4) {
++			static const char *const kItems[] = { "\"One more orbit.\"", "\"We go home.\"", nullptr };
++			const bool home = rmPlusAsk("Cora Miles", "Houston has given the order twice. Everybody on board looks at the commander.", kItems) == 1;
++			v[kPlusChapters] |= 16;
++			v[kPlusDeeds] |= home ? 1024 : 512;
++			rmPlusCall(home ? "orb_go" : "orb_stay", kThenLeave);
++			break;
++		}
++		static const char *const kSystems[] = { "The air", "The heating", "The receiver", "The lights", "The engines" };
++		int off = 0;
++		for (int k = 0; k < 2; k++) {
++			const char *items[6];
++			int what[6], n = 0;
++			for (int i = 0; i < 5; i++)
++				if (!(off & (1 << i))) {
++					items[n] = kSystems[i];
++					what[n++] = i;
++				}
++			items[n] = nullptr;
++			off |= 1 << what[rmPlusAsk("The power", k ? "And the second one?" : "Five things live on the batteries. Two of them have to go. Which one first?", items)];
++		}
++		if (off == ((1 << 1) | (1 << 3))) {
++			p.seen |= 4;
++			rmPlusCall("orb_cold", kThenOrbit);
++		} else {
++			rmPlusCall("orb_bad");
++		}
++		break;
++	}
 +	case kThenLeave:
 +		p.leaving = true;
 +		p.fading = -1;
 +		break;
 +	default:
 +		break;
++	}
++}
++
++/** The old man, the mother and the one with the closed hand listen to one word only, each to another. */
++void ScummEngine::rmPlusSpeak(int who) {
++	RmPlusState &p = rmPlusState();
++	static const struct { const char *text; int need; } kSay[] = {
++		{ "\"Tam.\"", kWordTam }, { "\"Sel noru.\"", kWordSel | kWordNoru }, { "\"Ven.\"", kWordVen }, { "\"Ilo.\"", kWordIlo }, { "\"Asha noru.\"", kWordAsha | kWordNoru }
++	};
++	static const char *const kName[] = { "The old man", "Ilo's mother", "The one with the closed hand" };
++	static const char *const kText[] = { "He stands at the bridge with his back to you and his lantern in his hand. \"Tam,\" he says. \"Tam.\"",
++		"She stands at her door and looks down the street. \"Ven?\" she asks everybody who goes by.", "He faces the gate. Green light comes out between his fingers. \"Asha,\" he says. \"Asha.\"" };
++	static const char *const kFirst[] = { "le_old", "le_mother", "le_fist" }, *const kRight[] = { "le_old_right", "le_mother_right", "le_fist_right" };
++	static const byte kWord[] = { 1, 3, 4 };
++	if (!(p.seen & (64 << who))) { // first one listens
++		p.seen |= 64 << who;
++		rmPlusCall(kFirst[who], kThenSpeak + who);
++		return;
++	}
++	const char *items[7];
++	int what[7], n = 0;
++	for (uint i = 0; i < ARRAYSIZE(kSay); i++)
++		if ((_scummVars[kPlusWords] & kSay[i].need) == kSay[i].need) {
++			items[n] = kSay[i].text;
++			what[n++] = i;
++		}
++	items[n] = "Say nothing";
++	what[n++] = -1;
++	items[n] = nullptr;
++	const int pick = what[rmPlusAsk(kName[who], kText[who], items)];
++	if (pick < 0) {
++		if (n <= 2)
++			rmPlusCall("le_nowords");
++	} else if (pick == kWord[who]) {
++		p.seen |= 8 << who;
++		play(p, _mixer, kSoundChime, p.effect, false);
++		rmPlusCall(kRight[who], (p.seen & 56) == 56 ? kThenEveningOut : kThenNothing);
++	} else {
++		rmPlusCall("le_wrong");
++	}
++}
++
++void ScummEngine::rmPlusPlayOn() {
++	if (!_rmPlus)
++		return;
++	_mixer->pauseHandle(_rmPlus->music, false);
++	_mixer->pauseHandle(_rmPlus->place_[0], false);
++	_mixer->pauseHandle(_rmPlus->rain, false);
++}
++
++/** What Maggie has written down so far. */
++void ScummEngine::rmPlusJournal() {
++	static const struct { int bit; const char *word, *text; } kWords[] = {
++		{ kWordAsha, "Asha", "The hand." }, { kWordNoru, "Noru", "To open. Also to begin." }, { kWordAsha | kWordNoru, "Asha noru", "To open one's hand. To die. They were not afraid of it." },
++		{ kWordTam, "Tam", "The evening. Also: stay." }, { kWordSel, "Sel", "The light one can see one's own hands by." }, { kWordSel | kWordNoru, "Sel noru", "The light opens. That must be the morning." },
++		{ kWordVen, "Ven", "A name. As a question: who are you, what are you called?" }, { kWordIlo, "Ilo", "Not a word. A boy." }
++	};
++	const int known = _scummVars[kPlusWords];
++	_rmStoryHeading = "Maggie's journal";
++	_rmStoryBody.clear();
++	_rmStoryBody.push_back(Remaster::tr("Words from the walls"));
++	Common::String s;
++	for (uint i = 0; i < ARRAYSIZE(kWords); i++)
++		if ((known & kWords[i].bit) == kWords[i].bit)
++			s += (s.empty() ? "" : "\n") + Common::String(kWords[i].word) + ": " + Remaster::tr(kWords[i].text);
++	_rmStoryBody.push_back(s);
++	int pages = 0;
++	for (uint i = 0; i < ARRAYSIZE(kNotes); i++)
++		pages += (known >> i) & 1;
++	if (pages < ARRAYSIZE(kNotes)) {
++		_rmStoryBody.push_back("");
++		_rmStoryBody.push_back(Common::String::format(Remaster::tr("Loose pages found: %d of 3. She lost them where she had to wait for somebody.").c_str(), pages));
 +	}
 +}
 +
@@ -33230,7 +34275,17 @@ index 00000000..3a190ccc
 +	RmPlusState &p = rmPlusState();
 +	const PlusStage &s = kStages[n];
 +	Common::String name;
-+	if ((n == kStageChamber && p.place.empty()) || !saveState(97, true, name)) {
++	const int place = 400 + s.light - 120;
++	if (s.light && p.offset.contains(place)) {
++		p.place.resize(p.size[place]);
++		p.file->seek(p.offset[place]);
++		if (p.file->read(p.place.begin(), p.place.size()) != p.place.size() || p.place.size() < 20 + 768)
++			p.place.clear();
++	} else {
++		p.place.clear();
++	}
++	if ((s.light && p.place.empty()) || !saveState(97, true, name)) {
++		p.stagedAt = _system->getMillis();
 +		warning("Remaster: no way into the side scene");
 +		return;
 +	}
@@ -33243,6 +34298,7 @@ index 00000000..3a190ccc
 +	_currentScript = 0xFF;
 +	_sentenceNum = 0;
 +	p.stage = n + 1;
++	_scummVars[kPlusStage] = p.stage;
 +	p.seen = 0;
 +	const int head = s.ego == VAR(VAR_EGO) ? 0 : s.ego;
 +	for (int i = 1; i < _numActors; i++)
@@ -33277,9 +34333,9 @@ index 00000000..3a190ccc
 +	}
 +	Actor *a = derefActor(s.ego, "rmPlusEnter");
 +	a->_walkScript = a->_talkScript = 0;
-+	if (head == 4) {
++	if (head) {
 +		a->initActor(0);
-+		a->setActorCostume(18);
++		a->setActorCostume(head == 4 ? 18 : 15);
 +		a->_walkScript = a->_talkScript = 0;
 +		a->_shadowMode = 1;
 +		a->setScale(255, 255);
@@ -33290,7 +34346,24 @@ index 00000000..3a190ccc
 +	a->setDirection(s.x > s.camera ? 270 : 90);
 +	a->startAnimActor(a->_standFrame);
 +	a->showActor();
++	// The story may have left the camera tied to one place. What it had comes back with the saved game.
++	VAR(VAR_CAMERA_MIN_X) = _screenWidth / 2;
++	VAR(VAR_CAMERA_MAX_X) = MAX<int>(_screenWidth / 2, _roomWidth - _screenWidth / 2);
++	VAR(VAR_CAMERA_THRESHOLD_X) = 70;
++	VAR(VAR_CAMERA_THRESHOLD_Y) = 100;
++	VAR(VAR_CAMERA_ACCEL_X) = 100;
++	VAR(VAR_CAMERA_SPEED_X) = VAR(VAR_CAMERA_SPEED_Y) = 0;
 +	setCameraFollows(a, true);
++	if (s.still) {
++		a->_ignoreBoxes = true; // he is not here
++		a->putActor(-400, s.y, _currentRoom);
++		camera._follows = 0;
++		camera._mode = kNormalCameraMode;
++	}
++	if (s.music && p.offset.contains(s.music)) {
++		_imuseDigital->stopAllSounds();
++		play(p, _mixer, s.music, p.music, false, 128, 0, true);
++	}
 +	setCameraAt(CLIP<int>(s.camera, _screenWidth / 2, MAX<int>(_screenWidth / 2, _roomWidth - _screenWidth / 2)), _screenHeight / 2);
 +	_userPut = 1;
 +	_cursor.state = 1;
@@ -33330,10 +34403,10 @@ index 00000000..3a190ccc
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.h b/engines/scumm/remaster_plus.h
 new file mode 100644
-index 00000000..b99f9561
+index 00000000..7d22ed23
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,39 @@
 +/* Dig Remaster - what hints and New Game+ know about the story.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef SCUMM_REMASTER_PLUS_H
@@ -33346,8 +34419,11 @@ index 00000000..b99f9561
 +/** Variables the scripts of the game leave alone. */
 +enum {
 +	kPlusActive = 500, kPlusRecords, kPlusDone1, kPlusDone2, kPlusUsed, kPlusUsedOn, kPlusFreed, kPlusChoice, kPlusMirrored, kPlusEnded,
-+	kPlusSight, kPlusLamps, kPlusDeeds, kPlusWork, kPlusChapters, kPlusEchoes, kPlusDone3, kPlusLast
++	kPlusSight, kPlusLamps, kPlusDeeds, kPlusWork, kPlusChapters, kPlusEchoes, kPlusDone3, kPlusWords, kPlusStage, kPlusLast
 +};
++
++/** Words of the other language, as far as the player knows them. */
++enum { kWordTam = 1, kWordSel = 2, kWordVen = 4, kWordAsha = 8, kWordNoru = 16, kWordIlo = 32 };
 +
 +/** Lights that wait for the player in one room, at most. */
 +enum { kPlusLights = 8 };
@@ -33372,10 +34448,10 @@ index 00000000..b99f9561
 +#endif
 diff --git a/engines/scumm/remaster_plus.inc b/engines/scumm/remaster_plus.inc
 new file mode 100644
-index 00000000..479f6a9c
+index 00000000..966b9de4
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.inc
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,367 @@
 +/* Generated from tools/plus/story.txt. */
 +static const PlusLine kLines[] = {
 +	{ 'K', "You stand inside the ship of the first ones who heard me. They came from a dry world, nine of them, and they were kind. I showed them the crystals before I showed them the graves. That was my mistake. When the first of them died, the others brought him back. When the third came back, they no longer spoke to one another. They only counted. I closed the last pair of eyes myself." },
@@ -33519,6 +34595,70 @@ index 00000000..479f6a9c
 +	{ 'L', "Maggie takes the ship home. She doesn't ask twice, and she doesn't cry until the hatch is shut. Somebody has to learn how to light those lamps." },
 +	{ 'B', "You are a stubborn man, Boston. Come. I have found a book about plums." },
 +	{ 'L', "They ask what I brought back from Cocytus. I say, memories. Then I excuse myself, and lock the door, and take them out one by one. Nine. There are always nine. Sometimes I have to start again." },
++	{ 'L', "A page on the floor. Here, it says. Just that. Over and over, in two different hands." },
++	{ 'L', "There's a way beside the wheel that isn't there when I blink. It's got street lamps." },
++	{ 'B', "I have made a laboratory. It has a table, a basin, and a scientist. One of them glows." },
++	{ 'B', "One. For science. It is warm, and it knows me." },
++	{ 'B', "Two. For balance. A man with two hands should have two." },
++	{ 'B', "Three. I do not need a reason for the third. That is what is so restful about it." },
++	{ 'B', "Eleven grams. I put it back. You see? I can put it back." },
++	{ 'B', "Eleven grams. I put it back, and I counted my fingers, to be certain." },
++	{ 'B', "Eleven grams. My hand did not want to open. I spoke to it in German." },
++	{ 'B', "Specimen one. Eleven grams. Cut in half, eleven grams each. That is not chemistry. That is stubbornness." },
++	{ 'B', "Specimens four to nine. I have stopped writing down the weight. I write down how they look at me." },
++	{ 'B', "Mine. Mine. Mine. This is not my handwriting. It is much neater." },
++	{ 'B', "This hand is new. The old one had a scar, from a rock saw in Freiberg. I was showing off for a girl. The new one does not remember her." },
++	{ 'B', "Nobody. Only the wind, and the wind does not know my name." },
++	{ 'L', "Ludger? It's Boston. I'm not angry. I just want to see you eat something." },
++	{ 'B', "Here. I wanted to say, here. My mouth said, go away. So I wrote it down instead, quickly, while the hand was asleep." },
++	{ 'B', "I covered them with my jacket, and I covered my mouth with my hand. He stood there for a long time. He left me half a sandwich. I weighed it." },
++	{ 'B', "Today I took none. Somebody should write that down. I will not believe it tomorrow." },
++	{ 'Q', "Houston, this is Cora Miles. Day nine. Same sky, same empty spot where a rock used to be." },
++	{ 'H', "She means good morning." },
++	{ 'Q', "There. Between those two stars. Boston waved from there, and then there was no there." },
++	{ 'H', "He owes me twenty dollars. A man doesn't leave with the rock and my twenty dollars." },
++	{ 'H', "Every frequency, every hour. Static. And this. Listen. Five knocks, one after the other. Then nothing." },
++	{ 'Q', "It's a loose relay, Ken." },
++	{ 'H', "Relays don't sing, Cora." },
++	{ 'Q', "The picture from the press room. Everybody looks at the camera. Maggie looks at Boston. Nine days up here, and you start to notice things." },
++	{ 'Q', "Enough power to get home. Or enough to listen for one more day, if we switch off two things." },
++	{ 'Q', "Not those. We need them to breathe, or to get home, or to hear him. Look again." },
++	{ 'H', "Heat and light. Who needs them. I grew up in Minnesota." },
++	{ 'Q', "Put your jacket on, Ken." },
++	{ 'H', "There. Five again. That's no relay. Somebody is lighting something out there, one after the other. Don't ask me why I said lighting." },
++	{ 'Q', "Houston, we have a problem with your last order. We can't hear it. Say again? No. Not a thing." },
++	{ 'H', "You lie beautifully, Cora." },
++	{ 'Q', "Burn in ten minutes. Leave the beacon out there, Ken. The big one." },
++	{ 'H', "That thing runs for fifty years." },
++	{ 'Q', "Then he has fifty years." },
++	{ 'M', "Boston, if you find this, I'm fine, I'm just out of pockets. Tam. They say it when the lamps come on. Evening. But the wall also says it to a child who wants to run outside. So it means, stay, too." },
++	{ 'M', "Sel. Light. The good kind, the kind you can see your own hands by. For the crystals they had a different word. I looked it up. It means price." },
++	{ 'M', "Ven. I point at somebody, and that's what the wall says. Name. And there's a sad little form of it, for a name that nobody calls any more. Don't let that be you, Low." },
++	{ 'L', "It's a whole town. And every single one of them is standing with his back to me." },
++	{ 'G', "This is the long evening. It is behind all the other places. I am too small for it. They do not hear me." },
++	{ 'G', "That is Ilo's mother. She sets a plate for him every evening. The old man waits for the morning, so that he may put out his lantern. And the one with the fist was the very first who took a crystal. He cannot sit down." },
++	{ 'O', "Tam. Tam. Tam." },
++	{ 'L', "He's been saying it for so long, it's stopped being a word." },
++	{ 'O', "Sel. Sel noru!" },
++	{ 'L', "He's looking at the lantern. He's blowing it out. I don't think he has done that in a thousand years." },
++	{ 'U', "Ven? Ven?" },
++	{ 'L', "She asks everybody who goes by. Six plates on the table, and five people." },
++	{ 'U', "Ilo!" },
++	{ 'L', "She's shouting it down the street. And somebody is shouting back." },
++	{ 'W', "Asha! Asha! Asha!" },
++	{ 'L', "His fist is shut so tight, the light comes out between the fingers. He's asking for something, and he's holding it." },
++	{ 'W', "Asha. Noru." },
++	{ 'L', "It falls. It doesn't break. It just goes out, and he looks at his hand as if it had come back from a long trip." },
++	{ 'L', "No. It goes right past, like a bird past a window." },
++	{ 'L', "I don't have the words for this. Maggie would. She writes everything down, and then she leaves it lying around." },
++	{ 'L', "They're turning round. One after the other, all the way down to the water." },
++	{ 'G', "Listen. People at home. I had forgotten how that sounds." },
++	{ 'L', "How does it sound?" },
++	{ 'G', "Like plates." },
++	{ 'K', "The long evening is over. They went home, and they left their doors open. I walked through the town last night, and somebody asked me my name." },
++	{ 'B', "You found my page. I was afraid the other one had torn it up." },
++	{ 'Q', "Day nineteen. One heater, half a sandwich, and then the sky coughed, and there was the rock again, right where it belonged. Ken said, twenty dollars. It was all he could say." },
++	{ 'H', "They found them by my beacon, thirty-one hours after the rock came back. I wasn't up there. Cora says nobody blames us. She says it every year." },
 +};
 +static const PlusRecord kRecords[] = {
 +	{ 19, 236, 96, "The Strangers", 0 },
@@ -33574,6 +34714,8 @@ index 00000000..479f6a9c
 +	{ "maggiesign", PLUS_IF(DEED(5) && ROOM(44)), 76, 1 },
 +	{ "maggiesign2", PLUS_IF(DEED(6) && ROOM(44)), 77, 1 },
 +	{ "workdone", PLUS_IF(WORK && MAG), 78, 3 },
++	{ "brinknote", PLUS_IF(DEED(7) && ROOM(57)), 141, 1 },
++	{ "evening", PLUS_IF(LAMPS >= 5 && SIGHT && ROOM(68) && !DEED(8)), 142, 1 },
 +};
 +static const PlusScene kCalls[] = {
 +	{ "free", nullptr, 46, 10 },
@@ -33633,21 +34775,74 @@ index 00000000..479f6a9c
 +	{ "end_soft", nullptr, 137, 1 },
 +	{ "end_stay", nullptr, 138, 2 },
 +	{ "end_count", nullptr, 140, 1 },
++	{ "br_in", nullptr, 143, 1 },
++	{ "br_take1", nullptr, 144, 1 },
++	{ "br_take2", nullptr, 145, 1 },
++	{ "br_take3", nullptr, 146, 1 },
++	{ "br_weigh1", nullptr, 147, 1 },
++	{ "br_weigh2", nullptr, 148, 1 },
++	{ "br_weigh3", nullptr, 149, 1 },
++	{ "br_note1", nullptr, 150, 1 },
++	{ "br_note2", nullptr, 151, 1 },
++	{ "br_note3", nullptr, 152, 1 },
++	{ "br_hand", nullptr, 153, 1 },
++	{ "br_wind", nullptr, 154, 1 },
++	{ "br_voice", nullptr, 155, 1 },
++	{ "br_answer", nullptr, 156, 1 },
++	{ "br_hide", nullptr, 157, 1 },
++	{ "br_clean", nullptr, 158, 1 },
++	{ "orb_in", nullptr, 159, 2 },
++	{ "orb_window", nullptr, 161, 2 },
++	{ "orb_radio", nullptr, 163, 3 },
++	{ "orb_photo", nullptr, 166, 1 },
++	{ "orb_power", nullptr, 167, 1 },
++	{ "orb_bad", nullptr, 168, 1 },
++	{ "orb_cold", nullptr, 169, 3 },
++	{ "orb_stay", nullptr, 172, 2 },
++	{ "orb_go", nullptr, 174, 3 },
++	{ "jp_tam", nullptr, 177, 1 },
++	{ "jp_sel", nullptr, 178, 1 },
++	{ "jp_ven", nullptr, 179, 1 },
++	{ "le_in", nullptr, 180, 2 },
++	{ "le_girl", nullptr, 182, 1 },
++	{ "le_old", nullptr, 183, 2 },
++	{ "le_old_right", nullptr, 185, 2 },
++	{ "le_mother", nullptr, 187, 2 },
++	{ "le_mother_right", nullptr, 189, 2 },
++	{ "le_fist", nullptr, 191, 2 },
++	{ "le_fist_right", nullptr, 193, 2 },
++	{ "le_wrong", nullptr, 195, 1 },
++	{ "le_nowords", nullptr, 196, 1 },
++	{ "le_out", nullptr, 197, 4 },
++	{ "end_evening", nullptr, 201, 1 },
++	{ "end_page", nullptr, 202, 1 },
++	{ "end_waited", nullptr, 203, 1 },
++	{ "end_beacon", nullptr, 204, 1 },
 +};
 diff --git a/engines/scumm/room.cpp b/engines/scumm/room.cpp
-index 9145b896..cffae0d9 100644
+index 9145b896..e987df91 100644
 --- a/engines/scumm/room.cpp
 +++ b/engines/scumm/room.cpp
-@@ -43,6 +43,8 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+@@ -21,6 +21,7 @@
+ 
+ 
+ #include "common/system.h"
++#include "graphics/remaster.h"
+ #include "scumm/actor.h"
+ #include "scumm/boxes.h"
+ #ifdef ENABLE_HE
+@@ -43,6 +44,10 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
  	int i, where;
  
  	debugC(DEBUG_GENERAL, "Loading room %d", room);
-+	if (_rmWide)
++	if (_rmWide) {
 +		rmPlusRoom(room);
++		Remaster::g_state.hold = true;
++	}
  
  #ifdef ENABLE_SCUMM_7_8
  	if (_game.version >= 7) {
-@@ -190,6 +192,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+@@ -190,6 +195,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
  	setupRoomSubBlocks();
  	resetRoomSubBlocks();
  
@@ -33749,7 +34944,7 @@ index e1e99d50..420a8456 100644
  			byte pixel = *vs->getPixels(args[1], args[2]);
  			push(pixel);
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..6a90f83d 100644
+index d1baa70b..02076838 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -33760,15 +34955,19 @@ index d1baa70b..6a90f83d 100644
  #include "scumm/charset.h"
  #include "scumm/costume.h"
  #include "scumm/debugger.h"
-@@ -120,6 +121,7 @@
+@@ -120,8 +121,11 @@
  
  using Common::File;
  
 +
  namespace Scumm {
  
++
++
  // Use g_scumm from error() ONLY
-@@ -486,6 +488,12 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
+ ScummEngine *g_scumm = nullptr;
+ 
+@@ -486,6 +490,12 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
  
  
  ScummEngine::~ScummEngine() {
@@ -33781,7 +34980,7 @@ index d1baa70b..6a90f83d 100644
  	delete _musicEngine;
  
  	// Delete the sound object earlier than the actors
-@@ -1479,6 +1487,26 @@ Common::Error ScummEngine::init() {
+@@ -1479,6 +1489,26 @@ Common::Error ScummEngine::init() {
  		int screenWidth = _screenWidth;
  		int screenHeight = _screenHeight;
  
@@ -33808,7 +35007,7 @@ index d1baa70b..6a90f83d 100644
  		if (_macScreen && _game.platform == Common::kPlatformMacintosh && _game.heversion == 0) {
  			screenWidth *= 2;
  			screenHeight *= 2;
-@@ -2808,7 +2836,7 @@ Common::Error ScummEngine::go() {
+@@ -2808,7 +2838,7 @@ Common::Error ScummEngine::go() {
  	// and are not autosaves (the heuristic is not optimal, but it will have to do),
  	// and performs a mass rename. Unless the user has used all 99 slots, in which case
  	// we just bail because there's no easy way to fix that...
@@ -33817,7 +35016,7 @@ index d1baa70b..6a90f83d 100644
  		SaveStateDescriptor desc = getMetaEngine()->querySaveMetaInfos(_targetName.c_str(), 0);
  		if (desc.isValid() && !desc.isAutosave()) {
  			SaveStateList list = getMetaEngine()->listSaves(_targetName.c_str());
-@@ -2959,6 +2987,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2959,6 +2989,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	uint32 endTime, cur;
  	uint32 msecDelay = getIntegralTime(quarterFrames * (1000 / getTimerFrequency()));
  
@@ -33827,7 +35026,7 @@ index d1baa70b..6a90f83d 100644
  	if (_fastMode & 2)
  		msecDelay = 0;
  	else if (_fastMode & 1)
-@@ -2975,6 +3006,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2975,6 +3008,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	while (!shouldQuit()) {
  		_sound->updateCD(); // Loop CD Audio if needed
  		parseEvents();
@@ -33835,7 +35034,7 @@ index d1baa70b..6a90f83d 100644
  
  		updateScreenShakeEffect();
  
-@@ -2998,7 +3030,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2998,7 +3032,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  #endif
  		if (cur >= endTime)
  			break;
@@ -33844,7 +35043,7 @@ index d1baa70b..6a90f83d 100644
  	}
  
  	// Set the last wait time as the expected end time, which may be different
-@@ -3422,7 +3454,10 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3422,7 +3456,10 @@ void ScummEngine::scummLoop_updateScummVars() {
  	if (_game.version >= 3) {
  		VAR(VAR_VIRT_MOUSE_X) = _virtualMouse.x;
  		VAR(VAR_VIRT_MOUSE_Y) = _virtualMouse.y;
@@ -33856,7 +35055,7 @@ index d1baa70b..6a90f83d 100644
  		VAR(VAR_MOUSE_Y) = _mouse.y;
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
-@@ -3445,6 +3480,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3445,6 +3482,8 @@ void ScummEngine::scummLoop_updateScummVars() {
  }
  
  void ScummEngine::scummLoop_handleSaveLoad() {
@@ -33865,7 +35064,7 @@ index d1baa70b..6a90f83d 100644
  	if (_saveLoadFlag) {
  		bool success;
  		Common::U32String errMsg;
-@@ -3479,7 +3516,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3479,7 +3518,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
  			}
  
@@ -33874,7 +35073,7 @@ index d1baa70b..6a90f83d 100644
  				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
  		}
  
-@@ -3488,10 +3525,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3488,10 +3527,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -33895,7 +35094,7 @@ index d1baa70b..6a90f83d 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4242,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4244,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -33903,7 +35102,7 @@ index d1baa70b..6a90f83d 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4521,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4523,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -33915,7 +35114,7 @@ index d1baa70b..6a90f83d 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..0aa1d39c 100644
+index 356a3602..5a6a9632 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -33966,7 +35165,7 @@ index 356a3602..0aa1d39c 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1401,96 @@ public:
+@@ -1374,6 +1401,102 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -34014,6 +35213,7 @@ index 356a3602..0aa1d39c 100644
 +	void rmPlusLoaded();
 +	bool rmPlusLocked() const;
 +	void rmPlusTick();
++	void rmPlaces(uint32 now);           ///< The sound of the place, and of steps
 +	void rmPlusTalk(uint32 now);
 +	void rmPlusSay(int first, int count, bool lock);
 +	void rmPlusRoom(int room);
@@ -34023,6 +35223,10 @@ index 356a3602..0aa1d39c 100644
 +	void rmPlusVoice(int line);
 +	void rmPlusFree();
 +	void rmPlusEpilogue();
++	void rmPlusPlayOn();                 ///< Music and place go on behind a page of the story
++	void rmPlusJournal();                ///< The words so far, as a page of the menu
++	void rmPlusSpeak(int who);           ///< One of the people in the long evening is spoken to
++	int rmPlusStageWanted(uint32 now) const;
 +	int rmPlusPage(const char *heading, const char *title, const Common::String &text, int line, const char *const *items);
 +	const char *rmPlusTitle(int n) const;
 +	bool rmPlusFound(int n) const;
@@ -34035,13 +35239,14 @@ index 356a3602..0aa1d39c 100644
 +	void rmMenuBuild(int screen);
 +	bool rmMenuActivate(int direction);
 +	void rmLoadLogo();
++	void rmLoadFaces();
 +	int _rmScreen = 0;
 +	int _rmPage = 0;                     ///< The menu was opened just for this page
 +	Common::SharedPtr<struct RmPlusState> _rmPlus;
 +	Common::String _rmStoryHeading;
 +	Common::Array<Common::String> _rmStoryBody, _rmStoryItems;
 +	bool _rmStoryArt = false;
-+	int _rmStoryPick = -1, _rmStoryVoice = -1;
++	int _rmStoryPick = -1, _rmStoryVoice = -1, _rmStoryFace = -1;
 +	int _rmHintStep = -1;                ///< What the hints are about
 +	byte _rmHintLevel[128] = {};         ///< How much was told already
 +	int _rmOverwrite = -1, _rmReturn = 0;
@@ -34076,7 +35281,7 @@ index 0e5aa900..7130448d 100644
  	friend class Insane;
  	friend class InsaneRebel1;
 diff --git a/engines/scumm/smush/smush_player.cpp b/engines/scumm/smush/smush_player.cpp
-index 1c646316..e8060f90 100644
+index 1c646316..cd2f4039 100644
 --- a/engines/scumm/smush/smush_player.cpp
 +++ b/engines/scumm/smush/smush_player.cpp
 @@ -33,6 +33,7 @@
@@ -34112,6 +35317,15 @@ index 1c646316..e8060f90 100644
  
  	delete _deltaBlocksCodec;
  	_deltaBlocksCodec = 0;
+@@ -456,7 +461,7 @@ void SmushPlayer::handleIACT(int32 subSize, Common::SeekableReadStream &b) {
+ 		return;
+ 	}
+ 
+-	if (_compressedFileMode) {
++	if (_compressedFileMode || Remaster::g_state.captureFrame > 0) { // nothing is heard while a picture is taken
+ 		return;
+ 	}
+ 
 @@ -668,6 +673,9 @@ void SmushPlayer::handleTextResource(uint32 subType, int32 subSize, Common::Seek
  			return;
  		}
@@ -34198,14 +35412,15 @@ index 1c646316..e8060f90 100644
  				timerCallback();
  			}
  
-@@ -1570,11 +1610,32 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1570,11 +1610,40 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  					frameHeight = MIN(_height, _vm->_screenHeight);
  					dst = _dst + _scrollY * _width + _scrollX;
  
 +					Remaster::g_state.videoFrame = _frame;
 +					if (Remaster::g_state.captureFrame > 0) {
 +						if (_frame >= Remaster::g_state.captureFrame) {
-+							Remaster::Picture &p = Remaster::g_logo;
++							Remaster::Shot *const shots = Remaster::g_shots;
++							Remaster::Picture &p = shots[0].frame ? *shots[0].to : Remaster::g_logo;
 +							p.w = frameWidth;
 +							p.h = frameHeight;
 +							p.rgba.resize(p.w * p.h * 4);
@@ -34216,7 +35431,14 @@ index 1c646316..e8060f90 100644
 +								p.rgba[i * 4 + 2] = c[2];
 +								p.rgba[i * 4 + 3] = 255;
 +							}
-+							_vm->_smushVideoShouldFinish = true;
++							const bool more = shots[0].frame && shots[1].frame;
++							if (shots[0].frame)
++								for (uint i = 0; i + 1 < ARRAYSIZE(Remaster::g_shots); i++)
++									shots[i] = shots[i + 1];
++							if (more)
++								Remaster::g_state.captureFrame = shots[0].frame;
++							else
++								_vm->_smushVideoShouldFinish = true;
 +						}
 +						_updateNeeded = false;
 +					} else
@@ -34232,7 +35454,7 @@ index 1c646316..e8060f90 100644
  			}
  		}
  
-@@ -1598,9 +1659,12 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1598,9 +1667,12 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  			_vm->_system->updateScreen();
  		}
  
@@ -34445,10 +35667,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..d07e1f57
+index 00000000..09041a82
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,113 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -34460,10 +35682,13 @@ index 00000000..d07e1f57
 +Common::Array<Common::String> &g_log = *new Common::Array<Common::String>;
 +Menu &g_menu = *new Menu;
 +Picture g_logo;
++Picture g_faces[kFaces];
++Shot g_shots[4];
 +
 +void loadSettings() {
 +	ConfMan.registerDefault("remaster_style", "pixel");
 +	ConfMan.registerDefault("remaster_effects", true);
++	ConfMan.registerDefault("remaster_ends", 0);
 +	ConfMan.registerDefault("remaster_audio", true);
 +	ConfMan.registerDefault("remaster_aspect", "auto");
 +	ConfMan.registerDefault("remaster_gpu", true);
@@ -34483,6 +35708,18 @@ index 00000000..d07e1f57
 +	ConfMan.registerDefault("remaster_language", "en");
 +	g_state.language = ConfMan.get("remaster_language") == "pl" ? kPolish : kEnglish;
 +	ConfMan.registerDefault("remaster_sides", true);
++	ConfMan.registerDefault("remaster_dissolve", true);
++	ConfMan.registerDefault("remaster_traces", true);
++	ConfMan.registerDefault("remaster_clean_movies", true);
++	ConfMan.registerDefault("remaster_voices", true);
++	ConfMan.registerDefault("remaster_ambience", true);
++	ConfMan.registerDefault("remaster_footsteps", true);
++	g_state.ambience = ConfMan.getBool("remaster_ambience");
++	g_state.footsteps = ConfMan.getBool("remaster_footsteps");
++	g_state.dissolve = ConfMan.getBool("remaster_dissolve");
++	g_state.traces = ConfMan.getBool("remaster_traces");
++	g_state.cleanMovies = ConfMan.getBool("remaster_clean_movies");
++	g_state.clearVoices = ConfMan.getBool("remaster_voices");
 +	ConfMan.registerDefault("remaster_water", true);
 +	g_state.water = ConfMan.getBool("remaster_water");
 +	g_state.sides = ConfMan.getBool("remaster_sides");
@@ -34497,7 +35734,7 @@ index 00000000..d07e1f57
 +	g_state.labels = ConfMan.getBool("remaster_labels");
 +	g_state.bigSubtitles = ConfMan.getBool("remaster_big_subtitles");
 +	const Common::String style = ConfMan.get("remaster_style");
-+	g_state.style = style == "original" ? kStyleOriginal : style == "painted" ? kStylePainted : style == "retro" ? kStyleRetro : kStylePixel;
++	g_state.style = style == "original" ? kStyleOriginal : style == "retro" ? kStyleRetro : kStylePixel;
 +	g_state.hd = g_state.style != kStyleOriginal;
 +	g_state.effects = ConfMan.getBool("remaster_effects");
 +	g_state.audio = ConfMan.getBool("remaster_audio");
@@ -34506,11 +35743,11 @@ index 00000000..d07e1f57
 +void setStyle(int style) {
 +	g_state.style = style;
 +	g_state.hd = style != kStyleOriginal;
-+	ConfMan.set("remaster_style", style == kStyleOriginal ? "original" : style == kStylePainted ? "painted" : style == kStyleRetro ? "retro" : "pixel");
++	ConfMan.set("remaster_style", style == kStyleOriginal ? "original" : style == kStyleRetro ? "retro" : "pixel");
 +}
 +
 +void stepStyle(int dir) {
-+	static const int order[kStyleCount] = { kStyleOriginal, kStyleRetro, kStylePixel, kStylePainted };
++	static const int order[kStyleCount] = { kStylePixel, kStyleOriginal, kStyleRetro };
 +	int at = 0;
 +	while (at < kStyleCount - 1 && order[at] != g_state.style)
 +		at++;
@@ -34520,13 +35757,11 @@ index 00000000..d07e1f57
 +const char *styleName() {
 +	switch (g_state.style) {
 +	case kStylePixel:
-+		return "Modern pixel art";
-+	case kStylePainted:
-+		return "Painted HD";
++		return "HD";
 +	case kStyleRetro:
-+		return "True pixel art";
++		return "Pixel art";
 +	default:
-+		return "Original 1995";
++		return "Original";
 +	}
 +}
 +
@@ -34551,10 +35786,10 @@ index 00000000..d07e1f57
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..e9c60b9b
+index 00000000..5e11e73e
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,218 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -34576,8 +35811,7 @@ index 00000000..e9c60b9b
 +
 +enum Style {
 +	kStyleOriginal, ///< Untouched picture
-+	kStylePixel,    ///< Modern pixel art: a finer pixel grid, full colour, dynamic light
-+	kStylePainted,  ///< Smooth, hand painted look
++	kStylePixel,    ///< HD: four times as fine, full colour, dynamic light
 +	kStyleRetro,    ///< True pixel art: whole pixels, flat areas, few colours
 +	kStyleCount
 +};
@@ -34642,9 +35876,10 @@ index 00000000..e9c60b9b
 +	int panel, panelScroll;
 +	char story[768];                 ///< What is said in New Game+, UTF-8
 +	Glint glints[8];
++	int face;                        ///< Who says it: index of g_faces, -1 nobody
 +	Figure figures[4];
 +	int numFigures;
-+	const byte *figureArt[4];        ///< Width, height, then coverage of every pixel
++	const byte *figureArt[10];       ///< Width, height, then coverage of every pixel
 +	float sight;                     ///< 1: this world is seen from the other side
 +	int numGlints;
 +	float night, storm, eclipse;     ///< The weather of New Game+, 0..1
@@ -34674,6 +35909,13 @@ index 00000000..e9c60b9b
 +	float echo;                      ///< 0..1, how much this place echoes
 +	bool hard;                       ///< No hints, no marks
 +	bool sides;                      ///< Something is painted beside narrow rooms
++	bool dissolve;                   ///< One place turns into the next
++	bool traces;                     ///< Rings on the water, breath in the cold
++	bool cleanMovies;                ///< Without the grain of a palette of 256
++	bool ambience, footsteps;        ///< Wind, water and halls; boots on what is there
++	bool clearVoices;                ///< Recordings of 1995, tidied up
++	bool hold;                       ///< The engine is on its way to another room: what it has now is half of each
++	int steps, stepX;                ///< Counts the steps of the walkers, and where the last one was, in frame coordinates
 +	bool water;                      ///< Water with real waves, or the older kind
 +	const byte *whole;               ///< Picture of the room without anything in it, or null where it is not needed
 +	int wholeW, wholeH;
@@ -34699,13 +35941,14 @@ index 00000000..e9c60b9b
 +/** The remaster's own menu. The engine fills it in, the renderer draws it. */
 +struct Menu {
 +	bool open, title;                ///< title: the start screen, without a game behind it
++	int face;                        ///< Portrait beside a page of the story, -1 none
 +	bool art;                        ///< The picture of the start screen behind a page of the story
 +	int layout;                      ///< 0 main, 1 options, 2 saved games, 3 a page of text
 +	Common::String heading, hint;
 +	Common::Array<Common::String> body; ///< Text above the lines: titles and what belongs to them in turn, already translated
 +	Common::Array<MenuItem> items;
 +	int selected, first, visible;
-+	Menu() : open(false), title(false), art(false), layout(0), selected(0), first(0), visible(0) {}
++	Menu() : open(false), title(false), face(-1), art(false), layout(0), selected(0), first(0), visible(0) {}
 +};
 +extern Menu &g_menu;
 +
@@ -34716,6 +35959,15 @@ index 00000000..e9c60b9b
 +	Picture() : w(0), h(0) {}
 +};
 +extern Picture g_logo;
++
++/** Portraits, square: Low, Maggie, Brink, Miles, Borden from the movies of the player's own copy, then Keeper, Inventor,
++ *  child, old man, mother and the one with the fist, who are drawn for this project. */
++enum { kFaceMovies = 5, kFaces = 11 };
++extern Picture g_faces[kFaces];
++
++/** One picture to take from a movie while it is decoded silently, see State::captureFrame. */
++struct Shot { int frame; Picture *to; };
++extern Shot g_shots[4];              ///< In order; frame 0 ends the list
 +
 +/** Everything that was said, oldest first. */
 +extern Common::Array<Common::String> &g_log;

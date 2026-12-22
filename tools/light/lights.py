@@ -1,6 +1,7 @@
 # x, y in room pixels. p: crystal, slow pulse; f: fire or lava, flickers; s: opening to the sky; w: light through water
 # (x, y, kind, reach, strength [, ground line])      sun: (side -1..1 where it comes from, elevation, depth -1 behind .. 1 front, strength)
 L={
+121:[(180,40,'s',170,.9),(335,46,'s',170,.9),(72,84,'s',150,1.)],122:[(224,60,'s',240,.6)],
 3:[(60,40,'s',160,.6)],
 18:[(300,40,'s',400,.8)],
 19:[(50,55,'s',200,1.),(187,88,'f',90,.7)],

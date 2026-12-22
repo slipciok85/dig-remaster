@@ -4,7 +4,7 @@
 
 <p align="center">
 An unofficial fan remaster of the 1995 LucasArts adventure for Windows 11 and Linux.<br>
-Modern pixel art, true widescreen, real light and shadows, 60 fps, surround sound, hints, full gamepad support<br>and a New Game+ with new story.
+HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hints, full gamepad support<br>and a New Game+ with new story.
 </p>
 
 <p align="center">
@@ -29,17 +29,20 @@ Press **F9** in the game to switch between the two at any time.
 ## What is new
 
 **Picture**
-- Pixel art on a grid four times as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look, true pixel art with big square pixels and the untouched original are there as well.
+- Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
-- New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. Still pixel art, and the classic water is one switch away.
+- New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
 - Wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, painted on by a network in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
+- Movies without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
+- Every place has its own sound now: wind on the cliffs, drops in the caves, the sea, the hum of old machines. Footsteps on rock, gravel, metal and wet stone.
+- The voices of 1995 without boom and hiss, loud and quiet lines evened out.
 - Voices and steps come from where somebody stands, with echo in caves and halls.
 
 **Play**
@@ -55,7 +58,7 @@ Press **F9** in the game to switch between the two at any time.
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
 <tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cliff.jpg" alt="Cliff by the sea"></td></tr>
 <tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
-<tr><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td><td><img src="docs/truepixels.jpg" alt="The true pixel art style"></td></tr>
+<tr><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td><td><img src="docs/truepixels.jpg" alt="The pixel art style"></td></tr>
 <tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the picture"></td></tr>
 </table>
 
@@ -68,7 +71,10 @@ A second way through the game, for those who know the story. It fills some of th
 - Every life crystal has a price. Use many and the world notices.
 - Some things lie elsewhere, some locks read differently.
 - The other side: press **G** and see those who never left. A child who once lit five lamps leads you to a new place, the Inventor's chamber.
-- Maggie Robbins is playable, in three chapters of her own.
+- The long evening: a town further in, where everybody stands with his back to you. Only the right word of their own language makes them turn round. Maggie's journal keeps the words you find.
+- Maggie Robbins is playable, in three chapters of her own. So is Ludger Brink, alone with his crystals.
+- What happened in orbit: Cora Miles and Ken Borden listen for a signal, and you decide how long they wait.
+- Portraits beside what is said, and music of its own for the new scenes.
 - Brink walks along again, for those who can see him.
 - Small decisions that come back at the end, and six endings.
 
@@ -76,9 +82,11 @@ A second way through the game, for those who know the story. It fills some of th
 <tr><td><img src="docs/plus-storm.jpg" alt="Storm"></td><td><img src="docs/plus-eclipse.jpg" alt="Eclipse"></td></tr>
 <tr><td><img src="docs/plus-chamber.jpg" alt="The Inventor's chamber, a new place"></td><td><img src="docs/plus-other.jpg" alt="The other side"></td></tr>
 <tr><td><img src="docs/plus-night.jpg" alt="Night"></td><td><img src="docs/plus-record.jpg" alt="One of the records"></td></tr>
+<tr><td><img src="docs/plus-evening.jpg" alt="The town of the long evening"></td><td><img src="docs/plus-orbit.jpg" alt="Cora Miles and Ken Borden in orbit"></td></tr>
+<tr><td><img src="docs/plus-brink.jpg" alt="Ludger Brink and the crystals"></td><td><img src="docs/plus-journal.jpg" alt="Maggie's journal"></td></tr>
 </table>
 
-The story is an invention of this project. Its voices are licensed library voices, not those of the original cast.
+The story is an invention of this project. Its voices are licensed library voices, not those of the original cast. The portraits of Low, Maggie, Brink, Miles and Borden come from the movies on your own disc.
 
 ## Play
 
@@ -92,7 +100,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.4, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.5, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 

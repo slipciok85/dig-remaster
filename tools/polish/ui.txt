@@ -30,10 +30,9 @@ All places are taken. Replace or delete a saved game.|Wszystkie miejsca są zaj�
 Language|Język
 Of everything that is written. The voices are always English.|Wszystkich napisów. Głosy są zawsze angielskie.
 Graphics|Grafika
-Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.|Nowoczesny pixel art, malowany obraz, prawdziwy pixel art z dużymi pikselami albo oryginał z 1995 roku.
-Modern pixel art|Nowoczesny pixel art
-Painted HD|Malowany HD
-True pixel art|Prawdziwy pixel art
+HD: fine and in full colour. Original: the untouched picture from 1995. Pixel art: big pixels and a small palette.|HD: dokładny obraz w pełnych kolorach. Oryginał: nietknięty obraz z 1995 roku. Pixel art: duże piksele i mała paleta kolorów.
+HD|HD
+Pixel art|Pixel art
 Original 1995|Oryginał 1995
 Movie format|Format filmów
 16:9 widescreen|16:9, cały ekran
@@ -107,10 +106,9 @@ Window / full screen|Okno / pełny ekran
 Cross / Square|Krzyżyk / Kwadrat
 Triangle|Trójkąt
 Circle|Kółko
-Graphics: Modern pixel art|Grafika: nowoczesny pixel art
-Graphics: Painted HD|Grafika: malowana HD
-Graphics: True pixel art|Grafika: prawdziwy pixel art
-Graphics: Original 1995|Grafika: oryginał 1995
+Graphics: HD|Grafika: HD
+Graphics: Pixel art|Grafika: Pixel art
+Graphics: Original|Grafika: oryginał
 Cannot save right now|Teraz nie można zapisać
 There is no quick save|Nie ma szybkiego zapisu
 Lighting, shadows, particles: on|Światło, cienie, cząsteczki: włączone
@@ -146,7 +144,7 @@ Living backgrounds|Żywe tła
 Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.|Chmury płyną, rośliny się kołyszą, gwiazdy migoczą, a przy wodospadach unosi się mgła. Wymaga systemu świateł.
 Character motion|Ruch postaci
 Smooth|Płynny
-Adds pictures between those the characters were drawn in. Not used by true pixel art.|Dodaje klatki pośrednie między narysowanymi. Nie działa w prawdziwym pixel arcie.
+Adds pictures between those the characters were drawn in. Not used by the pixel art style.|Dodaje klatki pośrednie między narysowanymi. Nie działa w prawdziwym pixel arcie.
 Hint|Podpowiedź
 Show me more|Powiedz mi więcej
 Something else to do|Coś innego do zrobienia
@@ -280,3 +278,78 @@ Narrow rooms go on to the edge of the display. What is there was painted by a ne
 Real waves|Prawdziwe fale
 Classic|Klasyczna
 Waves, reflections that break on them, and glitter, or the calmer water of before.|Fale, łamiące się na nich odbicia i blask albo dawna, spokojniejsza woda.
+A street that was not there|Ulica, której nie było
+A page from a notebook|Kartka z notatnika
+Crystals|Kryształy
+The scales|Waga
+A notebook|Notatnik
+His own hand|Jego własna dłoń
+The passage|Przejście
+An old man with a lantern|Stary człowiek z latarnią
+A woman at her door|Kobieta przy drzwiach
+The one with the closed hand|Ten z zaciśniętą dłonią
+The empty spot|Puste miejsce
+The receiver|Odbiornik
+A photograph|Zdjęcie
+The power|Zasilanie
+The Weight of Light|Ciężar światła
+Ludger Brink, in the golden chamber, when nobody could find him.|Ludger Brink, w złotej komnacie, kiedy nikt nie mógł go znaleźć.
+The Long Evening|Długi wieczór
+Boston Low, further in than anybody should go.|Boston Low, dalej, niż ktokolwiek powinien się zapuszczać.
+Day Nine|Dzień dziewiąty
+Space shuttle Atlantis, in orbit. Cora Miles and Ken Borden.|Prom kosmiczny Atlantis, na orbicie. Cora Miles i Ken Borden.
+From Maggie's journal|Z dziennika Maggie
+On the back, in pencil: asha, the hand. Noru, to open. Asha noru, to open one's hand: that is how they say to die.|Na odwrocie, ołówkiem: asha, dłoń. Noru, otworzyć. Asha noru, otworzyć dłoń: tak mówią, kiedy ktoś umiera.
+Answer him|Odpowiedz mu
+Hide the crystals|Ukryj kryształy
+Somebody stands at the end of the passage with a lamp. He has brought something to eat.|Na końcu przejścia ktoś stoi z lampą. Przyniósł coś do jedzenia.
+"One more orbit."|„Jeszcze jedno okrążenie”.
+"We go home."|„Wracamy do domu”.
+Houston has given the order twice. Everybody on board looks at the commander.|Houston wydało rozkaz już dwa razy. Wszyscy na pokładzie patrzą na dowódcę.
+The air|Powietrze
+The heating|Ogrzewanie
+The lights|Światła
+The engines|Silniki
+Five things live on the batteries. Two of them have to go. Which one first?|Pięć urządzeń działa na bateriach. Dwa trzeba wyłączyć. Które najpierw?
+And the second one?|A które drugie?
+The old man|Stary człowiek
+Ilo's mother|Mama Ilo
+He stands at the bridge with his back to you and his lantern in his hand. "Tam," he says. "Tam."|Stoi przy moście, tyłem do ciebie, z latarnią w dłoni. „Tam”, mówi. „Tam”.
+She stands at her door and looks down the street. "Ven?" she asks everybody who goes by.|Stoi przy drzwiach i patrzy w głąb ulicy. „Ven?”, pyta każdego, kto przechodzi.
+He faces the gate. Green light comes out between his fingers. "Asha," he says. "Asha."|Stoi twarzą do bramy. Między jego palcami przebija zielone światło. „Asha”, mówi. „Asha”.
+"Tam."|„Tam”.
+"Sel noru."|„Sel noru”.
+"Ven."|„Ven”.
+"Ilo."|„Ilo”.
+"Asha noru."|„Asha noru”.
+Say nothing|Nic nie mów
+Maggie's journal|Dziennik Maggie
+Words from the walls|Słowa ze ścian
+The hand.|Dłoń.
+To open. Also to begin.|Otworzyć. Także: zacząć.
+To open one's hand. To die. They were not afraid of it.|Otworzyć dłoń. Umrzeć. Nie bali się tego.
+The evening. Also: stay.|Wieczór. Także: zostań.
+The light one can see one's own hands by.|Światło, przy którym widać własne dłonie.
+The light opens. That must be the morning.|Światło się otwiera. To musi być poranek.
+A name. As a question: who are you, what are you called?|Imię. Jako pytanie: kim jesteś, jak masz na imię?
+Not a word. A boy.|To nie słowo. To chłopiec.
+Loose pages found: %d of 3. She lost them where she had to wait for somebody.|Znalezione luźne kartki: %d z 3. Gubiła je tam, gdzie musiała na kogoś czekać.
+Chapters seen: %d of 7. Endings seen: %d of 6.|Poznane rozdziały: %d z 7. Poznane zakończenia: %d z 6.
+Getting the portraits from your copy of the game...|Pobieram portrety z twojej kopii gry...
+Ken Borden|Ken Borden
+Movie picture|Obraz filmów
+Clean|Czysty
+Grainy|Ziarnisty
+Takes away the grain and the small squares that came with the 256 colours of 1995.|Usuwa ziarno i kwadraty, które wzięły się z 256 kolorów z 1995 roku.
+Breath and ripples|Oddech i kręgi na wodzie
+Rings on still water, and breath that shows in the cold.|Kręgi na spokojnej wodzie i para z ust w zimnych miejscach.
+Between two places|Zmiana miejsca
+Dissolve|Przenikanie
+Cut|Cięcie
+One place turns into the next, or changes at once as in 1995. Not used by the original art style.|Jedno miejsce przenika w drugie albo zmienia się od razu, jak w 1995 roku. Nie działa w stylu oryginalnym.
+Sound of places|Dźwięki miejsc
+Wind on the cliffs, drops in the caves, the sea, the hum of old machines.|Wiatr na klifach, krople w jaskiniach, morze, pomruk starych maszyn.
+Footsteps|Kroki
+On rock, gravel, metal and wet stone.|Na skale, żwirze, metalu i mokrym kamieniu.
+Clear voices|Wyraźne głosy
+Takes the boom and the hiss out of the recordings of 1995 and evens out loud and quiet lines.|Usuwa dudnienie i szum z nagrań z 1995 roku oraz wyrównuje głośne i ciche kwestie.

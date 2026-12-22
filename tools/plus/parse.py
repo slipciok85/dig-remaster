@@ -10,7 +10,7 @@ def parse():
         if m: cur=dict(kind='S',name=m[1],cond=m[2],lines=[]); out.append(cur); i+=1; continue
         m=re.match(r'D (\w+)$',l)
         if m: cur=dict(kind='D',name=m[1],lines=[]); out.append(cur); i+=1; continue
-        m=re.match(r'([KCLMBG]) (.*)$',l); assert m,l; cur['lines'].append((m[1],m[2],L[i+1])); i+=2
+        m=re.match(r'([KCLMBGQHOUW]) (.*)$',l); assert m,l; cur['lines'].append((m[1],m[2],L[i+1])); i+=2
     k=0
     for e in out:
         e['ids']=[]

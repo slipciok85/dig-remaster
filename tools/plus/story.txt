@@ -396,3 +396,178 @@ Uparty z pana człowiek, Boston. Chodźmy. Znalazłem książkę o śliwkach.
 D end_count
 L They ask what I brought back from Cocytus. I say, memories. Then I excuse myself, and lock the door, and take them out one by one. Nine. There are always nine. Sometimes I have to start again.
 Pytają, co przywiozłem z Cocytusa. Mówię: wspomnienia. Potem przepraszam, zamykam drzwi i wyjmuję je po kolei. Dziewięć. Zawsze jest dziewięć. Czasem muszę zacząć od nowa.
+
+# ---- Third part: Brink's chapter, the long evening with Maggie's dictionary, Cora and Borden in orbit. Q Cora Miles, H Ken Borden, O the old man, U the mother, W the one with the fist
+S brinknote | DEED(7) && ROOM(57)
+L A page on the floor. Here, it says. Just that. Over and over, in two different hands.
+Kartka na podłodze. Tutaj, jest napisane. Tylko tyle. W kółko, dwoma różnymi charakterami pisma.
+S evening | LAMPS >= 5 && SIGHT && ROOM(68) && !DEED(8)
+L There's a way beside the wheel that isn't there when I blink. It's got street lamps.
+Obok koła jest droga, której nie ma, kiedy mrugam. Stoją przy niej latarnie.
+D br_in
+B I have made a laboratory. It has a table, a basin, and a scientist. One of them glows.
+Urządziłem laboratorium. Jest w nim stół, basen i naukowiec. Jedno z nich świeci.
+D br_take1
+B One. For science. It is warm, and it knows me.
+Jeden. Dla nauki. Jest ciepły i mnie zna.
+D br_take2
+B Two. For balance. A man with two hands should have two.
+Dwa. Dla równowagi. Człowiek o dwóch dłoniach powinien mieć dwa.
+D br_take3
+B Three. I do not need a reason for the third. That is what is so restful about it.
+Trzy. Do trzeciego nie potrzebuję powodu. To właśnie jest w nim takie kojące.
+D br_weigh1
+B Eleven grams. I put it back. You see? I can put it back.
+Jedenaście gramów. Odłożyłem go. Widzi pan? Potrafię odłożyć.
+D br_weigh2
+B Eleven grams. I put it back, and I counted my fingers, to be certain.
+Jedenaście gramów. Odłożyłem go i dla pewności policzyłem palce.
+D br_weigh3
+B Eleven grams. My hand did not want to open. I spoke to it in German.
+Jedenaście gramów. Dłoń nie chciała się otworzyć. Przemówiłem do niej po niemiecku.
+D br_note1
+B Specimen one. Eleven grams. Cut in half, eleven grams each. That is not chemistry. That is stubbornness.
+Okaz pierwszy. Jedenaście gramów. Po przecięciu na pół każda połowa waży jedenaście gramów. To nie chemia. To upór.
+D br_note2
+B Specimens four to nine. I have stopped writing down the weight. I write down how they look at me.
+Okazy od czwartego do dziewiątego. Przestałem zapisywać wagę. Zapisuję, jak na mnie patrzą.
+D br_note3
+B Mine. Mine. Mine. This is not my handwriting. It is much neater.
+Moje. Moje. Moje. To nie jest moje pismo. Jest o wiele staranniejsze.
+D br_hand
+B This hand is new. The old one had a scar, from a rock saw in Freiberg. I was showing off for a girl. The new one does not remember her.
+Ta dłoń jest nowa. Stara miała bliznę po pile do skał we Freibergu. Popisywałem się przed dziewczyną. Nowa jej nie pamięta.
+D br_wind
+B Nobody. Only the wind, and the wind does not know my name.
+Nikt. Tylko wiatr, a wiatr nie zna mojego imienia.
+D br_voice
+L Ludger? It's Boston. I'm not angry. I just want to see you eat something.
+Ludger? Tu Boston. Nie gniewam się. Chcę tylko zobaczyć, jak coś jesz.
+D br_answer
+B Here. I wanted to say, here. My mouth said, go away. So I wrote it down instead, quickly, while the hand was asleep.
+Tutaj. Chciałem powiedzieć: tutaj. Moje usta powiedziały: odejdź. Więc to napisałem, szybko, póki dłoń spała.
+D br_hide
+B I covered them with my jacket, and I covered my mouth with my hand. He stood there for a long time. He left me half a sandwich. I weighed it.
+Przykryłem je kurtką, a usta zakryłem dłonią. Stał tam bardzo długo. Zostawił mi pół kanapki. Zważyłem ją.
+D br_clean
+B Today I took none. Somebody should write that down. I will not believe it tomorrow.
+Dziś nie wziąłem żadnego. Ktoś powinien to zapisać. Jutro w to nie uwierzę.
+D orb_in
+Q Houston, this is Cora Miles. Day nine. Same sky, same empty spot where a rock used to be.
+Houston, tu Cora Miles. Dzień dziewiąty. To samo niebo i to samo puste miejsce, gdzie kiedyś była skała.
+H She means good morning.
+Chciała powiedzieć: dzień dobry.
+D orb_window
+Q There. Between those two stars. Boston waved from there, and then there was no there.
+Tam. Między tymi dwiema gwiazdami. Boston pomachał stamtąd, a potem nie było już żadnego tam.
+H He owes me twenty dollars. A man doesn't leave with the rock and my twenty dollars.
+Jest mi winien dwadzieścia dolarów. Nie odlatuje się ze skałą i moimi dwudziestoma dolarami.
+D orb_radio
+H Every frequency, every hour. Static. And this. Listen. Five knocks, one after the other. Then nothing.
+Każda częstotliwość, co godzinę. Szum. I to. Posłuchaj. Pięć stuknięć, jedno po drugim. Potem nic.
+Q It's a loose relay, Ken.
+To obluzowany przekaźnik, Ken.
+H Relays don't sing, Cora.
+Przekaźniki nie śpiewają, Cora.
+D orb_photo
+Q The picture from the press room. Everybody looks at the camera. Maggie looks at Boston. Nine days up here, and you start to notice things.
+Zdjęcie z konferencji. Wszyscy patrzą w obiektyw. Maggie patrzy na Bostona. Dziewięć dni tu na górze i człowiek zaczyna zauważać różne rzeczy.
+D orb_power
+Q Enough power to get home. Or enough to listen for one more day, if we switch off two things.
+Prądu wystarczy na powrót do domu. Albo na jeszcze jeden dzień nasłuchu, jeśli wyłączymy dwie rzeczy.
+D orb_bad
+Q Not those. We need them to breathe, or to get home, or to hear him. Look again.
+Nie te. Potrzebujemy ich, żeby oddychać, żeby wrócić albo żeby go usłyszeć. Sprawdź jeszcze raz.
+D orb_cold
+H Heat and light. Who needs them. I grew up in Minnesota.
+Ogrzewanie i światło. Komu to potrzebne. Wychowałem się w Minnesocie.
+Q Put your jacket on, Ken.
+Włóż kurtkę, Ken.
+H There. Five again. That's no relay. Somebody is lighting something out there, one after the other. Don't ask me why I said lighting.
+Jest. Znowu pięć. To nie przekaźnik. Ktoś tam coś zapala, jedno po drugim. Nie pytaj, dlaczego powiedziałem: zapala.
+D orb_stay
+Q Houston, we have a problem with your last order. We can't hear it. Say again? No. Not a thing.
+Houston, mamy problem z waszym ostatnim rozkazem. Nie słyszymy go. Powtórzcie. Nie. Zupełnie nic.
+H You lie beautifully, Cora.
+Pięknie kłamiesz, Cora.
+D orb_go
+Q Burn in ten minutes. Leave the beacon out there, Ken. The big one.
+Odpalamy za dziesięć minut. Zostaw tam radiolatarnię, Ken. Tę dużą.
+H That thing runs for fifty years.
+Ona działa pięćdziesiąt lat.
+Q Then he has fifty years.
+W takim razie ma pięćdziesiąt lat.
+D jp_tam
+M Boston, if you find this, I'm fine, I'm just out of pockets. Tam. They say it when the lamps come on. Evening. But the wall also says it to a child who wants to run outside. So it means, stay, too.
+Boston, jeśli to znajdziesz, nic mi nie jest, po prostu skończyły mi się kieszenie. Tam. Mówią to, kiedy zapalają się lampy. Wieczór. Ale ściana mówi to też do dziecka, które chce wybiec na dwór. Więc znaczy też: zostań.
+D jp_sel
+M Sel. Light. The good kind, the kind you can see your own hands by. For the crystals they had a different word. I looked it up. It means price.
+Sel. Światło. To dobre, przy którym widać własne dłonie. Na kryształy mieli inne słowo. Sprawdziłam. Znaczy: cena.
+D jp_ven
+M Ven. I point at somebody, and that's what the wall says. Name. And there's a sad little form of it, for a name that nobody calls any more. Don't let that be you, Low.
+Ven. Pokazuję na kogoś i to właśnie mówi ściana. Imię. Jest też smutna forma tego słowa, na imię, którego nikt już nie woła. Oby to nie było twoje, Low.
+D le_in
+L It's a whole town. And every single one of them is standing with his back to me.
+To całe miasto. I każdy jeden stoi do mnie plecami.
+G This is the long evening. It is behind all the other places. I am too small for it. They do not hear me.
+To jest długi wieczór. Leży za wszystkimi innymi miejscami. Jestem na niego za mała. Oni mnie nie słyszą.
+D le_girl
+G That is Ilo's mother. She sets a plate for him every evening. The old man waits for the morning, so that he may put out his lantern. And the one with the fist was the very first who took a crystal. He cannot sit down.
+To mama Ilo. Co wieczór stawia dla niego talerz. Stary człowiek czeka na poranek, żeby móc zgasić latarnię. A ten z zaciśniętą pięścią był pierwszym, który wziął kryształ. Nie może usiąść.
+D le_old
+O Tam. Tam. Tam.
+Tam. Tam. Tam.
+L He's been saying it for so long, it's stopped being a word.
+Powtarza to od tak dawna, że przestało być słowem.
+D le_old_right
+O Sel. Sel noru!
+Sel. Sel noru!
+L He's looking at the lantern. He's blowing it out. I don't think he has done that in a thousand years.
+Patrzy na latarnię. Zdmuchuje ją. Chyba nie robił tego od tysiąca lat.
+D le_mother
+U Ven? Ven?
+Ven? Ven?
+L She asks everybody who goes by. Six plates on the table, and five people.
+Pyta każdego, kto przechodzi. Na stole sześć talerzy, a przy nim pięć osób.
+D le_mother_right
+U Ilo!
+Ilo!
+L She's shouting it down the street. And somebody is shouting back.
+Woła w głąb ulicy. I ktoś jej odpowiada.
+D le_fist
+W Asha! Asha! Asha!
+Asha! Asha! Asha!
+L His fist is shut so tight, the light comes out between the fingers. He's asking for something, and he's holding it.
+Zaciska pięść tak mocno, że światło wychodzi mu między palcami. Prosi o coś, co trzyma w ręku.
+D le_fist_right
+W Asha. Noru.
+Asha. Noru.
+L It falls. It doesn't break. It just goes out, and he looks at his hand as if it had come back from a long trip.
+Upada. Nie tłucze się. Po prostu gaśnie, a on patrzy na swoją dłoń, jakby wróciła z dalekiej podróży.
+D le_wrong
+L No. It goes right past, like a bird past a window.
+Nie. Przelatuje obok jak ptak obok okna.
+D le_nowords
+L I don't have the words for this. Maggie would. She writes everything down, and then she leaves it lying around.
+Nie znam na to słów. Maggie by znała. Zapisuje wszystko, a potem zostawia to, gdzie popadnie.
+D le_out
+L They're turning round. One after the other, all the way down to the water.
+Odwracają się. Jeden po drugim, aż do samej wody.
+G Listen. People at home. I had forgotten how that sounds.
+Posłuchaj. Ludzie w domu. Zapomniałam, jak to brzmi.
+L How does it sound?
+A jak brzmi?
+G Like plates.
+Jak talerze.
+D end_evening
+K The long evening is over. They went home, and they left their doors open. I walked through the town last night, and somebody asked me my name.
+Długi wieczór się skończył. Poszli do domów i zostawili otwarte drzwi. Szłam wczoraj nocą przez miasto i ktoś zapytał mnie o imię.
+D end_page
+B You found my page. I was afraid the other one had torn it up.
+Znalazł pan moją kartkę. Bałem się, że ten drugi ją podarł.
+D end_waited
+Q Day nineteen. One heater, half a sandwich, and then the sky coughed, and there was the rock again, right where it belonged. Ken said, twenty dollars. It was all he could say.
+Dzień dziewiętnasty. Jeden grzejnik, pół kanapki, a potem niebo kaszlnęło i skała znów była tam, gdzie jej miejsce. Ken powiedział: dwadzieścia dolarów. Nic więcej nie był w stanie powiedzieć.
+D end_beacon
+H They found them by my beacon, thirty-one hours after the rock came back. I wasn't up there. Cora says nobody blames us. She says it every year.
+Znaleźli ich dzięki mojej radiolatarni, trzydzieści jeden godzin po powrocie skały. Mnie tam nie było. Cora mówi, że nikt nas nie wini. Powtarza to co roku.

@@ -9,7 +9,8 @@ FreeType 2.13.3. FreeType License. Portions of this software are copyright (C) 2
 libpng 1.6.44, zlib 1.3.1. libpng / zlib licences.
 Title menu artwork (menu.dat): original pictures made for this project with ElevenLabs image and video generation.
 New Game+ (memory.dat): story written for this project; voices generated with licensed voices of the ElevenLabs
-library (Robert, Elisabeth, George, Maria Moody, Eldrin, Sammy); picture of the new place and of the ghosts made with ElevenLabs image generation; rain, thunder and tones synthesised by a script.
+library (Robert, Elisabeth, George, Maria Moody, Eldrin, Sammy, Mar, Jacob L.); pictures of the new places, the ghosts and the portraits of the Cocytans
+made with ElevenLabs image generation; music, sounds of places and footsteps made with ElevenLabs music and sound generation; rain, thunder and tones synthesised by a script.
 Noto and Liberation fonts in fonts.dat. SIL Open Font License 1.1.
 
 ==============================================================================

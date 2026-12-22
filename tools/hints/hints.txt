@@ -491,3 +491,74 @@ All five bridges must be lit.
 Musi świecić wszystkie pięć mostów.
 Form the bridge again, cross it, touch the crystal form in the middle and step through the portal.
 Uformuj most na nowo, przejdź po nim, dotknij kryształowej formy pośrodku i przejdź przez portal.
+# New Game+: V(500) runs, V(501) records, V(511) lamps, V(512) deeds, V(513) work, V(514) chapters, V(515) echoes, V(517) words, V(518) side scene
+@plus_words | 92 | V(518) == 2 | false
+Maggie wants to know what two words mean together.
+Maggie chce wiedzieć, co znaczą dwa słowa razem.
+Look at all three consoles first. They show the same people on the same evening.
+Najpierw obejrzyj wszystkie trzy konsole. Pokazują tych samych ludzi tego samego wieczoru.
+After the three consoles touch the word. Asha noru means to die.
+Po trzech konsolach dotknij słowa. Asha noru znaczy umrzeć.
+@plus_brink | 82 | V(518) == 5 | false
+Brink wants to write down everything before he goes to the door.
+Brink chce wszystko zapisać, zanim podejdzie do przejścia.
+Somebody calls from the passage, but only after he has looked at the scales, the notebook and his hand.
+Ktoś zawoła z przejścia, ale dopiero gdy obejrzy wagę, notatnik i swoją dłoń.
+Touch the scales, the notebook and the hand, then the passage. You need not take any crystal. Whether he answers is up to you.
+Dotknij wagi, notatnika i dłoni, a potem przejścia. Nie musisz brać żadnego kryształu. Czy odpowie, zależy od ciebie.
+@plus_evening | 48 | V(518) == 6 | false
+Each of the three waits for one word, and each for another.
+Każde z trojga czeka na jedno słowo, każde na inne.
+The child knows who they are. The words are in Maggie's journal, on the page of memories. If one is missing, look for her loose pages and come back.
+Dziecko wie, kim są. Słowa są w dzienniku Maggie, na stronie wspomnień. Jeśli któregoś brakuje, poszukaj jej luźnych kartek i wróć.
+Speak to the child first. Say Sel noru to the old man, Ilo to the mother and Asha noru to the one with the closed hand.
+Najpierw porozmawiaj z dzieckiem. Powiedz staremu człowiekowi Sel noru, matce Ilo, a temu z zaciśniętą dłonią Asha noru.
+@plus_orbit | 48 | V(518) == 7 | false
+They cannot switch off what keeps them alive, or what brings them home.
+Nie mogą wyłączyć tego, co utrzymuje ich przy życiu, ani tego, co zawiezie ich do domu.
+First look out of the window and listen to the receiver. Then two comforts have to go.
+Najpierw wyjrzyj przez okno i posłuchaj odbiornika. Potem trzeba zrezygnować z dwóch wygód.
+Switch off the heating and the lights. Whether they stay is up to you.
+Wyłącz ogrzewanie i światła. Czy zostaną, zależy od ciebie.
+@plus_chamber | 48 | V(518) == 1 && !V(513) | false
+The Inventor asks what his people have told you.
+Wynalazca pyta o to, co opowiedzieli ci jego ludzie.
+All three answers are in the records and in the words of the child.
+Wszystkie trzy odpowiedzi są w zapisach i w słowach dziecka.
+Nine came. She asked for water. And he has to open his own hand.
+Było ich dziewięcioro. Poprosiła o wodę. A on sam musi otworzyć dłoń.
+@plus_child | 23 | V(500) == 1 && V(518) == 0 && __builtin_popcount(V(501)) >= 4 && !(V(515) & 1) | false
+You are not alone in the nexus.
+Nie jesteś sam w węźle.
+With four records you can look at the other side. Choose it in the menu, where it is offered.
+Z czterema zapisami możesz spojrzeć na drugą stronę. Wybierz to w menu tam, gdzie jest to możliwe.
+In the nexus choose "Look at the other side" in the menu and speak to the child.
+W węźle wybierz w menu „Spójrz na drugą stronę” i porozmawiaj z dzieckiem.
+@plus_lamps | 19 20 30 68 44 | V(500) == 1 && V(518) == 0 && (V(515) & 1) && V(511) <= 4 | false
+The child sang about five lamps, and a song has an order.
+Dziecko śpiewało o pięciu lampach, a piosenka ma swoją kolejność.
+Strangers, animals, falling water, a garden, sleeping watchers. You have been to all of these places. Look at them from the other side.
+Obcy, zwierzęta, spadająca woda, ogród, śpiący strażnicy. Byłeś we wszystkich tych miejscach. Spójrz na nie z drugiej strony.
+On the other side light the lamps in this order: the wreck, the place with the tusks, the waterfall at the museum, the planetarium, the cave on the tomb island. A wrong one puts them all out.
+Po drugiej stronie zapal lampy w tej kolejności: wrak, miejsce z kłami, wodospad przy muzeum, planetarium, jaskinia na wyspie grobowca. Zła gasi wszystkie.
+@plus_door | 30 | V(500) == 1 && V(518) == 0 && V(511) >= 5 && !V(513) | false
+Five lamps burn, and a door has opened.
+Pali się pięć lamp i otworzyły się drzwi.
+The Inventor made the first crystal by the falling water.
+Wynalazca stworzył pierwszy kryształ przy spadającej wodzie.
+Go to the waterfall at the museum and touch the door in the rock.
+Idź do wodospadu przy muzeum i dotknij drzwi w skale.
+@plus_street | 68 | V(500) == 1 && V(518) == 0 && V(511) >= 5 && !(V(512) & 256) | false
+Behind the other side there is another evening.
+Za drugą stroną jest jeszcze jeden wieczór.
+There is a wheel in a garden, and beside it a street that is not always there.
+W ogrodzie jest koło, a obok niego ulica, której nie zawsze widać.
+At the planetarium look at the other side and follow the street beside the wheel. Take the words from Maggie's journal with you.
+Przy planetarium spójrz na drugą stronę i idź ulicą obok koła. Zabierz ze sobą słowa z dziennika Maggie.
+@plus_pages | 26 34 92 | V(500) == 1 && V(518) == 0 && B(61) && (V(517) & 7) != 7 | false
+Maggie writes everything down, and then she leaves it lying around.
+Maggie zapisuje wszystko, a potem zostawia to, gdzie popadnie.
+Three loose pages wait where she had to wait herself.
+Trzy luźne kartki czekają tam, gdzie i ona musiała czekać.
+One lies outside the museum, among the tall pillars above the water, one inside in the dark room with the glowing displays, and one in the command center below the nexus.
+Jedna leży przed muzeum, wśród wysokich filarów nad wodą, druga w środku, w ciemnej sali ze świecącymi ekspozycjami, a trzecia w centrum dowodzenia pod węzłem.
