@@ -4,12 +4,13 @@
 
 <p align="center">
 An unofficial fan remaster of the 1995 LucasArts adventure for Windows 11 and Linux.<br>
-Modern pixel art, true widescreen, dynamic light, 60 fps, remastered sound, full gamepad support.
+Modern pixel art, true widescreen, real light and shadows, 60 fps, surround sound, hints, full gamepad support<br>and a New Game+ with new story.
 </p>
 
 <p align="center">
 <a href="../../raw/main/download/DigRemaster-windows.zip"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
 <a href="../../raw/main/download/DigRemaster-linux.tar.gz"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
+<a href="#new-game-memory-of-the-eye">New Game+</a> &nbsp;·&nbsp;
 <a href="#controls">Controls</a> &nbsp;·&nbsp;
 <a href="#build-it-yourself">Build it yourself</a>
 </p>
@@ -28,26 +29,48 @@ Press **F9** in the game to switch between the two at any time.
 ## What is new
 
 **Picture**
-- Pixel art on a grid twice as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look and the untouched original are there as well.
+- Pixel art on a grid twice as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look, true pixel art with big square pixels and the untouched original are there as well.
+- Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
+- Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
 - True 16:9. Wide places show more of the scene, nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
-- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away: Options, Movie format.
-- Glow, shafts of light, shadows that follow the light of the room, dust in the air.
-- The camera and the characters glide at 60 fps. Hand drawn animation keeps its original timing.
+- 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
+- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
+- Voices and steps come from where somebody stands, with echo in caves and halls.
 
 **Play**
+- Hints in three steps, from a gentle nudge to the full solution. They know what you have done and only speak about what you can do now. Press **H**.
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
 - Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
 - Quick save, autosave, saved games with pictures, a log of everything that was said, large subtitles.
+- Texts in English or Polish. The voices are English.
 
 <table>
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
-<tr><td><img src="docs/garden.jpg" alt="Garden"></td><td><img src="docs/wreck.jpg" alt="Wreck"></td></tr>
-<tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td></tr>
-<tr><td><img src="docs/pause.jpg" alt="Pause menu"></td><td><img src="docs/options.jpg" alt="Options"></td></tr>
+<tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cliff.jpg" alt="Cliff by the sea"></td></tr>
+<tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
+<tr><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td><td><img src="docs/truepixels.jpg" alt="The true pixel art style"></td></tr>
+<tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the picture"></td></tr>
 </table>
+
+## New Game+: Memory of the Eye
+
+A second way through the game, for those who know the story. It fills some of the gaps the original left open. The normal game stays as it was.
+
+- 13 voiced records of the people who once lived here, hidden on the islands. Look for small lights.
+- Night, storm and eclipse change the places as the story moves on.
+- Every life crystal has a price. Use many and the world notices.
+- Some things lie elsewhere, some locks read differently.
+- New scenes, a choice that was not there in 1995, and a secret ending.
+
+<table>
+<tr><td><img src="docs/plus-storm.jpg" alt="Storm"></td><td><img src="docs/plus-eclipse.jpg" alt="Eclipse"></td></tr>
+<tr><td><img src="docs/plus-night.jpg" alt="Night"></td><td><img src="docs/plus-record.jpg" alt="One of the records"></td></tr>
+</table>
+
+The story is an invention of this project. Its voices are licensed library voices, not those of the original cast.
 
 ## Play
 
@@ -61,7 +84,7 @@ Press **F9** in the game to switch between the two at any time.
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 1.0, tested with the USA rerelease. It has not been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.0, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -77,6 +100,7 @@ Version 1.0, tested with the USA rerelease. It has not been played from start to
 | Esc | **Back** | Skip the scene, otherwise the menu |
 | F (hold) | **RT** | Fast forward |
 | L | **R3** | Dialogue log |
+| H | **Back**, then Hint | A hint |
 | F5 | **Start** | Menu, save, load, options |
 | F6 / F7 | | Quick save / quick load |
 | F1 | **L3** | All controls |
@@ -96,4 +120,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Title landscape: made for this project with ElevenLabs image and video generation. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).

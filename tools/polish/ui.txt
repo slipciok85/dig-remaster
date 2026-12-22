@@ -140,3 +140,63 @@ Image network|Sieć neuronowa obrazu
 Real-ESRGAN by Xintao Wang and others (BSD licence), run by ncnn from Tencent (BSD licence).|Real-ESRGAN, Xintao Wang i inni (licencja BSD), uruchamiana przez ncnn firmy Tencent (licencja BSD).
 Fonts|Czcionki
 Noto by Google and Liberation by Red Hat (SIL Open Font License).|Noto firmy Google i Liberation firmy Red Hat (SIL Open Font License).
+Surround|Dźwięk przestrzenny
+Voices and steps come from where somebody stands, and echo in caves and halls.|Głosy i kroki dochodzą stamtąd, gdzie ktoś stoi, i odbijają się echem w jaskiniach i salach.
+Living backgrounds|Żywe tła
+Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.|Chmury płyną, rośliny się kołyszą, gwiazdy migoczą, a przy wodospadach unosi się mgła. Wymaga systemu świateł.
+Character motion|Ruch postaci
+Smooth|Płynny
+Adds pictures between those the characters were drawn in. Not used by true pixel art.|Dodaje klatki pośrednie między narysowanymi. Nie działa w prawdziwym pixel arcie.
+Hint|Podpowiedź
+Show me more|Powiedz mi więcej
+Something else to do|Coś innego do zrobienia
+A gentle hint|Delikatna podpowiedź
+A clearer hint|Wyraźniejsza podpowiedź
+The solution|Rozwiązanie
+There is nothing I could tell you right now.|Teraz nie mam nic do podpowiedzenia.
+Touch the symbols from left to right: %d, %d, %d and %d times.|Dotknij symboli od lewej do prawej: %d, %d, %d i %d razy.
+The best heights from left to right: %d%%, %d%% and %d%% of the way up.|Najlepsze wysokości od lewej do prawej: %d%%, %d%% i %d%% drogi w górę.
+Hint for this place|Podpowiedź do tego miejsca
+New Game+|Nowa gra+
+Memory of the Eye|Pamięć Oka
+Memories|Wspomnienia
+A memory|Wspomnienie
+Not found yet|Jeszcze nieznalezione
+Go on|Dalej
+Begin|Zacznij
+For those who know how it ends. The same journey, remembered differently: somebody stayed behind when they all left, and she left records. Crystals have a price. Locks and machines have changed, night and storm have come, and there is one more end to find.|Dla tych, którzy wiedzą, jak to się kończy. Ta sama podróż, zapamiętana inaczej: ktoś został, gdy wszyscy odeszli, i pozostawił zapisy. Kryształy mają swoją cenę. Zamki i maszyny się zmieniły, nadeszły noc i burza, a do odkrycia jest jeszcze jedno zakończenie.
+Records found: %d of 13. Crystals used: %d.|Znalezione zapisy: %d z 13. Użyte kryształy: %d.
+Brought back:|Przywróceni:
+the creature on the shore|stworzenie na brzegu
+a guardian|strażnik
+the Creator|Stwórca
+Brink opened his own hand.|Brink sam otworzył dłoń.
+Break them|Rozbij je
+Keep one|Zatrzymaj jeden
+The last crystals|Ostatnie kryształy
+They lie in your hand. They weigh nothing. Somewhere behind you an old woman waits, and she does not ask.|Leżą w twojej dłoni. Nic nie ważą. Gdzieś za tobą czeka stara kobieta i o nic nie pyta.
+THE END|KONIEC
+THE END: ONE FOR THE ROAD|KONIEC: JEDEN NA DROGĘ
+THE END: MORNING ON COCYTUS|KONIEC: PORANEK NA COCYTUSIE
+Sit down beside him|Usiądź przy nim
+Take the part|Zabierz część
+He stands between you and the machine. His hand is closed around something that shines.|Stoi między tobą a maszyną. Jego dłoń zaciska się na czymś, co świeci.
+Purple engraved rod|Fioletowy grawerowany pręt
+Blue rod|Niebieski pręt
+Jaw bone|Kość szczęki
+In this memory the keys are mirrored: read them from right to left.|W tym wspomnieniu klucze są odwrócone: czytaj je od prawej do lewej.
+The robot learned new words. Watch which light each button sets: yellow is left now, green is down, purple is up, blue is right. Red still grabs.|Robot nauczył się nowych słów. Patrz, które światło zapala każdy przycisk: żółty to teraz lewo, zielony dół, fioletowy góra, niebieski prawo. Czerwony wciąż chwyta.
+Clear the program with the lower left button. Enter yellow 5 times, green 2 times, red once. Leave the panel and press the triangular button.|Wyczyść program lewym dolnym przyciskiem. Wprowadź: żółty 5 razy, zielony 2 razy, czerwony raz. Wyjdź z panelu i naciśnij trójkątny przycisk.
+The empty slot is above the place where the lens lay. Up is purple now.|Puste gniazdo jest nad miejscem, w którym leżała soczewka. Góra to teraz fioletowy.
+Clear the program and enter yellow 5 times, purple 4 times, red once. Leave the panel and press the triangular button.|Wyczyść program i wprowadź: żółty 5 razy, fioletowy 4 razy, czerwony raz. Wyjdź z panelu i naciśnij trójkątny przycisk.
+The purple rod is not in the hall this time.|Tym razem w sali nie ma fioletowego pręta.
+Somebody carried it up into the daylight.|Ktoś wyniósł go na górę, na światło dzienne.
+Go back up the ramp to the canyon and to the dirt slope on the right. The rod shines there on the ground.|Wróć rampą do kanionu i na ziemne zbocze po prawej. Pręt świeci tam na ziemi.
+The crevice is empty this time.|Tym razem szczelina jest pusta.
+The blue rod has not gone far. Look on the same island.|Niebieski pręt nie zawędrował daleko. Szukaj na tej samej wyspie.
+Go to the door of the planetarium. The rod shines on the floor near the cave of the critter.|Idź do drzwi planetarium. Pręt świeci na podłodze niedaleko jaskini stworka.
+Go to the place with the tusks. The jaw bone is missing from the bones.|Idź do miejsca z kłami. Wśród kości brakuje kości szczęki.
+Use the shovel on the grave and take the tusk. The jaw bone lies in the cave under water, near the museum.|Użyj łopaty na grobie i weź kieł. Kość szczęki leży w jaskini pod wodą, niedaleko muzeum.
+The story of Memory of the Eye is an invention of this project. Its voices are licensed voices of the ElevenLabs library, not those of the original cast.|Historia Pamięci Oka powstała na potrzeby tego projektu. Jej głosy to licencjonowane głosy z biblioteki ElevenLabs, a nie głosy oryginalnej obsady.
+Picture|Obraz
+Sound and subtitles|Dźwięk i napisy

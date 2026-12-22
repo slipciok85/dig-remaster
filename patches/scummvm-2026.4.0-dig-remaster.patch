@@ -512,10 +512,10 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..42de6e94
+index 00000000..bb9fab31
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,804 @@
+@@ -0,0 +1,832 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -561,6 +561,7 @@ index 00000000..42de6e94
 +	{ "F (hold)", "RT", "Fast forward" },
 +	{ "L", "R3", "Dialogue log" },
 +	{ "F5", "Start", "Menu, save and load" },
++	{ "H", "", "Hint" },
 +	{ "F1", "L3", "This page" },
 +	{ "F6 / F7", "", "Quick save / quick load" },
 +	{ "F2", "", "Movies 16:9 or 4:3, narrow places" },
@@ -805,6 +806,7 @@ index 00000000..42de6e94
 +			"The Dig Remaster", "A fan project, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.",
 +			"Engine", "A modified version of ScummVM 2026.4.0, copyright the ScummVM Team. Free software under the GNU General Public License, version 3 or later. The source code of all changes comes with the program.",
 +			"Image network", "Real-ESRGAN by Xintao Wang and others (BSD licence), run by ncnn from Tencent (BSD licence).",
++			"New Game+", "The story of Memory of the Eye is an invention of this project. Its voices are licensed voices of the ElevenLabs library, not those of the original cast.",
 +			"Fonts", "Noto by Google and Liberation by Red Hat (SIL Open Font License)."
 +		};
 +		int y = top;
@@ -1088,11 +1090,11 @@ index 00000000..42de6e94
 +	const float fade = _menuFade * (2 - _menuFade);
 +
 +	const bool shade = setupScene();
-+	const bool scene = menu.title && _scene.draw(_winW, _winH);
++	const bool scene = (menu.title || menu.art) && _scene.draw(_winW, _winH);
 +	if (shade && (!scene || menu.layout)) {
 +		glUseProgram(_sceneProgram);
 +		glUniform1f(_uPage, menu.layout ? 1.0f : 0.0f);
-+		glUniform1f(_uOpen, menu.title ? 0.92f : fade);
++		glUniform1f(_uOpen, menu.title ? 0.92f : menu.art ? 0.78f : fade);
 +		glUniform4f(glGetUniformLocation(_sceneProgram, "rect"), -1, 1, 1, -1);
 +		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +	}
@@ -1133,6 +1135,19 @@ index 00000000..42de6e94
 +		blit(u, left, top, fade);
 +		top += H / 40;
 +	}
++
++	for (uint i = 0; i + 1 < menu.body.size(); i += 2) {
++		if (!menu.body[i].empty()) {
++			const Label t = words(menu.body[i], _small, 0, 3, width, false);
++			blit(t, left, top, fade);
++			top += t.h;
++		}
++		const Label p = words(menu.body[i + 1], _large, 4, 0, width, true);
++		blit(p, left, top, fade);
++		top += p.h + H / 40;
++	}
++	if (!menu.body.empty())
++		top += H / 60;
 +
 +	const int bottom = H - H / 9, fh = _serif->getFontHeight();
 +	int row = menu.layout == 2 ? H * 15 / 100 : fh * 5 / 4;
@@ -1233,7 +1248,7 @@ index 00000000..42de6e94
 +	}
 +	const float toastAge = (int32)(now - rs.toastTime) / 1000.0f;
 +	const float toast = (rs.toast[0] && toastAge > 0 && toastAge < 2.4f) ? CLIP(MIN(toastAge * 8, (2.4f - toastAge) * 3), 0.0f, 1.0f) : 0.0f;
-+	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
++	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.story[0] && !rs.numGlints && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
 +		if (_menuFade > 0)
 +			_scene.release(true);
 +		_menuFade = 0;
@@ -1266,8 +1281,21 @@ index 00000000..42de6e94
 +		const Label &p = panel(windowW, windowH);
 +		blit(p, (windowW - p.w) / 2, (windowH - p.h) / 2, 1);
 +	} else if (!Remaster::g_menu.open) {
++		for (int i = 0; i < rs.numGlints; i++) {
++			// Comes and goes, so that it is found by looking and not by reading.
++			const float x = game.left + (rs.glints[i].x + 0.5f) * sx, y = game.top + (rs.glints[i].y + 0.5f) * sy, t = now * 0.001f + i * 1.7f;
++			if (x < game.left || x > game.right)
++				continue;
++			const float beat = 0.5f + 0.5f * sinf(t * 1.6f), size = sy * (6 + 5 * beat * beat);
++			const Label m = marker();
++			blit(m, x - size / 2, y - size / 2, size, size, rs.fade * (0.35f + 0.55f * beat * beat));
++			blit(m, x - size * 0.22f, y - size * 1.1f, size * 0.44f, size * 2.2f, rs.fade * 0.6f * beat * beat);
++		}
 +		if (_hotFade > 0) {
 +			Common::Array<Common::Rect> placed;
++			const Label mark = marker();
++			for (int i = 0; i < rs.numHotspots; i++) // no label may cover the mark of another place
++				placed.push_back(Common::Rect::center(game.left + (rs.hotspots[i].x + 0.5f) * sx, game.top + (rs.hotspots[i].y + 0.5f) * sy, mark.w * 2 / 3, mark.h * 2 / 3));
 +			for (int i = 0; i < rs.numHotspots; i++) {
 +				const Remaster::Hotspot &h = rs.hotspots[i];
 +				const float x = game.left + (h.x + 0.5f) * sx, y = game.top + (h.y + 0.5f) * sy;
@@ -1302,8 +1330,8 @@ index 00000000..42de6e94
 +				ty = y + 11 * sy;
 +			blit(l, CLIP<float>(x - l.w / 2, 4, windowW - l.w - 4), ty, _hoverFade);
 +		}
-+		if (rs.caption[0]) {
-+			const Label l = label(rs.caption, _large, kStyleCaption, MIN(windowW * 9 / 10, windowH * 14 / 10));
++		if (rs.caption[0] || rs.story[0]) {
++			const Label l = label(rs.caption[0] ? rs.caption : rs.story, _large, kStyleCaption, MIN(windowW * 9 / 10, windowH * 14 / 10));
 +			blit(l, (windowW - l.w) / 2, windowH - l.h - windowH / 18, 1);
 +		}
 +	}
@@ -1407,10 +1435,10 @@ index 00000000..7bddd1ba
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..c54793c7
+index 00000000..10c97107
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,626 @@
+@@ -0,0 +1,639 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1682,7 +1710,7 @@ index 00000000..c54793c7
 +		return _loaded;
 +	_failed = true;
 +	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("light.dat"));
-+	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'L', '1')) {
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'L', '2')) {
 +		warning("Remaster: light.dat is missing");
 +		return false;
 +	}
@@ -1725,7 +1753,7 @@ index 00000000..c54793c7
 +	if (_mapsOf == r.id)
 +		return true;
 +	const int w = r.w, h = 200, n = w * h;
-+	Common::Array<byte> raw(n * 4);
++	Common::Array<byte> raw(n * 5);
 +	unsigned long len = raw.size();
 +	if (!Common::inflateZlib(raw.begin(), &len, &_file[r.offset], r.size) || len != (unsigned long)raw.size())
 +		return false;
@@ -1749,7 +1777,7 @@ index 00000000..c54793c7
 +			_surf[i * 4] = (s & 3) ? 255 : 0;
 +			_surf[i * 4 + 1] = (s & 2) ? 255 : 0;
 +			_surf[i * 4 + 2] = (s & 4) ? 255 : 0;
-+			_surf[i * 4 + 3] = 255;
++			_surf[i * 4 + 3] = raw[4 * n + i]; // what moves here: kind * 32 + strength
 +			r.water |= (s & 3) != 0;
 +		}
 +	}
@@ -1979,6 +2007,19 @@ index 00000000..c54793c7
 +			col[i * 4 + c] = l.color[c] * l.strength * l.now;
 +		col[i * 4 + 3] = flicker(l.kind, time, use[i] + _room->id);
 +		kind[i] = l.kind;
++	}
++	// What wants to be found gives light of its own.
++	for (int i = 0; i < s.numGlints && n < kMaxLights; i++, n++) {
++		pos[n * 4] = s.glints[i].x + s.scrollX;
++		pos[n * 4 + 1] = 34;
++		pos[n * 4 + 2] = s.glints[i].y + s.scrollY + 34;
++		pos[n * 4 + 3] = 75;
++		const float strength = 0.55f + 0.25f * sinf(time * 1.6f + i * 1.7f);
++		col[n * 4] = (s.glints[i].kind ? 1.0f : 0.35f) * strength;
++		col[n * 4 + 1] = (s.glints[i].kind ? 0.75f : 1.0f) * strength;
++		col[n * 4 + 2] = (s.glints[i].kind ? 0.4f : 0.85f) * strength;
++		col[n * 4 + 3] = 1;
++		kind[n] = 1;
 +	}
 +	glUniform1i(_uni[uLights], n);
 +	if (n) {
@@ -24811,7 +24852,7 @@ index 00000000..9e7396f6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..9ed3aa9c
+index 00000000..537eda48
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
 @@ -0,0 +1,513 @@
@@ -25193,7 +25234,7 @@ index 00000000..9ed3aa9c
 +			auto it = g_latest.find(s.place);
 +			const int stale = it == g_latest.end() ? kTileW * kTileH : staleMap(*g_frame, s.x, s.y, *it->second, map);
 +			// The scene itself comes first: it is needed once and stays.
-+			const int first = s.y >= 220 ? -1000000 : 0;
++			const int first = s.y >= 460 ? 1000000 : s.y >= 220 ? -1000000 : 0;
 +			jobs.push_back(std::make_pair(first - (stale / 128) * 1000 + abs(s.x - cx) + abs(s.y % 240 - cy), Job{ s.key, s.x, s.y, g_frame, s.place }));
 +		}
 +	std::sort(jobs.begin(), jobs.end(), [](const std::pair<int, Job> &a, const std::pair<int, Job> &b) { return a.first < b.first; });
@@ -25373,10 +25414,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..7c4e5b4e
+index 00000000..65c833ba
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1245 @@
+@@ -0,0 +1,1622 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25385,6 +25426,7 @@ index 00000000..7c4e5b4e
 +#include "backends/graphics/opengl/remaster_renderer.h"
 +#include "backends/graphics/opengl/remaster_nn.h"
 +
++#include "common/algorithm.h"
 +#include "common/config-manager.h"
 +#include "common/system.h"
 +#include "common/textconsole.h"
@@ -25393,7 +25435,7 @@ index 00000000..7c4e5b4e
 +namespace OpenGL {
 +
 +/** Lines of the double picture for the network, and where the second one starts. */
-+enum { kBothLines = 440, kSecondLine = 240 };
++enum { kBothLines = 680, kSecondLine = 240, kThirdLine = 480 };
 +
 +static const char *const kVertexShader =
 +	"#version 120\n"
@@ -25425,6 +25467,12 @@ index 00000000..7c4e5b4e
 +uniform float farShift;          // how far the distance lags behind the camera
 +uniform vec4 mirror[4];          // for water: line of the feet, mask value, offset
 +uniform int mirrorCount;
++uniform float lifeOn;             // things in the background move
++uniform vec4 mood;               // New Game+: night, storm, eclipse, lightning
++uniform float taint;             // what the crystals have done
++uniform sampler2D texOld, texLimbs; // the picture before this one, and how the limbs moved since
++uniform vec2 actTween[6];        // how far on the way from the old picture, its mask value; 1 for none
++uniform vec2 actFrom[6];         // where the character was then, from where it is now
 +uniform sampler2D texFlow;       // see RemasterMotion
 +uniform vec2 tween;              // how far on the way to the new frame of a movie, -1 if at once; step of the flow
 +uniform vec2 pixelGrid;          // x: cells per game pixel in the pixel art styles, 2 or 1, y: left edge of the grid in game pixels
@@ -25447,8 +25495,12 @@ index 00000000..7c4e5b4e
 +// 0: the picture of the game, 1: the scene without its characters. The network sees both, one
 +// below the other, so the scene keeps the very same outlines whoever moves in front of it.
 +float layer = 0.0;
-+const float kHdLines = 440.0, kHdSecond = 240.0;
-+vec4 src(vec2 p) { return layer < 0.5 ? low(p) : vec4(backAt(p), 0.0); }
++const float kHdLines = 680.0, kHdSecond = 240.0;
++vec4 oldAt(vec2 p) {
++	p = vec2(clamp(p.x, picRect.x + 0.5, picRect.y - 0.5), clamp(p.y, 0.5, frameSize.y - 0.5));
++	return texture2D(texOld, (floor(p) + 0.5) / frameSize);
++}
++vec4 src(vec2 p) { return layer < 0.5 ? low(p) : layer < 1.5 ? vec4(backAt(p), 0.0) : oldAt(p); }
 +vec4 fine4(vec2 p) {
 +	p = vec2(clamp(p.x, picRect.x + 0.13, picRect.y - 0.13), clamp(p.y, 0.13, frameSize.y - 0.13));
 +	return texture2D(texHD, vec2(p.x / frameSize.x, (p.y + layer * kHdSecond) / kHdLines));
@@ -25588,6 +25640,12 @@ index 00000000..7c4e5b4e
 +}
 +
 +// How much of this spot belongs to one certain actor.
++float oldCover(vec2 p, float id) {
++	vec2 c = floor(p - 0.5) + 0.5, f = p - c;
++	f = f * f * (3.0 - 2.0 * f);
++	vec4 m = step(abs(vec4(oldAt(c).a, oldAt(c + vec2(1, 0)).a, oldAt(c + vec2(0, 1)).a, oldAt(c + vec2(1, 1)).a) - vec4(id)), vec4(0.01));
++	return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
++}
 +float idCover(vec2 p, float id) {
 +	vec2 c = floor(p - 0.5) + 0.5, f = p - c;
 +	f = f * f * (3.0 - 2.0 * f);
@@ -25635,6 +25693,33 @@ index 00000000..7c4e5b4e
 +// More light brightens without burning out what is bright already.
 +vec3 expose(vec3 c, vec3 g) { return c * g / (1.0 + max(g - 1.0, 0.0) * c); }
 +
++// What moves at this spot of the room: 1 sky, 2 plant, 3 star, 4 mist. The strength is smooth, the phase of a star is not.
++vec2 lifeAt(vec2 r) {
++	float here = floor(texture2D(texSurf, (floor(r) + 0.5) / roomSize).a * 255.0 + 0.5), kind = floor(here / 32.0);
++	if (kind < 0.5 || (kind > 2.5 && kind < 3.5)) return vec2(kind, mod(here, 32.0) / 31.0);
++	vec2 c = floor(r - 0.5) + 0.5, f = r - c;
++	vec4 v = floor(vec4(texture2D(texSurf, c / roomSize).a, texture2D(texSurf, (c + vec2(1, 0)) / roomSize).a,
++		texture2D(texSurf, (c + vec2(0, 1)) / roomSize).a, texture2D(texSurf, (c + vec2(1, 1)) / roomSize).a) * 255.0 + 0.5);
++	v = mod(v, 32.0) / 31.0 * step(abs(floor(v / 32.0) - kind), vec4(0.5));
++	return vec2(kind, mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y));
++}
++float cloud(vec2 p) {
++	vec2 i = floor(p), f = p - i;
++	f = f * f * (3.0 - 2.0 * f);
++	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
++}
++// Another weather than the one that was painted. Lamps and fire stay as they are.
++vec3 weather(vec3 col) {
++	float top = max(col.r, max(col.g, col.b)), l = lum(col);
++	float lamp = smoothstep(0.62, 0.95, top) * smoothstep(0.02, 0.30, col.r - col.b) * 0.65;
++	vec3 night = mix(vec3(l) * vec3(0.42, 0.58, 1.05), col, 0.40) * 0.68 + 0.012 * smoothstep(0.0, 0.08, l) * vec3(0.6, 0.8, 1.3);
++	vec3 storm = mix(vec3(l) * vec3(0.72, 0.84, 0.98), col, 0.48) * 0.72 + 0.010 * smoothstep(0.0, 0.08, l);
++	float deep = l * (0.35 + 0.65 * l) + 0.030 * smoothstep(0.0, 0.10, l); // what is in the dark stays readable
++	vec3 dark = mix(vec3(deep) * vec3(1.35, 0.60, 0.36), col * vec3(0.92, 0.58, 0.52), 0.58) * 0.98;
++	vec3 c = mix(col, mix(night, col, lamp), mood.x);
++	c = mix(c, mix(storm, col, lamp), mood.y);
++	return mix(c, mix(dark, col, lamp * 0.6), mood.z);
++}
 +void main() {
 +	vec2 win = uv * windowSize;
 +	vec2 p = (win - gameRect.xy) / gameRect.zw * frameSize;
@@ -25657,7 +25742,8 @@ index 00000000..7c4e5b4e
 +	vec2 inP = p + camShift, sceneP = inP;
 +	float glide = 0.0;
 +	bool uncovered = false;
-+	vec2 shadowP = inP;
++	vec2 shadowP = inP, oldP = vec2(0.0);
++	float oldPart = 0.0;             // share of the old picture, while a limb moves
 +	if (low(p).a > 0.95 && p.x > picRect.x && p.x < picRect.y) {
 +		inP = p; // the interface does not move with the scene
 +	} else {
@@ -25671,8 +25757,20 @@ index 00000000..7c4e5b4e
 +			vec4 r = actRect[k];
 +			if (q.x >= r.x && q.x < r.z && q.y >= r.y && q.y < r.w) {
 +				shadowP = q;
-+				float c = idCover(q, actId[k]);
-+				if (c > glide) { found = true; inP = q; glide = c; }
++				float t = actTween[k].x;
++				if (t >= 1.0) {
++					float c = idCover(q, actId[k]);
++					if (c > glide) { found = true; inP = q; glide = c; oldPart = 0.0; }
++				} else {
++					// Where the way of a limb is not known, the old picture stays until half time.
++					vec3 l = texture2D(texLimbs, q / frameSize).rgb;
++					vec2 d = (l.rg * 255.0 - 128.0) / 8.0 * (1.0 - l.b);
++					t = mix(t, step(0.5, t), l.b);
++					vec2 a = q + actFrom[k] - 2.0 * t * d, b = q + 2.0 * (1.0 - t) * d;
++					float ca = oldCover(a, actTween[k].y) * (1.0 - t), cb = idCover(b, actId[k]) * t;
++					float c = smoothstep(0.30, 0.70, ca + cb);
++					if (c > glide) { found = true; inP = b; glide = c; oldP = a; oldPart = ca / max(ca + cb, 1e-4); }
++				}
 +			}
 +			if (abs(here - actId[k]) < 0.01 || any(lessThan(abs(around - vec4(actId[k])), vec4(0.01)))) leaves = true;
 +		}
@@ -25701,7 +25799,7 @@ index 00000000..7c4e5b4e
 +		if (!uncovered) m = maskAt(inP);
 +		if (glide > 0.0) m.x = glide;
 +		float front = clamp(m.x + m.y, 0.0, 1.0);
-+		vec2 look = sceneP;
++		vec2 look = sceneP, life = vec2(0.0);
 +		vec4 surf = vec4(0.0);
 +		if (lightOn > 0.5) {
 +			surf = texture2D(texSurf, (sceneP + scroll) / roomSize);
@@ -25720,7 +25818,24 @@ index 00000000..7c4e5b4e
 +				if (texture2D(texSurf, (q + scroll) / roomSize).r > 0.9) look = q;
 +			}
 +		}
-+		col = front < 0.999 ? styled(look, 1.0) : vec3(0.0);
++		if (lifeOn > 0.5 && front < 0.999) life = lifeAt(sceneP + scroll);
++		bool cells = pixelGrid.x > 0.5 && pixelGrid.x < 1.5;
++		if (life.x > 0.5 && life.x < 1.5) {
++			// Clouds: two copies drift along and take turns, so that none gets far.
++			float a = fract(time * 0.045), b = fract(a + 0.5);
++			vec2 way = vec2(13.0, -0.8) * life.y;
++			vec2 da = way * (a - 0.5), db = way * (b - 0.5);
++			if (cells) { da = floor(da + 0.5); db = floor(db + 0.5); }
++			col = mix(styled(look - da, 1.0), styled(look - db, 1.0), abs(a - 0.5) * 2.0);
++		} else {
++			if (life.x > 1.5 && life.x < 2.5) {
++				vec2 r = sceneP + scroll;
++				vec2 sway = life.y * vec2(2.1 * sin(time * 0.85 + r.y * 0.030 + r.x * 0.021) + 0.8 * sin(time * 1.9 + r.y * 0.085 - r.x * 0.05), 0.5 * sin(time * 1.3 + r.x * 0.06));
++				look += cells ? floor(sway + 0.5) : sway;
++			}
++			col = front < 0.999 ? styled(look, 1.0) : vec3(0.0);
++			if (life.x > 2.5 && life.x < 3.5) col *= 1.0 + 0.75 * sin(time * (1.1 + 2.7 * fract(life.y * 7.3)) + life.y * 97.0) * smoothstep(0.10, 0.30, lum(col));
++		}
 +		if (surf.r > 0.6 && surf.g < 0.5 && front < 0.999) {
 +			for (int k = 0; k < 4; k++) {
 +				if (k >= mirrorCount) break;
@@ -25732,8 +25847,19 @@ index 00000000..7c4e5b4e
 +			}
 +		}
 +		if (lightOn > 0.5) col = expose(col, lit(sceneP, 0.0).rgb * 2.0);
++		if (life.x > 3.5 && life.x < 4.5) {
++			// Mist where a waterfall ends, and fine drops in it.
++			vec2 r = sceneP + scroll;
++			float n = 0.6 * cloud(vec2(r.x * 0.07 + 0.5 * sin(time * 0.3), r.y * 0.075 + time * 0.55)) + 0.4 * cloud(vec2(r.x * 0.16 - time * 0.12, r.y * 0.15 + time * 0.95));
++			vec3 veil = mix(vec3(1.0), amb / max(lum(amb), 0.05), 0.45) * smoothstep(0.30, 0.85, n) * life.y * 0.46;
++			float row = floor(r.x), fall = r.y * 0.30 - time * 9.0 * (0.7 + 0.6 * hash(vec2(row, 3.0)));
++			vec2 in1 = vec2(fract(r.x), fract(fall)) - 0.5;
++			veil += vec3(0.85, 0.95, 1.0) * step(0.965, hash(vec2(row, floor(fall)))) * max(0.0, 1.0 - 4.0 * dot(in1, in1)) * life.y * 0.30;
++			col = 1.0 - (1.0 - col) * (1.0 - clamp(veil, 0.0, 1.0));
++		}
 +		if (front > 0.001) {
-+			vec3 who = styled(inP, 0.0);
++			vec3 who = oldPart < 0.996 ? styled(inP, 0.0) : vec3(0.0);
++			if (oldPart > 0.004) who = mix(who, styled(oldP, 2.0), oldPart);
 +			if (lightOn > 0.5) who = mix(expose(who, lit(inP, 1.0).rgb * 2.0), who, m.y / front);
 +			col = mix(col, who, front);
 +		}
@@ -25741,6 +25867,31 @@ index 00000000..7c4e5b4e
 +			vec4 a = lit(sceneP, 2.0) * (1.0 - m.y);
 +			col = col * (1.0 - a.a) + a.rgb;
 +		}
++	}
++
++	if (mood.x + mood.y + mood.z > 0.004) {
++		float l = lum(col), scene = 1.0 - m.y;
++		vec3 c = weather(col);
++		if (mood.y > 0.01) {
++			vec2 r = sceneP + scroll * vec2(1.0, 0.6);
++			for (int k = 0; k < 2; k++) {
++				float near = float(k), size = mix(0.55, 0.30, near);
++				vec2 q = vec2(r.x + r.y * 0.16, r.y) * vec2(size, 0.030 * mix(1.6, 1.0, near));
++				float row = floor(q.x), fall = q.y - time * mix(2.3, 3.4, near) - hash(vec2(row, near + 5.0)) * 7.0;
++				float drop = step(0.62, hash(vec2(row, floor(fall)))) * smoothstep(0.55, 1.0, fract(fall)) * smoothstep(0.5, 0.0, abs(fract(q.x) - 0.5) * mix(1.6, 2.2, near));
++				c += vec3(0.62, 0.74, 0.90) * drop * mix(0.10, 0.17, near) * mood.y;
++			}
++			c += (vec3(l) * 0.9 + 0.07) * vec3(0.80, 0.90, 1.10) * mood.w;
++		}
++		col = mix(col, c, scene * (1.0 - 0.30 * m.x));
++	}
++	if (taint > 0.004 && videoOn < 0.5) {
++		// The edge of sight belongs to the crystals.
++		vec2 e = (win / windowSize - 0.5) * vec2(1.5, 1.3);
++		float edge = smoothstep(0.30, 0.95, length(e) + 0.05 * sin(time * 1.1)) * taint * (1.0 - m.y);
++		float pulse = 0.75 + 0.25 * sin(time * 2.2) * sin(time * 0.7);
++		col = mix(col, vec3(lum(col)) * vec3(0.45, 1.05, 0.85) + vec3(0.0, 0.10, 0.07) * pulse, edge * 0.75);
++		col *= 1.0 - 0.10 * taint * (1.0 - m.y) * (hash(floor(win / 2.0) + floor(time * 18.0)) - 0.5);
 +	}
 +
 +	if (fxOn > 0.5) {
@@ -25790,6 +25941,7 @@ index 00000000..7c4e5b4e
 +		vec3 wall = amb * mix(0.52, 0.10, smoothstep(0.0, extent, side));
 +		// Soft inner shadow, so that the picture reads as lying in front.
 +		wall *= mix(0.55, 1.0, smoothstep(0.0, 14.0, side));
++		if (mood.x + mood.y + mood.z > 0.004) wall = weather(wall);
 +		col = mix(col, wall, clamp(side * gameRect.z / frameSize.x + 0.5, 0.0, 1.0));
 +	}
 +
@@ -25836,11 +25988,11 @@ index 00000000..7c4e5b4e
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -25941,7 +26093,7 @@ index 00000000..7c4e5b4e
 +	glGenTextures(kTexCount, _tex);
 +	for (int i = 0; i < kTexCount; i++) {
 +		glBindTexture(GL_TEXTURE_2D, _tex[i]);
-+		const GLint filter = (i == kTexLow || i == kTexBack) ? GL_NEAREST : GL_LINEAR;
++		const GLint filter = (i == kTexLow || i == kTexBack || i == kTexOld) ? GL_NEAREST : GL_LINEAR;
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -26004,12 +26156,20 @@ index 00000000..7c4e5b4e
 +		// Two pictures, one below the other: everything, and the scene without its actors. The
 +		// lines between them repeat the borders, so that neither sees the other. The mask travels
 +		// in the alpha channel, the network must not see it.
++		const bool smooth = !s.state.video && mask && _haveCur && shiftOld(_cur.rgba, _cur.state, s);
 +		Common::Array<byte> both(s.w * kBothLines * 4, 0);
 +		for (int y = 0; y < kBothLines; y++) {
-+			const bool second = y >= s.h + (kSecondLine - s.h) / 2;
++			const bool second = y >= s.h + (kSecondLine - s.h) / 2, third = y >= kSecondLine + s.h + (kSecondLine - s.h) / 2;
 +			byte *d = &both[y * s.w * 4];
++			if (third) {
++				if (smooth)
++					memcpy(d, &_oldShifted[CLIP(y - kThirdLine, 0, s.h - 1) * s.w * 4], s.w * 4);
++				for (int x = 0; x < s.w; x++)
++					d[x * 4 + 3] = 255;
++				continue;
++			}
 +			if (!second || mask || s.motion == RemasterMotion::kMotion)
-+				memcpy(d, second ? &s.back[MAX(0, y - kSecondLine) * s.w * 4] : &s.rgba[MIN(y, s.h - 1) * s.w * 4], s.w * 4);
++				memcpy(d, second ? &s.back[CLIP(y - kSecondLine, 0, s.h - 1) * s.w * 4] : &s.rgba[MIN(y, s.h - 1) * s.w * 4], s.w * 4);
 +			for (int x = 0; x < s.w; x++)
 +				d[x * 4 + 3] = 255;
 +		}
@@ -26018,6 +26178,237 @@ index 00000000..7c4e5b4e
 +	if (!_haveNext)
 +		_nextSince = g_system->getMillis(true);
 +	_haveNext = true;
++}
++
++/** The picture before, moved to where the camera of the new one looks. False if they have nothing in common. */
++bool RemasterRenderer::shiftOld(const Common::Array<byte> &old, const Remaster::State &os, const Snapshot &s) {
++	if (!s.state.smoothActors || s.state.style == Remaster::kStyleRetro || os.video || !os.maskValid
++		|| os.room != s.state.room || old.size() != s.rgba.size() || os.frameW != s.state.frameW || os.picX != s.state.picX)
++		return false;
++	const int dx = s.state.scrollX - os.scrollX, dy = s.state.scrollY - os.scrollY;
++	if (ABS(dx) > 40 || ABS(dy) > 40)
++		return false;
++	_oldShifted.resize(s.w * s.h * 4);
++	for (int y = 0; y < s.h; y++) {
++		const byte *from = &old[CLIP(y + dy, 0, s.h - 1) * s.w * 4];
++		byte *to = &_oldShifted[y * s.w * 4];
++		const int first = MAX(0, -dx), last = MIN(s.w, s.w - dx);
++		memcpy(to, &s.rgba[y * s.w * 4], s.w * 4);
++		if (last > first)
++			memcpy(to + first * 4, from + (first + dx) * 4, (last - first) * 4);
++	}
++	return true;
++}
++
++void RemasterRenderer::updateLimbs() {
++	_anyLimbs = false;
++	for (uint i = 0; i < _glides.size(); i++)
++		_glides[i].oldMask = 0;
++	const Remaster::State &s = _cur.state;
++	if (s.video || !s.smoothActors || s.style == Remaster::kStyleRetro || !s.maskValid || _oldState.room != s.room || _oldState.video
++		|| _old.size() != _cur.rgba.size() || ABS(s.scrollX - _oldState.scrollX) > 40 || ABS(s.scrollY - _oldState.scrollY) > 40)
++		return;
++	Snapshot &c = _cur;
++	if (!shiftOld(_old, _oldState, c))
++		return;
++	_limbs.resize(c.w / 2 * (c.h / 2) * 4);
++	for (uint i = 0; i < _limbs.size(); i += 4) {
++		_limbs[i] = _limbs[i + 1] = 128;
++		_limbs[i + 2] = _limbs[i + 3] = 0;
++	}
++	int budget = 9000; // pixels in one frame
++	for (int n = 0; n < s.numActors && budget > 0; n++) {
++		if (s.actors[n].pixels < 60 || s.actors[n].pixels > 9000)
++			continue;
++		for (uint i = 0; i < _glides.size(); i++) {
++			if (_glides[i].id != s.actors[n].id)
++				continue;
++			byte mask = 0;
++			if (trackLimbs(n, mask)) {
++				_glides[i].oldMask = mask;
++				_glides[i].changed = g_system->getMillis(true);
++				_anyLimbs = true;
++			}
++			budget -= s.actors[n].pixels;
++		}
++	}
++	for (int n = 0; n < s.numActors; n++)
++		for (uint i = 0; i < _glides.size(); i++)
++			if (_glides[i].id == s.actors[n].id)
++				for (int k = 0; k < _oldState.numActors; k++)
++					if (_oldState.actors[k].id == s.actors[n].id) {
++						_glides[i].shiftX = _oldState.actors[k].x + _oldState.scrollX - s.actors[n].x - s.scrollX;
++						_glides[i].shiftY = _oldState.actors[k].y + _oldState.scrollY - s.actors[n].y - s.scrollY;
++					}
++}
++
++bool RemasterRenderer::trackLimbs(int actor, byte &oldMask) {
++	const Remaster::State &s = _cur.state;
++	const Remaster::ActorInfo &a = s.actors[actor];
++	int before = -1;
++	for (int k = 0; k < _oldState.numActors; k++)
++		if (_oldState.actors[k].id == a.id)
++			before = k;
++	if (before < 0)
++		return false;
++	const Remaster::ActorInfo &o = _oldState.actors[before];
++	if (o.pixels < 60 || ABS(o.pixels - a.pixels) * 3 > a.pixels || ABS((o.bottom - o.top) - (a.bottom - a.top)) * 4 > a.bottom - a.top)
++		return false;
++	const byte mNew = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * actor, mOld = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * before;
++	const int sx = o.x + _oldState.scrollX - a.x - s.scrollX, sy = o.y + _oldState.scrollY - a.y - s.scrollY;
++	const int w = _cur.w, h = _cur.h;
++	const int x0 = MAX(0, a.left - 4), x1 = MIN(w, a.right + 4), y0 = MAX(0, a.top - 6), y1 = MIN(h, a.bottom + 6);
++	const int bw = x1 - x0, bh = y1 - y0;
++	if (bw < 8 || bh < 8 || bw > 260)
++		return false;
++
++	// Both cut-outs side by side: brightness and two colour differences, -1 outside.
++	struct Pix { int16 y, u, v, in; };
++	Common::Array<Pix> A(bw * bh), B(bw * bh);
++	int different = 0;
++	for (int y = 0; y < bh; y++)
++		for (int x = 0; x < bw; x++) {
++			auto take = [&](const byte *pic, int px, int py, byte mask) {
++				Pix q = { 0, 0, 0, 0 };
++				if (px >= 0 && px < w && py >= 0 && py < h) {
++					const byte *p = pic + (py * w + px) * 4;
++					if (p[3] == mask) {
++						q.y = (p[0] * 2 + p[1] * 5 + p[2]) >> 3;
++						q.u = (p[0] - p[1]) / 2;
++						q.v = (p[2] - p[1]) / 2;
++						q.in = 1;
++					}
++				}
++				return q;
++			};
++			const Pix p = take(_oldShifted.begin(), x0 + x + sx, y0 + y + sy, mOld), q = take(_cur.rgba.begin(), x0 + x, y0 + y, mNew);
++			A[y * bw + x] = p;
++			B[y * bw + x] = q;
++			different += p.in != q.in || ABS(p.y - q.y) > 10;
++		}
++	if (different < 6)
++		return false; // the same picture again
++
++	const int gw = bw / 2, gh = bh / 2, reach = CLIP((a.bottom - a.top) / 4, 6, 16);
++	// A way is in whole pixels from the old picture to the new one; half way is between the two.
++	auto half = [](int d) { return d >= 0 ? d / 2 : -((1 - d) / 2); };
++	struct Vec { int8 x, y; };
++	Common::Array<Vec> field(gw * gh), clean(gw * gh);
++	auto cost = [&](int cx, int cy, int dx, int dy, int limit) {
++		int sum = (dx * dx + dy * dy) * 5 / 4;
++		const int ox = half(dx), oy = half(dy);
++		for (int j = -3; j <= 3 && sum < limit; j++)
++			for (int i = -3 + (j & 1); i <= 3; i += 2) {
++				const int ax = cx + i - ox, ay = cy + j - oy, bx = ax + dx, by = ay + dy;
++				const Pix *p = ax >= 0 && ax < bw && ay >= 0 && ay < bh ? &A[ay * bw + ax] : nullptr;
++				const Pix *q = bx >= 0 && bx < bw && by >= 0 && by < bh ? &B[by * bw + bx] : nullptr;
++				const int pi = p && p->in, qi = q && q->in;
++				if (pi != qi)
++					sum += 70;
++				else if (pi)
++					sum += MIN(70, ABS(p->y - q->y) + ABS(p->u - q->u) + ABS(p->v - q->v));
++			}
++		return sum;
++	};
++	for (int gy = 0; gy < gh; gy++)
++		for (int gx = 0; gx < gw; gx++) {
++			const int cx = gx * 2 + 1, cy = gy * 2 + 1;
++			// Nothing of either picture nearby: no need to look.
++			bool near = false;
++			for (int j = -4; j <= 4 && !near; j += 2)
++				for (int i = -4; i <= 4 && !near; i += 2)
++					if (cx + i >= 0 && cx + i < bw && cy + j >= 0 && cy + j < bh)
++						near = A[(cy + j) * bw + cx + i].in || B[(cy + j) * bw + cx + i].in;
++			Vec best = { 0, 0 };
++			if (near) {
++				int low = cost(cx, cy, 0, 0, 1 << 20) - 30;
++				auto consider = [&](int dx, int dy) {
++					if (ABS(dx) > reach || ABS(dy) > reach)
++						return;
++					const int c = cost(cx, cy, dx, dy, low);
++					if (c < low) {
++						low = c;
++						best.x = dx;
++						best.y = dy;
++					}
++				};
++				if (low > 40) {
++					if (gx)
++						consider(field[gy * gw + gx - 1].x, field[gy * gw + gx - 1].y);
++					if (gy)
++						consider(field[(gy - 1) * gw + gx].x, field[(gy - 1) * gw + gx].y);
++					for (int dy = -reach / 2; dy <= reach / 2; dy += 2)
++						for (int dx = -reach; dx <= reach; dx += 2)
++							consider(dx, dy);
++					for (int step = 0; step < 2; step++) {
++						const Vec at = best;
++						for (int j = -1; j <= 1; j++)
++							for (int i = -1; i <= 1; i++)
++								if (i || j)
++									consider(at.x + i, at.y + j);
++					}
++				}
++			}
++			field[gy * gw + gx] = best;
++		}
++	// Neighbours move together: a median takes out single wrong guesses.
++	const int fw = w / 2;
++	Common::Array<byte> wrong(gw * gh, 0);
++	int bad = 0, all = 0, badHead = 0, allHead = 0;
++	const int neck = (6 + (a.bottom - a.top) / 5) / 2;
++	for (int gy = 0; gy < gh; gy++)
++		for (int gx = 0; gx < gw; gx++) {
++			int8 vx[9], vy[9];
++			int n = 0;
++			for (int j = -1; j <= 1; j++)
++				for (int i = -1; i <= 1; i++) {
++					const Vec &v = field[CLIP(gy + j, 0, gh - 1) * gw + CLIP(gx + i, 0, gw - 1)];
++					vx[n] = v.x;
++					vy[n++] = v.y;
++				}
++			Common::sort(vx, vx + 9);
++			Common::sort(vy, vy + 9);
++			clean[gy * gw + gx].x = vx[4];
++			clean[gy * gw + gx].y = vy[4];
++			// Do both pictures agree about what is half way?
++			for (int k = 0; k < 4; k++) {
++				const int px = gx * 2 + (k & 1), py = gy * 2 + (k >> 1);
++				const int ax = px - half(vx[4]), ay = py - half(vy[4]), bx = ax + vx[4], by = ay + vy[4];
++				const Pix *p = ax >= 0 && ax < bw && ay >= 0 && ay < bh ? &A[ay * bw + ax] : nullptr;
++				const Pix *q = bx >= 0 && bx < bw && by >= 0 && by < bh ? &B[by * bw + bx] : nullptr;
++				const int pi = p && p->in, qi = q && q->in;
++				all += pi | qi;
++				if (gy < neck)
++					allHead += pi | qi;
++				if (pi != qi)
++					wrong[gy * gw + gx] += 2;
++				else if (pi && ABS(p->y - q->y) + ABS(p->u - q->u) + ABS(p->v - q->v) > 60)
++					wrong[gy * gw + gx]++;
++			}
++			bad += wrong[gy * gw + gx] >= 3;
++			badHead += gy < neck && wrong[gy * gw + gx] >= 2;
++		}
++	// Somebody turning around, or another pose altogether: the pictures simply change.
++	if (bad * 4 * 100 > all * 19 || badHead * 4 * 100 > allHead * 14)
++		return false;
++	const bool stiffHead = badHead * 4 * 100 > allHead * 3;
++	for (int gy = 0; gy < gh; gy++)
++		for (int gx = 0; gx < gw; gx++) {
++			const int tx = (x0 + gx * 2 + 1) / 2, ty = (y0 + gy * 2 + 1) / 2;
++			if (tx < 0 || tx >= fw || ty < 0 || ty >= h / 2)
++				continue;
++			int doubt = 0;
++			for (int j = -2; j <= 2; j++)
++				for (int i = -2; i <= 2; i++)
++					if (gx + i >= 0 && gx + i < gw && gy + j >= 0 && gy + j < gh && wrong[(gy + j) * gw + gx + i] >= 2)
++						doubt += ABS(i) < 2 && ABS(j) < 2 ? 2 : 1;
++			byte *d = &_limbs[(ty * fw + tx) * 4];
++			d[0] = 128 + clean[gy * gw + gx].x * 4;
++			d[1] = 128 + clean[gy * gw + gx].y * 4;
++			d[2] = doubt >= 2 || (stiffHead && gy < neck) ? 255 : 0;
++		}
++	oldMask = mOld;
++	return true;
 +}
 +
 +bool RemasterRenderer::update() {
@@ -26055,6 +26446,10 @@ index 00000000..7c4e5b4e
 +}
 +
 +void RemasterRenderer::commit() {
++	if (_haveCur) {
++		SWAP(_old, _cur.rgba);
++		_oldState = _cur.state;
++	}
 +	SWAP(_next, _cur);
 +	_haveNext = false;
 +	_haveCur = true;
@@ -26068,6 +26463,7 @@ index 00000000..7c4e5b4e
 +	_lamps.begin(_cur.state, _cur.w, _cur.h, _cur.back.begin());
 +	buildLight(_cur);
 +	updateMotion();
++	updateLimbs();
 +}
 +
 +void RemasterRenderer::Glide::aim(float x, float y, uint32 now, bool jump) {
@@ -26112,6 +26508,8 @@ index 00000000..7c4e5b4e
 +			g->start = now;
 +			g->duration = 100;
 +			g->walked = 0;
++			g->oldMask = 0;
++			g->changed = 0;
 +		}
 +		float shade[3];
 +		_lamps.shadeAt(s.actors[n].x, s.actors[n].y, shade);
@@ -26378,6 +26776,10 @@ index 00000000..7c4e5b4e
 +		uploadTexture(kTexLight, _lightW, _lightH, _light.begin());
 +		uploadTexture(kTexAmbient, _ambW, _ambH, _ambient.begin());
 +		uploadTexture(kTexBack, _cur.w, _cur.h, _cur.back.begin());
++		if (_anyLimbs) {
++			uploadTexture(kTexOld, _cur.w, _cur.h, _oldShifted.begin());
++			uploadTexture(kTexLimbs, _cur.w / 2, _cur.h / 2, _limbs.begin());
++		}
 +		if (_cur.motion == RemasterMotion::kMotion)
 +			uploadTexture(kTexFlow, RemasterMotion::kWidth, RemasterMotion::kHeight * 2, _cur.flow);
 +	}
@@ -26522,6 +26924,11 @@ index 00000000..7c4e5b4e
 +	glUniform1f(_uni[uRoomSeed], space ? -1.0f : (_cur.state.room % 97) * 0.37f);
 +	glUniform2f(_uni[uPixelGrid], pixel ? cells : 0.0f, gridLeft);
 +	glUniform1i(_uni[uFlow], kTexFlow);
++	glUniform1i(_uni[uOld], kTexOld);
++	glUniform1f(_uni[uLifeOn], lamps && live.living ? 1.0f : 0.0f);
++	glUniform4f(_uni[uMood], live.night, live.storm, live.eclipse, live.flash);
++	glUniform1f(_uni[uTaint], live.taint);
++	glUniform1i(_uni[uLimbs], kTexLimbs);
 +	const bool between = _cur.state.video && _cur.motion == RemasterMotion::kMotion && _cur.state.videoPeriod > 0;
 +	glUniform2f(_uni[uTween], between ? CLIP<float>((int32)(ms - _cur.state.videoDue) / _cur.state.videoPeriod, 0.0f, 1.0f) : -1.0f, _cur.motionScale);
 +
@@ -26532,7 +26939,8 @@ index 00000000..7c4e5b4e
 +		camX -= _cur.state.scrollX;
 +		camY -= _cur.state.scrollY;
 +	}
-+	GLfloat rects[6 * 4], offs[6 * 2], ids[6];
++	GLfloat rects[6 * 4], offs[6 * 2], ids[6], tweens[6 * 2], froms[6 * 2];
++	const bool limbs = _anyLimbs && live.smoothActors && live.style != Remaster::kStyleRetro;
 +	int moving = 0;
 +	for (int n = 0; live.hd && !_cur.state.video && n < _cur.state.numActors && moving < 6; n++) {
 +		const Remaster::ActorInfo &a = _cur.state.actors[n];
@@ -26545,8 +26953,16 @@ index 00000000..7c4e5b4e
 +			_glides[i].at(ms, x, y);
 +			x = floorf((x - _glides[i].toX) * snap + 0.5f) / snap;
 +			y = floorf((y - _glides[i].toY) * snap + 0.5f) / snap;
-+			if (x == 0 && y == 0)
++			// The way between two pictures takes as long as the step of a walk.
++			float t = 1;
++			if (limbs && _glides[i].oldMask)
++				t = MIN(1.0f, (ms - _glides[i].changed) / (float)CLIP<uint32>(_glides[i].duration, 50, 170));
++			if (x == 0 && y == 0 && t >= 1)
 +				break;
++			tweens[moving * 2] = t;
++			tweens[moving * 2 + 1] = _glides[i].oldMask / 255.0f;
++			froms[moving * 2] = _glides[i].shiftX;
++			froms[moving * 2 + 1] = _glides[i].shiftY;
 +			rects[moving * 4] = a.left;
 +			rects[moving * 4 + 1] = a.top - 4;
 +			rects[moving * 4 + 2] = a.right;
@@ -26564,6 +26980,8 @@ index 00000000..7c4e5b4e
 +		glUniform4fv(_uni[uActRect], moving, rects);
 +		glUniform2fv(_uni[uActOff], moving, offs);
 +		glUniform1fv(_uni[uActId], moving, ids);
++		glUniform2fv(_uni[uActTween], moving, tweens);
++		glUniform2fv(_uni[uActFrom], moving, froms);
 +	}
 +	glUniform1f(_uni[uLightOn], lamps ? 1.0f : 0.0f);
 +	glUniform1i(_uni[uGeo], kTexCount + 1);
@@ -26591,7 +27009,7 @@ index 00000000..7c4e5b4e
 +	if (mirrors)
 +		glUniform4fv(_uni[uMirror], mirrors, mirror);
 +	const float fade = CLIP((ms - _fadeStart) / 260.0f, 0.0f, 1.0f);
-+	glUniform3f(_uni[uLevels], _black, _gain, live.hd ? fade * (2 - fade) : 1.0f);
++	glUniform3f(_uni[uLevels], _black, _gain, (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +
 +	if (pixel) {
@@ -26624,10 +27042,10 @@ index 00000000..7c4e5b4e
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..3a16453e
+index 00000000..064c7cd2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,121 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -26679,7 +27097,7 @@ index 00000000..3a16453e
 +		Snapshot() : w(0), h(0), motion(RemasterMotion::kNone), motionScale(0), ui(false) {}
 +	};
 +
-+	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexCount };
++	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexOld, kTexLimbs, kTexCount };
 +
 +	bool createGL();
 +	void commit();
@@ -26695,6 +27113,9 @@ index 00000000..3a16453e
 +		bool alive;
 +		float shade[3];              ///< Light at the feet, see RemasterLight
 +		float walked;                ///< Since the last puff of dust
++		byte oldMask;                ///< In the picture before this one, 0 if there is no way from it
++		float shiftX, shiftY;        ///< From where it is now to where it was then
++		uint32 changed;              ///< When the new picture of the animation came
 +		void at(uint32 now, float &x, float &y) const {
 +			const float t = duration ? MIN(1.0f, (now - start) / (float)duration) : 1.0f;
 +			x = fromX + (toX - fromX) * t;
@@ -26705,7 +27126,16 @@ index 00000000..3a16453e
 +
 +	void updateMotion();
 +
++	/** Finds out how the limbs of a character moved from the last picture to this one. */
++	bool trackLimbs(int actor, byte &oldMask);
++	void updateLimbs();
++	bool shiftOld(const Common::Array<byte> &old, const Remaster::State &os, const Snapshot &s);
++
 +	Snapshot _next, _cur;
++	Common::Array<byte> _old, _oldShifted; ///< The picture before this one, moved along with the camera
++	Remaster::State _oldState;
++	Common::Array<byte> _limbs;     ///< Half way from the old to the new picture, in eighths of a pixel, 128 is none
++	bool _anyLimbs = false;
 +	Glide _camera;
 +	Common::Array<Glide> _glides;
 +	float _black, _gain;
@@ -26731,7 +27161,7 @@ index 00000000..3a16453e
 +	GLuint _program, _present, _vbo, _fbo, _gridTex, _tex[kTexCount];
 +	int _gridW, _gridH;
 +	int _texW[kTexCount], _texH[kTexCount];
-+	GLint _uni[40], _uniPresent[40];
++	GLint _uni[64], _uniPresent[64];
 +};
 +
 +} // End of namespace OpenGL
@@ -26739,10 +27169,10 @@ index 00000000..3a16453e
 +#endif
 diff --git a/backends/graphics/opengl/remaster_scene.cpp b/backends/graphics/opengl/remaster_scene.cpp
 new file mode 100644
-index 00000000..32e36c90
+index 00000000..6465813d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_scene.cpp
-@@ -0,0 +1,582 @@
+@@ -0,0 +1,583 @@
 +/* Dig Remaster - the animated landscape behind the title menu.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
@@ -26991,6 +27421,7 @@ index 00000000..32e36c90
 +		}
 +	delete zip;
 +	_loaded = ok;
++	_failed = !ok; // it may be released and wanted again
 +	return ok;
 +}
 +
@@ -28420,6 +28851,20 @@ index bf53cc0c..b7efc3ad 100644
  	int getElevation() const {
  		return _elevation;
  	}
+diff --git a/engines/scumm/akos.cpp b/engines/scumm/akos.cpp
+index 8333a7ed..67ab8a98 100644
+--- a/engines/scumm/akos.cpp
++++ b/engines/scumm/akos.cpp
+@@ -1567,6 +1567,9 @@ void ScummEngine_v7::akos_processQueue() {
+ 			if (param1 != 0) {
+ 				if (_imuseDigital) {
+ 					_imuseDigital->startSfx(param1, 63);
++					const int pan = rmPan(a);
++					if (pan >= 0)
++						_imuseDigital->setPan(param1, pan);
+ 				}
+ 			}
+ 			break;
 diff --git a/engines/scumm/camera.cpp b/engines/scumm/camera.cpp
 index d8227e16..d7cc8f96 100644
 --- a/engines/scumm/camera.cpp
@@ -28642,8 +29087,138 @@ index bf85f13c..64e8bda8 100644
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
  	vs->setDirtyRange(0, 0);
  	if (_game.version < 7)
+diff --git a/engines/scumm/imuse_digi/dimuse_dispatch.cpp b/engines/scumm/imuse_digi/dimuse_dispatch.cpp
+index ab57dd9d..296f01f2 100644
+--- a/engines/scumm/imuse_digi/dimuse_dispatch.cpp
++++ b/engines/scumm/imuse_digi/dimuse_dispatch.cpp
+@@ -692,6 +692,7 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
+ 		// Real-time lo-fi Radio voice effect
+ 		if (trackPtr->mailbox)
+ 			_internalMixer->setRadioChatter();
++		_internalMixer->setEcho(trackPtr->group == DIMUSE_GROUP_SPEECH || trackPtr->group == DIMUSE_GROUP_SFX);
+ 
+ 		_internalMixer->mix(
+ 			srcBuf,
+@@ -705,6 +706,7 @@ void IMuseDigital::dispatchProcessDispatches(IMuseDigiTrack *trackPtr, int feedS
+ 			false);
+ 
+ 		_internalMixer->clearRadioChatter();
++		_internalMixer->setEcho(false);
+ 		mixStartingPoint += effFeedSize;
+ 		feedSize -= effFeedSize;
+ 
+diff --git a/engines/scumm/imuse_digi/dimuse_internalmixer.cpp b/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
+index b78115c7..4e2102e2 100644
+--- a/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
++++ b/engines/scumm/imuse_digi/dimuse_internalmixer.cpp
+@@ -25,6 +25,7 @@
+ #include "common/textconsole.h"
+ #include "common/util.h"
+ 
++#include "graphics/remaster.h"
+ #include "scumm/imuse_digi/dimuse_engine.h"
+ #include "scumm/imuse_digi/dimuse_internalmixer.h"
+ 
+@@ -203,6 +204,18 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
+ 	int channelVolume;
+ 	int channelPan;
+ 
++	// What this track adds to the mix also goes to the echo.
++	const int all = _mixBufSize / 4;
++	const bool echo = _echoTrack && _mixBuf && _outChannelCount == 2 && !_lowLatencyMode && Remaster::g_state.space3d && Remaster::g_state.echo > 0;
++	if (echo) {
++		if ((int)_echoBus.size() != all) {
++			_echoBus.resize(all);
++			memset(_echoBus.begin(), 0, all * sizeof(int32));
++			_echoBefore.resize(all * 2);
++		}
++		memcpy(_echoBefore.begin(), _mixBuf, all * 4);
++	}
++
+ 	if (_mixBuf) {
+ 		if (srcBuf) {
+ 			if (inFrameCount) {
+@@ -286,9 +299,48 @@ void IMuseDigiInternalMixer::mix(uint8 *srcBuf, int32 inFrameCount, int wordSize
+ 			}
+ 		}
+ 	}
++
++	if (echo) {
++		const int16 *now = (const int16 *)_mixBuf;
++		for (int i = 0; i < all; i++)
++			_echoBus[i] += now[i * 2] - _echoBefore[i * 2] + now[i * 2 + 1] - _echoBefore[i * 2 + 1];
++	}
++}
++
++/** A room of four crossed delays, fed by voices and effects only. Music stays as it was mixed. */
++void IMuseDigiInternalMixer::addEcho(int frames) {
++	const float want = Remaster::g_state.space3d ? Remaster::g_state.echo : 0;
++	_echoLevel += (want - _echoLevel) * 0.06f;
++	if ((int)_echoBus.size() < frames || (_echoLevel < 0.01f && want <= 0))
++		return;
++	static const int kLength[4] = { 1031, 1327, 1583, 1877 }; // 47 to 85 ms
++	if (_echoLine[0].empty())
++		for (int i = 0; i < 4; i++) {
++			_echoLine[i].resize(2048);
++			memset(_echoLine[i].begin(), 0, 2048 * sizeof(float));
++		}
++	const float keep = 0.50f + 0.34f * _echoLevel, out = 0.10f + 0.30f * _echoLevel;
++	int16 *mix = (int16 *)_mixBuf;
++	for (int i = 0; i < frames; i++) {
++		float r[4], sum = 0;
++		for (int k = 0; k < 4; k++) {
++			_echoDamp[k] += (_echoLine[k][(_echoPos - kLength[k]) & 2047] - _echoDamp[k]) * 0.45f; // stone swallows the treble
++			r[k] = _echoDamp[k];
++			sum += r[k] * 0.5f;
++		}
++		const float in = _echoBus[i] * 0.5f + 1e-15f;
++		for (int k = 0; k < 4; k++)
++			_echoLine[k][_echoPos] = in + (r[k] - sum) * keep;
++		_echoPos = (_echoPos + 1) & 2047;
++		mix[i * 2] = CLIP<int>(mix[i * 2] + (int)((r[0] - r[2] * 0.6f) * out * _echoLevel * 2), -16383, 16383);
++		mix[i * 2 + 1] = CLIP<int>(mix[i * 2 + 1] + (int)((r[1] - r[3] * 0.6f) * out * _echoLevel * 2), -16383, 16383);
++		_echoBus[i] = 0;
++	}
+ }
+ 
+ int IMuseDigiInternalMixer::loop(uint8 **destBuffer, int len) {
++	if (_mixBuf && _outChannelCount == 2 && len * 4 <= _mixBufSize && !_lowLatencyMode)
++		addEcho(len);
+ 	int16 *mixBuffer = (int16 *)_mixBuf;
+ 	uint8 *destBuffer_tmp = *destBuffer;
+ 
+diff --git a/engines/scumm/imuse_digi/dimuse_internalmixer.h b/engines/scumm/imuse_digi/dimuse_internalmixer.h
+index 4e8ea57e..55510546 100644
+--- a/engines/scumm/imuse_digi/dimuse_internalmixer.h
++++ b/engines/scumm/imuse_digi/dimuse_internalmixer.h
+@@ -63,6 +63,16 @@ private:
+ 	bool _isEarlyDiMUSE = false;
+ 	bool _lowLatencyMode = false;
+ 
++	// Echo of voices and effects, see addEcho()
++	bool _echoTrack = false;
++	Common::Array<int32> _echoBus;
++	Common::Array<int16> _echoBefore;
++	Common::Array<float> _echoLine[4];
++	int _echoPos = 0;
++	float _echoDamp[4] = { 0, 0, 0, 0 };
++	float _echoLevel = 0;
++	void addEcho(int frames);
++
+ 	void mixBits8Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable, bool ftIs11025Hz);
+ 	void mixBits12Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable);
+ 	void mixBits16Mono(uint8 *srcBuf, int32 inFrameCount, int feedSize, int32 mixBufStartIndex, int32 *ampTable);
+@@ -83,6 +93,8 @@ public:
+ 	IMuseDigiInternalMixer(Audio::Mixer *mixer, int sampleRate, bool isEarlyDiMUSE, bool lowLatencyMode = false);
+ 	~IMuseDigiInternalMixer();
+ 	int  init(int bytesPerSample, int numChannels, uint8 *mixBuf, int mixBufSize, int sizeSampleKB, int mixChannelsNum);
++	/** What is mixed next echoes from the walls of the place. */
++	void setEcho(bool on) { _echoTrack = on; }
+ 	void setRadioChatter();
+ 	void clearRadioChatter();
+ 	int  clearMixerBuffer();
 diff --git a/engines/scumm/input.cpp b/engines/scumm/input.cpp
-index 3525910f..1df2cfd3 100644
+index 3525910f..dc262db4 100644
 --- a/engines/scumm/input.cpp
 +++ b/engines/scumm/input.cpp
 @@ -28,6 +28,7 @@
@@ -28672,10 +29247,12 @@ index 3525910f..1df2cfd3 100644
  		}
  		break;
  
-@@ -222,6 +227,13 @@ void ScummEngine::parseEvent(Common::Event event) {
+@@ -222,6 +227,16 @@ void ScummEngine::parseEvent(Common::Event event) {
  	// We update the mouse position whenever the mouse moves or a click occurs.
  	// The latter is done to accommodate systems with a touchpad / pen controller.
  	case Common::EVENT_LBUTTONDOWN:
++		if (_rmWide && rmPlusClick(event.mouse))
++			break;
 +		if (_rmWide) {
 +			// A double click makes Commander Low run.
 +			const uint32 now = _system->getMillis();
@@ -28683,10 +29260,11 @@ index 3525910f..1df2cfd3 100644
 +			_rmLastClick = now;
 +			_rmLastClickPos = event.mouse;
 +		}
++		// fall through
  	case Common::EVENT_RBUTTONDOWN:
  	case Common::EVENT_MOUSEMOVE:
  		if (event.type == Common::EVENT_LBUTTONDOWN)
-@@ -229,7 +241,7 @@ void ScummEngine::parseEvent(Common::Event event) {
+@@ -229,7 +244,7 @@ void ScummEngine::parseEvent(Common::Event event) {
  		else if (event.type == Common::EVENT_RBUTTONDOWN)
  			_rightBtnPressed |= msClicked|msDown;
  
@@ -28695,7 +29273,7 @@ index 3525910f..1df2cfd3 100644
  		_mouse.y = event.mouse.y;
  
  		if (_renderMode == Common::kRenderHercA || _renderMode == Common::kRenderHercG) {
-@@ -575,10 +587,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
+@@ -575,10 +590,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
  	// a version dialog, unless VAR_VERSION_KEY is set to 0. However, the COMI
  	// version string is hard coded in the engine, hence we don't invoke
  	// versionDialog for it. Dig/FT version strings are partly hard coded, too.
@@ -28711,7 +29289,7 @@ index 3525910f..1df2cfd3 100644
  		// Skip cutscene (or active SMUSH video).
  		if (_smushActive) {
 diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
-index d6bf12f6..59a1956d 100644
+index d6bf12f6..b8798830 100644
 --- a/engines/scumm/metaengine.cpp
 +++ b/engines/scumm/metaengine.cpp
 @@ -238,6 +238,8 @@ bool ScummMetaEngine::hasFeature(MetaEngineFeature f) const {
@@ -28748,7 +29326,7 @@ index d6bf12f6..59a1956d 100644
  	if (target.empty() || guiOptions.contains(GAMEOPTION_ORIGINALGUI)) {
  		options.push_back(enableOriginalGUI);
  
-@@ -1136,6 +1156,89 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
+@@ -1136,6 +1156,90 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
  		}
  	}
  
@@ -28815,6 +29393,7 @@ index d6bf12f6..59a1956d 100644
 +			{ "RMSAVE",  "Quick save",              kScummActionRmQuickSave,   { "F6", nullptr, nullptr } },
 +			{ "RMLOAD",  "Quick load",              kScummActionRmQuickLoad,   { "F7", nullptr, nullptr } },
 +			{ "RMLOG",   "Dialogue log",            kScummActionRmLog,         { "l", "JOY_RIGHT_STICK", nullptr } },
++			{ "RMHINT",  "Hint",                    kScummActionRmHint,        { "h", nullptr, nullptr } },
 +			{ "RMHELP",  "Controls",                kScummActionRmHelp,        { "F1", "JOY_LEFT_STICK", nullptr } },
 +			{ "RMFILL",  "Fill the screen in narrow places", kScummActionRmFill, { "F2", nullptr, nullptr } },
 +			{ "RMSUBS",  "Large subtitles",         kScummActionRmSubtitles,   { "F8", nullptr, nullptr } },
@@ -28839,15 +29418,17 @@ index d6bf12f6..59a1956d 100644
  		Keymap *insaneKeymap = new Keymap(Keymap::kKeymapTypeGame, insaneKeymapId, "SCUMM - Bike Fights");
  
 diff --git a/engines/scumm/module.mk b/engines/scumm/module.mk
-index b0f7e3eb..22f722bb 100644
+index b0f7e3eb..44017e72 100644
 --- a/engines/scumm/module.mk
 +++ b/engines/scumm/module.mk
-@@ -79,6 +79,8 @@ MODULE_OBJS := \
+@@ -79,6 +79,10 @@ MODULE_OBJS := \
  	resource_v4.o \
  	resource.o \
  	room.o \
 +	remaster.o \
++	remaster_hints.o \
 +	remaster_menu.o \
++	remaster_plus.o \
  	saveload.o \
  	script_v0.o \
  	script_v2.o \
@@ -29017,10 +29598,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..8029a4fa
+index 00000000..0fc3334b
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,537 @@
+@@ -0,0 +1,594 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -29030,6 +29611,7 @@ index 00000000..8029a4fa
 +#include "scumm/actor.h"
 +#include "scumm/charset.h"
 +#include "scumm/object.h"
++#include "scumm/imuse_digi/dimuse_engine.h"
 +#include "scumm/scumm_v7.h"
 +#include "scumm/string_v7.h"
 +
@@ -29225,6 +29807,36 @@ index 00000000..8029a4fa
 +	}
 +}
 +
++/** Where a sound of this actor comes from, 0 to 127; -1 to leave it as it is. */
++int ScummEngine::rmPan(const Actor *a) {
++	if (!_rmWide || !Remaster::g_state.space3d || !a->isInCurrentRoom() || Remaster::g_state.video)
++		return -1;
++	const int x = a->getPos().x - _virtscr[kMainVirtScreen].xstart - _screenWidth / 2;
++	return CLIP(64 + x * 40 / (_screenWidth / 2), 14, 114);
++}
++
++void ScummEngine::rmPlaceVoice() {
++	if (!_rmWide || !_imuseDigital)
++		return;
++	// How much a place echoes: 9 is a hall of stone, 0 the open air or empty space.
++	static const char *const kEcho =
++		"0000000004" "0030300011" "1106566555" "4005033434" "3340544444" "0000000455" "4333455003" "0004320050" "6646000002" "4040663300" "5000000004" "0400000000";
++	Remaster::State &rs = Remaster::g_state;
++	rs.echo = _currentRoom < 120 && !rs.video ? (kEcho[_currentRoom] - '0') / 7.0f : 0;
++
++	const int talker = getTalkingActor();
++	if (talker <= 0 || talker >= _numActors) {
++		_rmVoicePan = -1;
++		return;
++	}
++	const Actor *a = _actors[talker];
++	const int pan = a->_talkPan == 64 ? rmPan(a) : -1; // the scripts know better, for instance on the radio
++	if (pan >= 0 && (_rmVoicePan < 0 || ABS(pan - _rmVoicePan) >= 6)) {
++		_rmVoicePan = pan;
++		_imuseDigital->setPan(kTalkSoundID, pan);
++	}
++}
++
 +// ---------------------------------------------------------------------------------------------
 +// Comfort functions
 +// ---------------------------------------------------------------------------------------------
@@ -29237,6 +29849,18 @@ index 00000000..8029a4fa
 +	Remaster::State &rs = Remaster::g_state;
 +	rs.numHotspots = 0;
 +	const int x0 = _virtscr[kMainVirtScreen].xstart;
++	int light[4], lx[4], ly[4];
++	const int lights = rmPlusOn() ? rmPlusLights(light, lx, ly) : 0;
++	for (int i = 0; i < lights; i++) {
++		if (lx[i] < x0 || lx[i] >= x0 + _screenWidth)
++			continue;
++		int pos = rs.numHotspots++;
++		for (; pos > 0 && rs.hotspots[pos - 1].x > lx[i] - x0 + _rmBorder; pos--)
++			rs.hotspots[pos] = rs.hotspots[pos - 1];
++		rs.hotspots[pos].x = lx[i] - x0 + _rmBorder;
++		rs.hotspots[pos].y = ly[i] - _screenTop;
++		Common::strlcpy(rs.hotspots[pos].name, rmPlusLightName(light[i]).c_str(), sizeof(rs.hotspots[pos].name));
++	}
 +
 +	for (int i = 1; i < _numLocalObjects + _numActors; i++) {
 +		int id, left, top, right, bottom;
@@ -29407,6 +30031,10 @@ index 00000000..8029a4fa
 +	case kScummActionRmHelp:
 +		rmPanel(Remaster::kPanelHelp);
 +		break;
++	case kScummActionRmHint:
++		if (rmInControl())
++			rmMenu(false, 1);
++		break;
 +	case kScummActionRmStyle:
 +		Remaster::stepStyle(1);
 +		text = Common::String("Graphics: ") + Remaster::styleName();
@@ -29506,6 +30134,7 @@ index 00000000..8029a4fa
 +			rmMenu(true);
 +	}
 +
++	rmPlusTick();
 +	Remaster::State &rs = Remaster::g_state;
 +	rs.interactive = rmInControl();
 +	rs.showHotspots = rs.interactive && _actionMap[kScummActionRmHighlight];
@@ -29528,13 +30157,22 @@ index 00000000..8029a4fa
 +			rs.hoverX = _mouse.x + _rmBorder;
 +			rs.hoverY = _mouse.y;
 +		}
++		for (int i = 0; i < rs.numGlints; i++)
++			if (ABS(rs.glints[i].x - _mouse.x - _rmBorder) < 12 && ABS(rs.glints[i].y - _mouse.y) < 12) {
++				int id[4], x[4], y[4];
++				const int n = rmPlusLights(id, x, y);
++				if (i < n)
++					Common::strlcpy(rs.hover, rmPlusLightName(id[i]).c_str(), sizeof(rs.hover));
++				rs.hoverX = rs.glints[i].x;
++				rs.hoverY = rs.glints[i].y;
++			}
 +	}
 +
 +	const uint32 now = _system->getMillis();
 +	const int dx = (_actionMap[kScummActionRmRight] ? 1 : 0) - (_actionMap[kScummActionRmLeft] ? 1 : 0);
 +	const int dy = (_actionMap[kScummActionRmDown] ? 1 : 0) - (_actionMap[kScummActionRmUp] ? 1 : 0);
 +	const float tilt = sqrtf(rs.walkX * rs.walkX + rs.walkY * rs.walkY);
-+	_rmPadRun = tilt > 0.92f;
++	_rmPadRun = tilt > 0.92f || rs.taint > 0.5f; // somebody who carries too many crystals does not walk any more
 +	if ((dx || dy || tilt > 0) && now - _rmLastWalk > 90) {
 +		Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmTick");
 +		if (ego && ego->isInCurrentRoom() && ego->rmCastsShadow()) {
@@ -29558,12 +30196,396 @@ index 00000000..8029a4fa
 +}
 +
 +} // End of namespace Scumm
+diff --git a/engines/scumm/remaster_hints.cpp b/engines/scumm/remaster_hints.cpp
+new file mode 100644
+index 00000000..0da0c67a
+--- /dev/null
++++ b/engines/scumm/remaster_hints.cpp
+@@ -0,0 +1,91 @@
++/* Dig Remaster - hints. They follow what the player has done, and tell no more than was asked for.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "graphics/remaster.h"
++#include "scumm/remaster_plus.h"
++#include "scumm/scumm_v7.h"
++
++namespace Scumm {
++
++struct Step {
++	const char *name;                ///< For the tools
++	int16 rooms[8];                  ///< Where it matters
++	bool (*open)(const Story &);     ///< Can be done now
++	bool (*done)(const Story &);
++	const char *text[3];             ///< Gentle, clearer, solution
++	int16 code, dial;                ///< Variables with the four symbols of a lock and what it shows now. -1: the crystals of the control room
++};
++
++#define HINT_IF(x) [](const Story &q) { auto B = [&](int n) { return q.B(n); }; auto V = [&](int n) { return q.V(n); }; auto S = [&](int o) { return q.S(o); }; \
++	auto C = [&](int o, int c) { return q.C(o, c); }; auto HAS = [&](int o) { return q.HAS(o); }; auto HAD = [&](int o) { return q.HAD(o); }; auto GONE = [&](int o) { return q.GONE(o); }; \
++	(void)B; (void)V; (void)S; (void)C; (void)HAS; (void)HAD; (void)GONE; return (bool)(x); }
++
++static const Step kSteps[] = {
++#include "scumm/remaster_hints.inc"
++};
++
++/** What can be done now: first what belongs to this place, then the rest in the order of the story. */
++void ScummEngine::rmHintSteps(Common::Array<int> &list) const {
++	const Story q(const_cast<ScummEngine *>(this));
++	Common::Array<int> later;
++	for (uint i = 0; i < ARRAYSIZE(kSteps); i++) {
++		if (!kSteps[i].open(q) || kSteps[i].done(q))
++			continue;
++		bool here = false;
++		for (uint k = 0; k < ARRAYSIZE(kSteps[i].rooms); k++)
++			here |= kSteps[i].rooms[k] && kSteps[i].rooms[k] == _currentRoom;
++		(here ? list : later).push_back(i);
++	}
++	list.push_back(later);
++}
++
++/** In New Game+ some things are elsewhere or work the other way round. */
++struct Changed { const char *name; const char *text[3]; };
++static const Changed kChanged[] = {
++	{ "lens", { "Nothing down here will work without power.",
++		"The robot learned new words. Watch which light each button sets: yellow is left now, green is down, purple is up, blue is right. Red still grabs.",
++		"Clear the program with the lower left button. Enter yellow 5 times, green 2 times, red once. Leave the panel and press the triangular button." } },
++	{ "power", { "The robot is holding the lens. Now it must let go of it in the right place.",
++		"The empty slot is above the place where the lens lay. Up is purple now.",
++		"Clear the program and enter yellow 5 times, purple 4 times, red once. Leave the panel and press the triangular button." } },
++	{ "purple", { "The purple rod is not in the hall this time.",
++		"Somebody carried it up into the daylight.",
++		"Go back up the ramp to the canyon and to the dirt slope on the right. The rod shines there on the ground." } },
++	{ "bluerod", { "The crevice is empty this time.",
++		"The blue rod has not gone far. Look on the same island.",
++		"Go to the door of the planetarium. The rod shines on the floor near the cave of the critter." } },
++	{ "grave", { "Someone took care to bury something here.",
++		"Go to the place with the tusks. The jaw bone is missing from the bones.",
++		"Use the shovel on the grave and take the tusk. The jaw bone lies in the cave under water, near the museum." } }
++};
++
++Common::String ScummEngine::rmHintText(int step, int level) const {
++	const Step &s = kSteps[step];
++	const Story q(const_cast<ScummEngine *>(this));
++	const char *line = s.text[level];
++	if (rmPlusOn())
++		for (uint i = 0; i < ARRAYSIZE(kChanged); i++)
++			if (!strcmp(kChanged[i].name, s.name))
++				line = kChanged[i].text[level];
++	Common::String text = Remaster::tr(line);
++	if (level == 2 && s.code > 0 && rmPlusOn())
++		text += " " + Remaster::tr("In this memory the keys are mirrored: read them from right to left.");
++	if (level < 2 || !s.code)
++		return text;
++	if (s.code > 0) {
++		// Every game has other codes. Once this one is known, count for the player.
++		int times[4];
++		for (int k = 0; k < 4; k++) {
++			const int want = q.V(s.code + k), now = q.V(s.dial + k);
++			if (want < 1 || want > 15)
++				return text;
++			times[k] = now < 1 ? want - 1 : (want - now + 15) % 15;
++		}
++		return text + " " + Common::String::format(Remaster::tr("Touch the symbols from left to right: %d, %d, %d and %d times.").c_str(), times[0], times[1], times[2], times[3]);
++	}
++	const int crystal = 5; // the tram to the tomb
++	ScummEngine_v7 *v7 = (ScummEngine_v7 *)const_cast<ScummEngine *>(this);
++	return text + " " + Common::String::format(Remaster::tr("The best heights from left to right: %d%%, %d%% and %d%% of the way up.").c_str(),
++		v7->readArray(395, 0, crystal), v7->readArray(396, 0, crystal), v7->readArray(397, 0, crystal));
++}
++
++} // End of namespace Scumm
+diff --git a/engines/scumm/remaster_hints.inc b/engines/scumm/remaster_hints.inc
+new file mode 100644
+index 00000000..b3879fdc
+--- /dev/null
++++ b/engines/scumm/remaster_hints.inc
+@@ -0,0 +1,281 @@
++/* Generated from tools/hints/hints.txt. */
++	{ "pig", { 1, 2 }, HINT_IF(!B(37)), HINT_IF(S(42) == 1),
++		{ "Your equipment is still locked to the shuttle.",
++		  "Only the shuttle's arm can release the Pig, and somebody aboard is good with it.",
++		  "Use the Pen Ultimate, call Cora Miles and ask her to release the Pig. Then touch the Pig to take it down." }, 0, 0 },
++	{ "tools", { 2, 4, 5, 6, 7, 17 }, HINT_IF(!B(37) && S(42) == 1), HINT_IF(HAD(137) && HAD(140) && HAD(142) && HAD(143)),
++		{ "You will not get far on the asteroid with empty hands.",
++		  "Everything you need is inside the Pig.",
++		  "Open the Pig and take the shovel, the zero-G digger and both explosive units, Alpha and Beta." }, 0, 0 },
++	{ "alpha", { 2, 4, 5, 6, 7, 17 }, HINT_IF(!B(37) && HAD(142) && HAD(140)), HINT_IF(B(193)),
++		{ "Each charge has a place of its own.",
++		  "Alpha belongs in quadrant two, but the ground there is too rough to hold it.",
++		  "In quadrant two use the zero-G digger on the target surface, then put explosive unit Alpha there." }, 0, 0 },
++	{ "beta", { 2, 4, 5, 6, 7, 17 }, HINT_IF(!B(37) && HAD(143) && HAD(137)), HINT_IF(B(194)),
++		{ "Something heavy sits right where the second charge should go.",
++		  "In quadrant three a boulder is in the way. It needs a lever, not a drill.",
++		  "Use the shovel on the boulder in quadrant three, then put explosive unit Beta on the cleared surface." }, 0, 0 },
++	{ "arm", { 2, 4, 5, 6, 7 }, HINT_IF(!B(37) && B(193) && B(194)), HINT_IF(C(63, 17) && C(68, 17)),
++		{ "The charges are in place, but they are asleep.",
++		  "You have carried the thing that arms them since the beginning.",
++		  "Use the arming key on Alpha in quadrant two and on Beta in quadrant three." }, 0, 0 },
++	{ "blast", { 2, 4, 5, 6, 7 }, HINT_IF(!B(37) && C(63, 17) && C(68, 17)), HINT_IF(B(25)),
++		{ "Everybody should be at a safe distance now.",
++		  "The shuttle sets off the charges. Tell them you are ready.",
++		  "Call Ken Borden with the Pen Ultimate and choose the picture of the explosive. Afterwards go to the crack in the asteroid." }, 0, 0 },
++	{ "plates", { 8, 9, 10, 12 }, HINT_IF(B(25) && !B(37)), HINT_IF((S(106) == 1 || HAD(106)) && (S(107) == 1 || HAD(107)) && (S(108) == 1 || HAD(108)) && (S(109) == 1 || HAD(109))),
++		{ "The walls of this tunnel are not as natural as they look.",
++		  "One metal plate can be pushed in. The odd projections hide three more.",
++		  "Use the zero-G digger on the three odd projections, then push all four metal plates." }, 0, 0 },
++	{ "core", { 9, 10, 12, 14 }, HINT_IF(B(25) && !B(37) && (S(106) == 1 || HAD(106))), HINT_IF(B(37)),
++		{ "The plates have gone somewhere. So should you.",
++		  "The dark tunnel leads to a pedestal with four indentations. Every plate fits only one of them.",
++		  "In the core take the four plates that float around, look at the square indentations and set the plates in as a diamond: if one does not fit, try the next place." }, 0, 0 },
++	{ "wire", { 15, 18, 19 }, HINT_IF(B(37) && S(121) == 0), HINT_IF(S(152) == 1 && HAD(156) && HAD(153)),
++		{ "Somebody else crash-landed on this world long before you.",
++		  "Go left from the platform to the wreck and look at what hangs from its ceiling.",
++		  "In the wreck pull the hanging wire. Take the wire and the engraved rod that is left behind." }, 0, 0 },
++	{ "device", { 15, 18, 19 }, HINT_IF(B(37) && S(121) == 0), HINT_IF(HAD(155)),
++		{ "There is a box in the wreck.",
++		  "Boxes are for opening.",
++		  "Open the chest in the wreck and take the device. It shows the way to something." }, 0, 0 },
++	{ "grave", { 15, 20 }, HINT_IF(B(37)), HINT_IF(HAD(164) && HAD(159)),
++		{ "Someone took care to bury something here.",
++		  "Go to the place with the tusks. Your shovel is good for more than moving boulders.",
++		  "Use the shovel on the grave, then take the tusk and the jaw bone. Both will be useful much later." }, 0, 0 },
++	{ "mound", { 15, 21 }, HINT_IF(B(37) && HAD(155)), HINT_IF(HAD(168)),
++		{ "The device from the wreck is trying to tell you something.",
++		  "It gets louder on the slope to the right of the platform.",
++		  "On the dirt ramp use the shovel on the small mound and take the bracelet." }, 0, 0 },
++	{ "hole", { 15 }, HINT_IF(B(37) && S(152) == 1), HINT_IF(S(121) == 1),
++		{ "The lights wanted you to see a certain spot.",
++		  "There is a small hole in the canyon, near the platform where you landed.",
++		  "Use the shovel on the small hole in the canyon." }, 0, 0 },
++	{ "lens", { 23, 27, 107 }, HINT_IF(S(121) == 1), HINT_IF(B(195)),
++		{ "Nothing down here will work without power.",
++		  "Below the ramp at the dark tunnel a lens has fallen off a machine. A robot can fetch it. Purple is left, green right, blue up, yellow down, red grabs.",
++		  "At the control panel clear the program with the lower left button. Enter purple 5 times, yellow 2 times, red once. Leave the panel and press the triangular button." }, 0, 0 },
++	{ "power", { 23, 27, 107 }, HINT_IF(S(121) == 1 && B(195)), HINT_IF(B(39)),
++		{ "The robot is holding the lens. Now it must let go of it in the right place.",
++		  "The empty slot is above the place where the lens lay.",
++		  "Clear the program and enter purple 5 times, blue 4 times, red once. Leave the panel and press the triangular button." }, 0, 0 },
++	{ "blue", { 27 }, HINT_IF(B(39)), HINT_IF(HAD(231)),
++		{ "The machine has one more thing to offer.",
++		  "One of the plates on the platform is loose.",
++		  "In the power room lift the loose plate and take the blue crystal. The power stays on." }, 0, 0 },
++	{ "purple", { 23 }, HINT_IF(S(121) == 1), HINT_IF(HAD(182)),
++		{ "Look around the big hall before you leave it.",
++		  "Something purple lies on the floor.",
++		  "Pick up the purple engraved rod from the floor of the nexus. Look for a metal plate there as well." }, 0, 0 },
++	{ "mudoor", { 23, 96 }, HINT_IF(B(39) && HAD(182)), HINT_IF(S(175) == 1),
++		{ "The sealed doors hum now. They are waiting for the right shapes.",
++		  "The symbols on the purple rod belong to one of the door panels.",
++		  "Look at the purple rod and set the same four shapes and colours on the panel of the museum door." }, 337, 449 },
++	{ "museum", { 23, 29, 30, 31, 32, 95 }, HINT_IF(S(175) == 1), HINT_IF(B(61)),
++		{ "An open door is an invitation.",
++		  "The tram behind it still runs, and there is more above the shore where it stops.",
++		  "Take the tram to the museum island, go outside and up, and enter through the door behind the light bridge device." }, 0, 0 },
++	{ "crystals", { 31, 34, 92 }, HINT_IF(B(61)), HINT_IF(HAD(661) || V(280) > 0),
++		{ "The displays in the museum show what these people were most proud of.",
++		  "Some of the exhibits glow, and one display explains what they do.",
++		  "Take the glowing crystals from the museum. Look at the displays too: you will need what they show." }, 0, 0 },
++	{ "redrod", { 31, 34, 92 }, HINT_IF(B(61)), HINT_IF(HAD(264) && HAD(263)),
++		{ "You have not seen everything in the museum yet.",
++		  "There is a rod there, and a tablet that sits loosely in the wall.",
++		  "Take the red engraved rod, then touch the tablet on the wall and pick it up when it has fallen." }, 0, 0 },
++	{ "brink", { 23, 34 }, HINT_IF(B(61) && HAD(661)), HINT_IF(B(18)),
++		{ "You left somebody behind.",
++		  "The museum shows what a crystal does to a dead creature.",
++		  "Go back to the nexus and use a glowing crystal on Brink's body." }, 0, 0 },
++	{ "tombdoor", { 23, 99 }, HINT_IF(B(39) && HAD(264)), HINT_IF(S(177) == 1),
++		{ "Another rod, another door.",
++		  "The red rod belongs to the red panel.",
++		  "Set the four shapes of the red rod on the red panel in the nexus." }, 360, 445 },
++	{ "weakdoor", { 29, 82, 95 }, HINT_IF(B(18)), HINT_IF(S(244) == 1),
++		{ "One door at the museum tram has only been jammed by an earthquake.",
++		  "You cannot do it alone, but you are not alone any more.",
++		  "With Brink beside you, use the shovel or the tusk on the weakened door at the museum tram station." }, 0, 0 },
++	{ "canister", { 29, 82, 108 }, HINT_IF(S(244) == 1), HINT_IF(HAD(559)),
++		{ "There is more behind that door than light.",
++		  "Compare what stands in the chamber with the displays in the museum.",
++		  "In the chamber take crystals from the basin and the canister. One museum display shows what the canister does when it is eaten." }, 0, 0 },
++	{ "turtle", { 30, 32, 36, 71 }, HINT_IF(B(61) && !C(255, 24)), HINT_IF(B(129) || C(255, 24)),
++		{ "Something in the water does not want you to swim.",
++		  "The scattered bones on the shore were an animal once. A fossil nearby shows how it was put together.",
++		  "Look at the fossil below the museum. Then arrange the loose bones the same way: left button lifts and drops a bone, right button turns it." }, 0, 0 },
++	{ "bait", { 30, 32, 36 }, HINT_IF(B(129) && !C(255, 24)), HINT_IF(C(255, 24)),
++		{ "The skeleton is complete. But a monster with a full belly will come back.",
++		  "What if the next meal disagreed with it?",
++		  "Use the canister on the dead creature, then a glowing crystal. The monster eats it and the canister does the rest." }, 0, 0 },
++	{ "swim", { 24, 32, 33, 34 }, HINT_IF(C(255, 24)), HINT_IF(HAD(213) && HAD(212)),
++		{ "The water is quiet now.",
++		  "There is a cave down there, and it has air in it.",
++		  "Swim into the water at the museum shore. In the cave take the orange engraved rod and the metal plate." }, 0, 0 },
++	{ "plandoor", { 23, 98 }, HINT_IF(B(39) && HAD(213)), HINT_IF(S(183) == 1),
++		{ "The rod from the water fits a door in the nexus.",
++		  "It is the first panel to the right of the ramp.",
++		  "Set the four shapes of the orange rod on the panel of the planetarium door." }, 349, 453 },
++	{ "chasm", { 60, 61, 62, 94 }, HINT_IF(S(183) == 1), HINT_IF(S(435) == 1),
++		{ "The path is broken, but the ground is restless.",
++		  "When water shoots up from the gap it can carry you. Make sure you can walk the next time.",
++		  "Wait for the rumble and click the far side to be carried across. Then use the shovel on the boulder there to make a bridge." }, 0, 0 },
++	{ "planbridge", { 61, 59 }, HINT_IF(S(435) == 1), HINT_IF(!C(427, 32)),
++		{ "Bridges of light once joined the islands.",
++		  "The device works only if its lens points the right way, and it needs a moment.",
++		  "At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works." }, 0, 0 },
++	{ "bluerod", { 61, 64 }, HINT_IF(S(435) == 1), HINT_IF(HAD(855)),
++		{ "A crack in the rock may hide more than darkness.",
++		  "Look into the crevice next to the light bridge of the planetarium island.",
++		  "Enter the crevice and take the blue rod. It belongs to the control room." }, 0, 0 },
++	{ "trap", { 68 }, HINT_IF(S(435) == 1 && B(84) && !(S(438) == 2)), HINT_IF(B(85)),
++		{ "A small thief is faster than you.",
++		  "The remains near the caves are parts of a trap: ribs, a rod, a dowel and a pole with a hook.",
++		  "Use the dowel on the small round hole, take the pin from the pole, put the rib cage on the trap and hold it with the rod. Then scare the critter from one hole until it runs under the cage." }, 0, 0 },
++	{ "collar", { 68 }, HINT_IF(B(85) && !(S(438) == 2)), HINT_IF(B(86)),
++		{ "The critter would lead you to its treasures if you could follow it.",
++		  "You carry two things that belong together: one is worn, one points to it.",
++		  "Use the bracelet on the trapped critter, then open the trap and let it run." }, 0, 0 },
++	{ "cave", { 63, 68 }, HINT_IF(B(86) && !(S(438) == 2)), HINT_IF(S(438) == 2),
++		{ "It has taken the bracelet home.",
++		  "Its cave is too narrow for you, but not for your shovel. The device shows where to dig.",
++		  "Use the shovel on the cave. Inside use the tracking device to find the spot, dig there with the shovel and take the machine part." }, 0, 0 },
++	{ "panel", { 68 }, HINT_IF(S(438) == 2), HINT_IF(S(467) == 1 || HAD(447)),
++		{ "Now the door can be repaired.",
++		  "A panel needs its part, its cover and somebody to press it.",
++		  "Use the machine part on the panel beside the door, then the cover, then touch the panel." }, 0, 0 },
++	{ "dome", { 65, 67 }, HINT_IF(HAD(439) && (S(467) == 1 || B(91))), HINT_IF(HAD(447) && HAD(449) && HAD(452)),
++		{ "The dome has been waiting for visitors for a very long time.",
++		  "Three things in it can be taken along.",
++		  "Take the green engraved rod, the metal plate and the twin scepters." }, 0, 0 },
++	{ "eclipse", { 65, 67 }, HINT_IF(HAD(449)), HINT_IF(B(94)),
++		{ "The faint light shows this world and its moons. The scepters move them.",
++		  "Something special happens when both moons stand in one line with the planet.",
++		  "Use a scepter on the faint light. Bring the large moon to the upper right of the planet, about two o'clock, and the small moon right in front of it, so that you see an eclipse. The button on the wall opens the door again." }, 0, 0 },
++	{ "control", { 23, 25, 26, 100 }, HINT_IF(B(39) && HAD(855)), HINT_IF(B(160)),
++		{ "There is a command center behind the airlock below the nexus.",
++		  "Its panel is dead because a piece is missing: long, blue, found in a crevice.",
++		  "Go down the ramp, press the airlock button until the way is free, and use the blue rod on the glowing panel." }, 0, 0 },
++	{ "tram", { 26, 100 }, HINT_IF(B(160)), HINT_IF(B(148)),
++		{ "One of the five trams still has no power.",
++		  "Pick the dark crystal and slide the three small ones until its tip is as bright as it can be.",
++		  "Touch the dark crystal, then move the sliders one at a time. Each has one best height where the tip glows brightest." }, -1, 0 },
++	{ "stone", { 53, 54, 55, 83 }, HINT_IF(S(177) == 1 && B(148)), HINT_IF(S(387) == 1),
++		{ "A new island, and something under your feet.",
++		  "At the foot of the tomb spire a stone plate covers a way down.",
++		  "Use the shovel on the stone plate on the tomb island and climb down." }, 0, 0 },
++	{ "tomblight", { 55, 58 }, HINT_IF(S(387) == 1), HINT_IF(GONE(231)),
++		{ "It is dark in there, and you own a light.",
++		  "A hole in the wall has the size of a crystal.",
++		  "Use the blue crystal from the power room on the hole in the wall of the tomb." }, 0, 0 },
++	{ "tombbridge", { 56, 59 }, HINT_IF(S(177) == 1 && B(148)), HINT_IF(!C(394, 32)),
++		{ "This island also has a light bridge.",
++		  "Go up from the tram. Lens and switch work as they do elsewhere.",
++		  "Hold the switch of the strange device. If nothing happens, turn the lens once and try again." }, 0, 0 },
++	{ "mappanel", { 23, 97 }, HINT_IF(B(39) && HAD(159) && HAD(153)), HINT_IF(B(210)),
++		{ "One panel in the nexus is corroded and gets no power.",
++		  "Pry it open, then bring it electricity from the sparks nearby.",
++		  "Use the tusk on the corroded panel, the wire on the open panel, then the loose end of the wire on the sparks." }, 0, 0 },
++	{ "mapdoor", { 23, 97 }, HINT_IF(B(210) && HAD(447)), HINT_IF(S(173) == 1),
++		{ "The repaired panel wants a code of its own.",
++		  "The green rod has it.",
++		  "Set the four shapes of the green rod on the repaired panel." }, 344, 457 },
++	{ "mapbridge", { 49, 51, 85 }, HINT_IF(S(173) == 1), HINT_IF(!C(367, 32)),
++		{ "This light bridge is broken inside.",
++		  "Open its panel. The light must reach the red, green and blue crystals at the same time, and every prism has a part in it.",
++		  "Starting from the untouched panel touch the source 3 times, the lower left prism 3 times, the upper right prism once and the upper left prism 3 or 4 times, until all crystals glow. Then turn the lens if needed and hold the switch." }, 0, 0 },
++	{ "maproom", { 37, 38, 40, 42, 48, 80 }, HINT_IF(S(173) == 1), HINT_IF(B(78)),
++		{ "Behind the pit there is a room that shows other places.",
++		  "It understands the same shapes as the doors. Try all your rods, the red one above all.",
++		  "From the ledge go to the cavern, the pit and the map room. Set the shapes of the red rod on the panel there." }, 360, 461 },
++	{ "shutter", { 55, 58 }, HINT_IF(S(387) == 1 && B(78)), HINT_IF(S(388) >= 2 || B(179)),
++		{ "The tomb has a skylight that will not stay open.",
++		  "A loose stone in the floor opens it. Outside, dirt covers what it opens.",
++		  "Walk around in the tomb until you find the loose stone and jam it with the metal rod from the trap. Then go outside and clear the dirt with the shovel." }, 0, 0 },
++	{ "statue", { 55, 58, 65, 67 }, HINT_IF(S(388) == 2), HINT_IF(B(179)),
++		{ "The lens waits for a light from the sky.",
++		  "The planetarium can put the moons where you need them.",
++		  "Make the eclipse in the planetarium. Its light raises a statue in the tomb. Touch the statue, then the crypt." }, 0, 0 },
++	{ "guards", { 58, 88 }, HINT_IF(B(179)), HINT_IF(B(95)),
++		{ "One guard dog is bad. Two may be better.",
++		  "Not all bones down there have come back to life yet.",
++		  "Below the crypt use a glowing crystal on the other broken bones. The two guards fight each other." }, 0, 0 },
++	{ "inner", { 58, 88 }, HINT_IF(B(95)), HINT_IF(S(579) == 1),
++		{ "The first ghost gave you a key.",
++		  "It came from the wreck and has shapes on it, but no door in the nexus wants it.",
++		  "Use the engraved rod from the wreck on the slot beside the door." }, 0, 0 },
++	{ "pyramid", { 46, 88, 89 }, HINT_IF(S(579) == 1), HINT_IF(B(96)),
++		{ "Somebody very important lies behind the last door.",
++		  "The pyramid opens in the same way as the door before it.",
++		  "Go to the pyramid and use the engraved rod from the wreck on its panel. Then a glowing crystal on the dead creature inside." }, 0, 0 },
++	{ "stash", { 44, 55, 57, 105 }, HINT_IF(V(315) == 12), HINT_IF(B(111)),
++		{ "Maggie is in danger and Brink does not answer.",
++		  "He hides in a cave on the tomb island with everything he cares about. The creatures on the ceiling hate light.",
++		  "In the cave behind the tomb island's bridge use the flashlight on the bat creatures. While Brink runs from them, take his crystal stash. He will help you to get it back." }, 0, 0 },
++	{ "rock", { 39, 41, 43, 44 }, HINT_IF(V(315) == 12 && B(111)), HINT_IF(S(357) >= 1),
++		{ "The monster is strong, but so is water.",
++		  "A grate in the nest is connected with the waterfall above it.",
++		  "Go through the nest to the falls and up to their source. Push the rock there, so that the water runs to the grate." }, 0, 0 },
++	{ "monster", { 39, 43, 44 }, HINT_IF(V(315) == 12 && S(357) >= 1), HINT_IF(B(73)),
++		{ "There is pressure behind the grate now.",
++		  "Maggie can reach the grate. Brink can annoy the monster. You must tell them.",
++		  "In the nest talk to Brink about the grate. He lures the monster and Maggie opens it." }, 0, 0 },
++	{ "tablet", { 11, 39, 44 }, HINT_IF(V(315) == 13 && HAD(263)), HINT_IF(B(177)),
++		{ "Maggie has learned to read the language of this world.",
++		  "You still carry something with writing on it.",
++		  "Talk to Maggie about the tablet from the museum." }, 0, 0 },
++	{ "island", { 11, 38 }, HINT_IF(B(177)), HINT_IF(S(97) == 1 || HAD(52)),
++		{ "The tablet speaks of something hidden on the other side of a hole.",
++		  "You have seen a strange field above the water near the map spire.",
++		  "Go with Maggie through the opening at the map spire's ledge. Touch the strange field and talk to her about the tablet there." }, 0, 0 },
++	{ "plate4", { 3, 11 }, HINT_IF(S(97) == 1), HINT_IF(HAD(52)),
++		{ "The island has come back from somewhere else.",
++		  "What was hidden there completes your collection.",
++		  "Enter the island and take the metal plate that floats inside." }, 0, 0 },
++	{ "hand", { 61, 62, 64 }, HINT_IF(V(315) == 13 && HAD(52)), HINT_IF(B(89) && B(19)),
++		{ "Brink is in trouble, and this time it is his own hand.",
++		  "He is stuck in the crevice near the planetarium. There is no nice way out.",
++		  "Go to the crevice and use the jaw bone on Brink." }, 0, 0 },
++	{ "alcove", { 23, 90 }, HINT_IF(B(39) && HAD(52) && HAD(192) && HAD(212) && HAD(452)), HINT_IF(S(176) == 1),
++		{ "You have seen such plates before. They have already sent you across the stars.",
++		  "In the nexus an alcove with a triangle waits for four of them.",
++		  "Use the four metal plates on the alcove in the nexus. If one does not fit, try another place." }, 0, 0 },
++	{ "lab", { 23, 70, 73, 74, 81 }, HINT_IF(S(176) == 1), HINT_IF(B(115)),
++		{ "The last door leads to the heart of it all.",
++		  "Take the tram behind it.",
++		  "Take the tram to the cathedral spire and enter the laboratory. Look at the console: something is missing." }, 0, 0 },
++	{ "labbridge", { 73, 75, 76 }, HINT_IF(B(115)), HINT_IF(!C(511, 32)),
++		{ "One light bridge is still dark.",
++		  "Climb above the laboratory. Somebody has built a home on the lens.",
++		  "Follow the path up from the laboratory, kick the nest off the lens, turn the lens if needed and hold the switch." }, 0, 0 },
++	{ "creator", { 46, 89 }, HINT_IF(B(115)), HINT_IF(HAD(891)),
++		{ "The inventor of the machine is not beyond asking.",
++		  "You need a life crystal, the pyramid and somebody who speaks his language.",
++		  "With Maggie go to the pyramid under the tomb and use a glowing crystal on the dead creature. Ask about the alien device, then about the missing part, and take the engraving. More crystals are in the chamber near the museum tram." }, 0, 0 },
++	{ "mapcode", { 40, 48 }, HINT_IF(HAD(891) && !HAD(171)), HINT_IF(!C(171, 32) || HAD(171)),
++		{ "The engraving shows shapes again.",
++		  "They do not open a door. They show a place.",
++		  "Set the shapes of the Creator's engraving on the panel in the map room." }, 364, 461 },
++	{ "eyepart", { 22, 41 }, HINT_IF(HAD(891) && !C(171, 32)), HINT_IF(HAD(171)),
++		{ "Now you know where it is.",
++		  "It is a beach below the waterfall near the nest.",
++		  "Go through the nest to the falls and down to the beach. Move the rock with the triangle and take the eye part." }, 0, 0 },
++	{ "console", { 73, 74 }, HINT_IF(HAD(171) && !B(116)), HINT_IF(B(116) || C(5, 12)),
++		{ "You have what the console is missing.",
++		  "Go back to the laboratory.",
++		  "In the laboratory of the cathedral spire use the eye part on the gap in the console. The two slots beside it take life crystals." }, 0, 0 },
++	{ "relic", { 57, 105 }, HINT_IF(B(116)), HINT_IF(C(5, 12)),
++		{ "There is only one man left who has crystals.",
++		  "He has built a machine that lacks the same part as yours.",
++		  "Take the eye part out of the console and go to Brink's cave on the tomb island. Show him the part and use it on the slot of his machine. Take the two crystals, then the part." }, 0, 0 },
++	{ "machine", { 73, 74 }, HINT_IF(C(5, 12)), HINT_IF(B(120)),
++		{ "Everything is in your hands now.",
++		  "One part, two crystals, one console.",
++		  "In the laboratory put the eye part into the gap and a life crystal into each of the two slots." }, 0, 0 },
++	{ "dog", { 73, 75, 76 }, HINT_IF(B(120)), HINT_IF(B(236)),
++		{ "You can take a crystal to Maggie or keep your promise. Both ways lead on.",
++		  "At the bridge the inventor has left a last guard. It can only stand where there is light.",
++		  "Step onto the light bridge above the laboratory. When the creature comes, go back to the strange device and push the switch, so that the bridge vanishes under it." }, 0, 0 },
++	{ "eye", { 75, 76, 77, 78, 91 }, HINT_IF(B(236)), HINT_IF(false),
++		{ "Nothing stands between you and the Eye any more.",
++		  "All five bridges must be lit.",
++		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..19396d75
+index 00000000..6087509e
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,686 @@
+@@ -0,0 +1,810 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -29577,38 +30599,42 @@ index 00000000..19396d75
 +#include "graphics/remaster.h"
 +#include "graphics/surface.h"
 +#include "scumm/imuse_digi/dimuse_engine.h"
++#include "scumm/remaster_plus.h"
 +#include "scumm/scumm_v7.h"
 +#include "scumm/smush/smush_player.h"
 +
 +namespace Scumm {
 +
-+enum Screen { kScreenMain, kScreenLoad, kScreenSave, kScreenOptions, kScreenOverwrite, kScreenDelete, kScreenQuit };
++enum Screen { kScreenMain, kScreenLoad, kScreenSave, kScreenOptions, kScreenOverwrite, kScreenDelete, kScreenQuit, kScreenHint, kScreenStory, kScreenPlus, kScreenMemories, kScreenPicture, kScreenSound };
 +
 +enum MenuAction {
 +	kActNone, kActResume, kActContinue, kActNew, kActScreen, kActControls, kActCredits, kActQuit, kActBack,
-+	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete,
++	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory,
 +	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage
 +};
 +
-+struct OptionLine { const char *text, *key, *on, *off, *hint; int action; };
++struct OptionLine { const char *text, *key, *on, *off, *hint; int action; Screen page; };
 +static const OptionLine kOptions[] = {
-+	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage },
-+	{ "Graphics", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.", kActStyle },
-+	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted },
-+	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle },
-+	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle },
-+	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle },
-+	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen },
-+	{ "Music", "music_volume", nullptr, nullptr, "", kActVolume },
-+	{ "Voices", "speech_volume", nullptr, nullptr, "", kActVolume },
-+	{ "Effects", "sfx_volume", nullptr, nullptr, "", kActVolume },
-+	{ "Remastered sound", "remaster_audio", "On", "Off", "Deeper bass, clearer voices, wider stereo.", kActToggle },
-+	{ "Dialogue", nullptr, nullptr, nullptr, "Voices, subtitles, or both.", kActVoice },
-+	{ "Text speed", "talkspeed", nullptr, nullptr, "How long subtitles stay when there is no voice.", kActSpeed },
-+	{ "Large subtitles", "remaster_big_subtitles", "On", "Off", "Subtitles in a clear, large font at the bottom of the screen.", kActToggle },
-+	{ "Names under the cursor", "remaster_labels", "On", "Off", "Hold Tab to see everything in the room at once.", kActToggle },
-+	{ "Gamepad vibration", "remaster_vibration", "On", "Off", "Feel it when the ground shakes.", kActToggle },
-+	{ "Use the graphics card", "remaster_gpu", "On", "Off", "Computes the finer picture. Takes effect at the next start.", kActToggle }
++	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage, kScreenOptions },
++	{ "Graphics", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.", kActStyle, kScreenPicture },
++	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
++	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
++	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
++	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by true pixel art.", kActToggle, kScreenPicture },
++	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle, kScreenPicture },
++	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle, kScreenPicture },
++	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen, kScreenPicture },
++	{ "Music", "music_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
++	{ "Voices", "speech_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
++	{ "Effects", "sfx_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
++	{ "Remastered sound", "remaster_audio", "On", "Off", "Deeper bass, clearer voices, wider stereo.", kActToggle, kScreenSound },
++	{ "Surround", "remaster_space", "On", "Off", "Voices and steps come from where somebody stands, and echo in caves and halls.", kActToggle, kScreenSound },
++	{ "Dialogue", nullptr, nullptr, nullptr, "Voices, subtitles, or both.", kActVoice, kScreenSound },
++	{ "Text speed", "talkspeed", nullptr, nullptr, "How long subtitles stay when there is no voice.", kActSpeed, kScreenSound },
++	{ "Large subtitles", "remaster_big_subtitles", "On", "Off", "Subtitles in a clear, large font at the bottom of the screen.", kActToggle, kScreenSound },
++	{ "Names under the cursor", "remaster_labels", "On", "Off", "Hold Tab to see everything in the room at once.", kActToggle, kScreenOptions },
++	{ "Gamepad vibration", "remaster_vibration", "On", "Off", "Feel it when the ground shakes.", kActToggle, kScreenOptions },
++	{ "Use the graphics card", "remaster_gpu", "On", "Off", "Computes the finer picture. Takes effect at the next start.", kActToggle, kScreenPicture }
 +};
 +
 +static Remaster::MenuItem item(const char *text, int action, int arg = 0, bool enabled = true) {
@@ -29755,6 +30781,7 @@ index 00000000..19396d75
 +	const bool same = _rmScreen == screen && !m.items.empty();
 +	const int selected = m.selected, first = m.first;
 +	m.items.clear();
++	m.body.clear();
 +	m.heading.clear();
 +	m.hint.clear();
 +	m.layout = 0;
@@ -29768,12 +30795,17 @@ index 00000000..19396d75
 +			if (any)
 +				m.items.push_back(item("Continue", kActContinue));
 +			m.items.push_back(item("New Game", kActNew));
++			m.items.push_back(item("New Game+", kActScreen, kScreenPlus));
 +			m.items.push_back(item("Load Game", kActScreen, kScreenLoad, any));
 +		} else {
 +			m.items.push_back(item("Resume", kActResume));
 +			m.items.push_back(item("Save Game", kActScreen, kScreenSave, canSaveGameStateCurrently()));
 +			m.items.push_back(item("Load Game", kActScreen, kScreenLoad, canLoadGameStateCurrently()));
 +		}
++		if (!m.title)
++			m.items.push_back(item("Hint", kActScreen, kScreenHint));
++		if (!m.title && rmPlusOn())
++			m.items.push_back(item("Memories", kActScreen, kScreenMemories));
 +		m.items.push_back(item("Options", kActScreen, kScreenOptions));
 +		m.items.push_back(item("Controls", kActControls));
 +		m.items.push_back(item("Credits", kActCredits));
@@ -29819,12 +30851,20 @@ index 00000000..19396d75
 +		break;
 +	}
 +
-+	case kScreenOptions: {
++	case kScreenOptions:
++	case kScreenPicture:
++	case kScreenSound: {
 +		m.layout = 1;
-+		m.heading = "Options";
++		m.heading = screen == kScreenPicture ? "Picture" : screen == kScreenSound ? "Sound and subtitles" : "Options";
++		if (screen == kScreenOptions) {
++			m.items.push_back(item("Picture", kActScreen, kScreenPicture));
++			m.items.push_back(item("Sound and subtitles", kActScreen, kScreenSound));
++		}
 +		const Remaster::State &rs = Remaster::g_state;
 +		for (uint i = 0; i < ARRAYSIZE(kOptions); i++) {
 +			const OptionLine &o = kOptions[i];
++			if (o.page != screen)
++				continue;
 +			Remaster::MenuItem it = item(o.text, o.action, i);
 +			switch (o.action) {
 +			case kActStyle:
@@ -29858,6 +30898,64 @@ index 00000000..19396d75
 +			m.items.push_back(it);
 +		}
 +		m.items.push_back(item("Back", kActBack));
++		break;
++	}
++
++	case kScreenHint: {
++		static const char *const levels[] = { "A gentle hint", "A clearer hint", "The solution" };
++		m.layout = 3;
++		m.heading = "Hint";
++		Common::Array<int> steps;
++		rmHintSteps(steps);
++		if (steps.empty()) {
++			m.body.push_back(Common::String());
++			m.body.push_back(Remaster::tr("There is nothing I could tell you right now."));
++		} else {
++			bool still = false;
++			for (uint i = 0; i < steps.size(); i++)
++				still |= steps[i] == _rmHintStep;
++			if (!still)
++				_rmHintStep = steps[0];
++			const int level = _rmHintLevel[_rmHintStep];
++			for (int k = 0; k <= level; k++) {
++				m.body.push_back(Remaster::tr(levels[k]));
++				m.body.push_back(rmHintText(_rmHintStep, k));
++			}
++			if (level < 2)
++				m.items.push_back(item("Show me more", kActHintMore));
++			if (steps.size() > 1)
++				m.items.push_back(item("Something else to do", kActHintOther));
++		}
++		m.items.push_back(item("Back", kActBack));
++		break;
++	}
++
++	case kScreenStory:
++		m.layout = 3;
++		m.heading = _rmStoryHeading;
++		m.body = _rmStoryBody;
++		for (uint i = 0; i < _rmStoryItems.size(); i++)
++			m.items.push_back(item(_rmStoryItems[i].c_str(), kActStory, i));
++		break;
++
++	case kScreenPlus:
++		m.layout = 3;
++		m.heading = "New Game+";
++		m.body.push_back(Remaster::tr("Memory of the Eye"));
++		m.body.push_back(Remaster::tr("For those who know how it ends. The same journey, remembered differently: somebody stayed behind when they all left, and she left records. Crystals have a price. Locks and machines have changed, night and storm have come, and there is one more end to find."));
++		m.items.push_back(item("Begin", kActPlus));
++		m.items.push_back(item("Back", kActBack));
++		break;
++
++	case kScreenMemories: {
++		m.layout = 1;
++		m.heading = "Memories";
++		for (int i = 0; rmPlusTitle(i); i++)
++			m.items.push_back(rmPlusFound(i) ? item(rmPlusTitle(i), kActMemory, i) : item("Not found yet", kActMemory, i, false));
++		m.items.push_back(item("Back", kActBack));
++		m.hint = rmPlusStatus();
++		while (m.selected + 1 < (int)m.items.size() && !m.items[m.selected].enabled)
++			m.selected++;
 +		break;
 +	}
 +
@@ -29910,7 +31008,42 @@ index 00000000..19396d75
 +	case kActScreen:
 +		rmMenuBuild(it.arg);
 +		return true;
++	case kActStory:
++		_rmStoryPick = it.arg;
++		if (_rmPage == kRmPageStory)
++			return false;
++		rmPlusVoice(-1);
++		rmMenuBuild(kScreenMemories);
++		return true;
++	case kActPlus:
++		rmPlusBegin();
++		return false;
++	case kActMemory:
++		_rmStoryHeading = "Memories";
++		_rmStoryItems.clear();
++		_rmStoryItems.push_back("Back");
++		rmPlusRecord(it.arg, false);
++		rmMenuBuild(kScreenStory);
++		return true;
++	case kActHintMore:
++		if (_rmHintLevel[_rmHintStep] < 2)
++			_rmHintLevel[_rmHintStep]++;
++		rmMenuBuild(kScreenHint);
++		return true;
++	case kActHintOther: {
++		Common::Array<int> steps;
++		rmHintSteps(steps);
++		for (uint i = 0; i < steps.size(); i++)
++			if (steps[i] == _rmHintStep) {
++				_rmHintStep = steps[(i + 1) % steps.size()];
++				break;
++			}
++		rmMenuBuild(kScreenHint);
++		return true;
++	}
 +	case kActBack:
++		if (_rmPage == kRmPageHint)
++			return false;
 +		rmMenuBuild(_rmReturn);
 +		return true;
 +	case kActControls:
@@ -29998,11 +31131,11 @@ index 00000000..19396d75
 +	default:
 +		return true;
 +	}
-+	rmMenuBuild(kScreenOptions);
++	rmMenuBuild(_rmScreen);
 +	return true;
 +}
 +
-+void ScummEngine::rmMenu(bool title) {
++void ScummEngine::rmMenu(bool title, int page) {
 +	Remaster::State &rs = Remaster::g_state;
 +	Remaster::Menu &m = Remaster::g_menu;
 +	if (m.open)
@@ -30010,8 +31143,11 @@ index 00000000..19396d75
 +
 +	m = Remaster::Menu();
 +	m.title = title;
++	m.art = page == kRmPageStory && _rmStoryArt;
 +	_rmReturn = kScreenMain;
-+	rmMenuBuild(kScreenMain);
++	_rmPage = page;
++	_rmHintStep = -1; // start with what matters here
++	rmMenuBuild(page == kRmPageHint ? kScreenHint : page == kRmPageStory ? kScreenStory : kScreenMain);
 +	rs.showHotspots = false;
 +	rs.hover[0] = 0;
 +	m.open = true;
@@ -30021,6 +31157,8 @@ index 00000000..19396d75
 +		pause = pauseEngine();
 +	const Common::Point mouse = _mouse;
 +	pushMenuCursor();
++	if (page == kRmPageStory && _rmStoryVoice >= 0)
++		rmPlusVoice(_rmStoryVoice);
 +
 +	bool keys = true, dragging = false;
 +	int held = 0, stickHeld = 0;
@@ -30055,7 +31193,7 @@ index 00000000..19396d75
 +						const Common::Rect hit = it.hit, bar = it.bar;
 +						ConfMan.setInt(kOptions[it.arg].key, value);
 +						syncSoundSettings();
-+						rmMenuBuild(kScreenOptions);
++						rmMenuBuild(_rmScreen);
 +						m.items[m.selected].hit = hit;
 +						m.items[m.selected].bar = bar;
 +					}
@@ -30185,13 +31323,21 @@ index 00000000..19396d75
 +			if (_rmScreen == kScreenMain) {
 +				if (!title)
 +					m.open = false;
++			} else if (_rmPage == kRmPageStory) {
++				if (m.items.size() == 1)
++					m.open = false; // a question wants an answer
++			} else if (_rmPage == kRmPageHint) {
++				m.open = false;
++			} else if (_rmScreen == kScreenStory) {
++				rmPlusVoice(-1);
++				rmMenuBuild(kScreenMemories);
 +			} else if (_rmScreen == kScreenOverwrite) {
 +				rmMenuBuild(kScreenSave);
 +			} else if (_rmScreen == kScreenDelete) {
 +				rmMenuBuild(_rmReturn);
 +			} else {
 +				const int from = _rmScreen;
-+				rmMenuBuild(kScreenMain);
++				rmMenuBuild(from == kScreenPicture || from == kScreenSound ? kScreenOptions : kScreenMain);
 +				for (uint i = 0; i < m.items.size(); i++)
 +					if (m.items[i].action == kActScreen && m.items[i].arg == from)
 +						m.selected = i;
@@ -30199,14 +31345,14 @@ index 00000000..19396d75
 +		}
 +		if (_rmScreen != kScreenDelete)
 +			_rmReturn = kScreenMain;
-+		if (_rmScreen == kScreenOptions)
-+			m.hint = m.selected < ARRAYSIZE(kOptions) ? kOptions[m.selected].hint : "";
++		if (_rmScreen == kScreenOptions || _rmScreen == kScreenPicture || _rmScreen == kScreenSound)
++			m.hint = m.items[m.selected].action >= kActStyle ? kOptions[m.items[m.selected].arg].hint : "";
 +		// The first frames prepare the pictures. Music that started before them would stumble.
 +		if (m.layout == 2) {
 +			const bool ps = rs.pad == Remaster::State::kPadPlayStation;
-+			const Common::String verb = Remaster::tr(_rmScreen == kScreenLoad ? "load" : "save"), del = Remaster::tr("delete"), back = Remaster::tr("back");
-+			m.hint = !rs.padActive ? Common::String::format("Enter: %s     Del: %s     Esc: %s", verb.c_str(), del.c_str(), back.c_str())
-+				: Common::String::format("%s: %s     %s: %s     %s: %s", ps ? "Cross" : "A", verb.c_str(), ps ? "Square" : "X", del.c_str(), ps ? "Circle" : "B", back.c_str());
++			const Common::String verb = Remaster::tr(_rmScreen == kScreenLoad ? "load" : "save"), del = Remaster::tr("delete"), leave = Remaster::tr("back");
++			m.hint = !rs.padActive ? Common::String::format("Enter: %s     Del: %s     Esc: %s", verb.c_str(), del.c_str(), leave.c_str())
++				: Common::String::format("%s: %s     %s: %s     %s: %s", ps ? "Cross" : "A", verb.c_str(), ps ? "Square" : "X", del.c_str(), ps ? "Circle" : "B", leave.c_str());
 +		}
 +		if (title && ++frames == 4)
 +			_imuseDigital->diMUSESetState(1300);
@@ -30250,11 +31396,831 @@ index 00000000..19396d75
 +}
 +
 +} // End of namespace Scumm
+diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
+new file mode 100644
+index 00000000..4a292506
+--- /dev/null
++++ b/engines/scumm/remaster_plus.cpp
+@@ -0,0 +1,638 @@
++/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
++ * turned locks, other weather and another end. Everything it has to remember sits in variables
++ * the scripts of the game never touch, so saved games need nothing new.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "audio/audiostream.h"
++#include "audio/decoders/wave.h"
++#include "audio/mixer.h"
++#include "common/config-manager.h"
++#include "common/events.h"
++#include "common/memstream.h"
++#include "common/system.h"
++#include "graphics/cursorman.h"
++#include "graphics/remaster.h"
++#include "scumm/actor.h"
++#include "scumm/object.h"
++#include "scumm/remaster_plus.h"
++#include "scumm/scumm_v7.h"
++#include "scumm/sound.h"
++
++namespace Scumm {
++
++/** The story so far, in the words of the table below. */
++struct PlusStory : Story {
++	explicit PlusStory(ScummEngine *v) : Story(v) {}
++	bool ROOM(int n) const { return vm->_currentRoom == n; }
++	bool REC(int n) const { return (V(kPlusRecords) >> n) & 1; }
++	int records() const { int n = 0; for (int i = 1; i <= 13; i++) n += REC(i); return n; }
++	bool here(int actor) const { const Actor *a = vm->derefActorSafe(actor, "plus"); return a && a->isInCurrentRoom(); }
++	int mood() const;
++	bool outside() const {
++		static const byte rooms[] = { 15, 16, 18, 20, 21, 22, 30, 31, 32, 43, 54, 55, 56, 61, 62, 68, 70, 75, 77, 84, 91, 101, 105 };
++		for (uint i = 0; i < ARRAYSIZE(rooms); i++)
++			if (rooms[i] == vm->_currentRoom)
++				return true;
++		return false;
++	}
++};
++
++enum Mood { kMoodNone, kMoodNight, kMoodStorm, kMoodEclipse };
++
++/** The world changes with the story, not with the clock. */
++int PlusStory::mood() const {
++	if (!B(37) || B(120))
++		return kMoodNone;
++	if (V(315) >= 13)
++		return kMoodStorm;
++	if (B(94))
++		return kMoodEclipse;
++	if (!B(39) || S(435) == 1)
++		return kMoodNight;
++	return kMoodStorm;
++}
++
++#define PLUS_IF(x) [](const PlusStory &q) { auto B = [&](int n) { return q.B(n); }; auto V = [&](int n) { return q.V(n); }; auto S = [&](int o) { return q.S(o); }; \
++	auto C = [&](int o, int c) { return q.C(o, c); }; auto ROOM = [&](int n) { return q.ROOM(n); }; auto REC = [&](int n) { return q.REC(n); }; \
++	const int NREC = q.records(), USED = q.V(kPlusUsed), m = q.mood(); const bool MAG = q.here(4), BRI = q.here(5), FREED = q.V(kPlusFreed) != 0, OUT = q.outside(), \
++	NIGHT = m == kMoodNight, STORM = m == kMoodStorm, ECLIPSE = m == kMoodEclipse; \
++	(void)B; (void)V; (void)S; (void)C; (void)ROOM; (void)REC; (void)NREC; (void)USED; (void)MAG; (void)BRI; (void)FREED; (void)OUT; (void)NIGHT; (void)STORM; (void)ECLIPSE; return (bool)(x); }
++
++struct PlusLine { char who; const char *text; };
++struct PlusRecord { int16 room, x, y; const char *title; int16 line; };
++struct PlusScene { const char *name; bool (*when)(const PlusStory &); int16 first, count; };
++
++#include "scumm/remaster_plus.inc"
++
++/** Things that lie somewhere else this time. */
++struct PlusMoved { int16 obj, from, to, x, y; const char *name; };
++static const PlusMoved kMoved[] = {
++	{ 182, 23, 21, 150, 150, "Purple engraved rod" },
++	{ 855, 64, 68, 560, 120, "Blue rod" },
++	{ 164, 20, 33, 240, 122, "Jaw bone" }
++};
++
++enum { kSoundRain = 100, kSoundThunder = 101, kSoundChime = 104, kSoundDrone = 105 };
++
++struct RmPlusState {
++	bool wanted;                     ///< A new game of this kind was chosen
++	Common::SeekableReadStream *file;
++	Common::HashMap<int, uint32> offset, size;
++	Audio::SoundHandle voice, rain, drone, effect;
++	int room;
++	uint32 roomSince, quietSince, lastTick, lastLine, nextFlash, flashAt, thunderAt, surge;
++	int thunder;
++	Common::Array<int> lines;        ///< Still to be said
++	int speaker;                     ///< Actor who moves the lips
++	uint32 lineEnd;
++	bool locked;                     ///< The player waits until the talk is over
++	int userPut, cursor;
++	int walkTo;                      ///< Index of the light the player goes to, -1 none
++	uint32 walkSince;
++	bool freeing;                    ///< Brink is being talked to
++	uint32 fadeSince;
++	RmPlusState() : wanted(false), file(nullptr), room(0), roomSince(0), quietSince(0), lastTick(0), lastLine(0), nextFlash(0), flashAt(0), thunderAt(0), surge(0), thunder(0),
++		speaker(0), lineEnd(0), locked(false), userPut(0), cursor(0), walkTo(-1), walkSince(0), freeing(false), fadeSince(0) {}
++	~RmPlusState() { delete file; }
++};
++
++RmPlusState &ScummEngine::rmPlusState() {
++	if (!_rmPlus) {
++		_rmPlus = Common::SharedPtr<RmPlusState>(new RmPlusState());
++		Common::SeekableReadStream *f = SearchMan.createReadStreamForMember("memory.dat");
++		if (f && f->readUint32BE() == MKTAG('D', 'R', 'M', '1')) {
++			for (uint i = f->readUint32LE(); i > 0 && !f->err(); i--) {
++				const int id = f->readUint32LE();
++				_rmPlus->offset[id] = f->readUint32LE();
++				_rmPlus->size[id] = f->readUint32LE();
++			}
++			_rmPlus->file = f;
++		} else {
++			warning("Remaster: memory.dat is missing");
++			delete f;
++		}
++	}
++	return *_rmPlus;
++}
++
++bool ScummEngine::rmPlusOn() const {
++	return _rmWide && _numVariables > kPlusLast && _scummVars[kPlusActive] == 1;
++}
++
++/** Play one sound of the file. Returns how long it takes, in ms. */
++static uint32 play(RmPlusState &p, Audio::Mixer *mixer, int id, Audio::SoundHandle &handle, bool voice, int volume = 255, int pan = 0, bool loop = false) {
++	mixer->stopHandle(handle);
++	if (!p.file || !p.offset.contains(id) || p.size[id] > 4000000)
++		return 0;
++	const uint32 size = p.size[id];
++	byte *data = (byte *)malloc(size);
++	p.file->seek(p.offset[id]);
++	if (!data || p.file->read(data, size) != size) {
++		free(data);
++		return 0;
++	}
++	Audio::RewindableAudioStream *s = Audio::makeWAVStream(new Common::MemoryReadStream(data, size, DisposeAfterUse::YES), DisposeAfterUse::YES);
++	if (!s)
++		return 0;
++	Audio::SeekableAudioStream *seek = dynamic_cast<Audio::SeekableAudioStream *>(s);
++	const uint32 ms = seek ? seek->getLength().msecs() : size / 12;
++	Audio::AudioStream *out = loop ? Audio::makeLoopingAudioStream(s, 0) : (Audio::AudioStream *)s;
++	mixer->playStream(voice ? Audio::Mixer::kSpeechSoundType : Audio::Mixer::kSFXSoundType, &handle, out, -1, volume, pan);
++	return ms;
++}
++
++void ScummEngine::rmPlusBegin() {
++	rmPlusState().wanted = true;
++}
++
++/** Four symbols of a key, read from the other side. */
++void ScummEngine::rmPlusMirror() {
++	static const int16 keys[] = { 337, 344, 349, 360, 364 };
++	for (uint i = 0; i < ARRAYSIZE(keys); i++) {
++		SWAP(_scummVars[keys[i]], _scummVars[keys[i] + 3]);
++		SWAP(_scummVars[keys[i] + 1], _scummVars[keys[i] + 2]);
++	}
++	_scummVars[kPlusMirrored] ^= 1;
++}
++
++/** The game goes to another room. Where the engraved keys are shown, they appear the wrong way round. */
++void ScummEngine::rmPlusRoom(int room) {
++	if (!rmPlusOn())
++		return;
++	if ((room == 50) != (_scummVars[kPlusMirrored] != 0))
++		rmPlusMirror();
++}
++
++/** A script is about to start. True if it shall not. */
++bool ScummEngine::rmPlusScript(int script, int *args) {
++	if (!rmPlusOn())
++		return false;
++	if (_currentRoom == 107 && script == 2004 && args) {
++		// New words for the machine: left is up, up is right, right is down, down is left.
++		static const byte words[] = { 0, 4, 3, 1, 2 };
++		if (args[0] >= 1 && args[0] <= 4)
++			args[0] = words[args[0]];
++	}
++	if (_currentRoom == 105 && script == 2002 && !_scummVars[kPlusFreed]) {
++		const PlusStory q(this);
++		if (q.records() >= 12 && q.REC(11) && !(_scummVars[kPlusDone1] & (1 << 30))) {
++			_scummVars[kPlusDone1] |= 1 << 30; // asked once
++			rmPlusState().freeing = true;
++			return true;
++		}
++	}
++	return false;
++}
++
++/** A page with a voice. Returns the line that was chosen. */
++int ScummEngine::rmPlusPage(const char *heading, const char *title, const Common::String &text, int line, const char *const *items) {
++	RmPlusState &p = rmPlusState();
++	_rmStoryHeading = heading;
++	_rmStoryBody.clear();
++	_rmStoryBody.push_back(Remaster::tr(title));
++	_rmStoryBody.push_back(text);
++	_rmStoryItems.clear();
++	for (; items && *items; items++)
++		_rmStoryItems.push_back(*items);
++	if (_rmStoryItems.empty())
++		_rmStoryItems.push_back("Go on");
++	_rmStoryPick = -1;
++	_rmStoryVoice = line;
++	rmMenu(false, kRmPageStory);
++	_mixer->stopHandle(p.voice);
++	return MAX(0, _rmStoryPick);
++}
++
++void ScummEngine::rmPlusVoice(int line) {
++	RmPlusState &p = rmPlusState();
++	if (line < 0) {
++		_mixer->stopHandle(p.voice);
++		return;
++	}
++	if (_rmPage == kRmPageStory && line < 13)
++		play(p, _mixer, kSoundChime, p.effect, false);
++	play(p, _mixer, line, p.voice, true);
++}
++
++void ScummEngine::rmPlusRecord(int n, bool found) {
++	RmPlusState &p = rmPlusState();
++	const PlusRecord &r = kRecords[n];
++	if (!found) {
++		// Read again, from the page of memories.
++		_rmStoryBody.clear();
++		_rmStoryBody.push_back(Remaster::tr(r.title));
++		_rmStoryBody.push_back(Remaster::tr(kLines[r.line].text));
++		rmPlusVoice(r.line);
++		return;
++	}
++	_scummVars[kPlusRecords] |= 1 << (n + 1);
++	rmPlusPage("Memory of the Eye", r.title, Remaster::tr(kLines[r.line].text), r.line, nullptr);
++	p.lastLine = _system->getMillis();
++}
++
++const char *ScummEngine::rmPlusTitle(int n) const {
++	return n >= 0 && n < ARRAYSIZE(kRecords) ? kRecords[n].title : nullptr;
++}
++
++bool ScummEngine::rmPlusFound(int n) const {
++	return (_scummVars[kPlusRecords] >> (n + 1)) & 1;
++}
++
++/** What was used and what came of it, for the page of memories and the end. */
++Common::String ScummEngine::rmPlusStatus() const {
++	const PlusStory q(const_cast<ScummEngine *>(this));
++	Common::String who;
++	static const char *const names[] = { "Brink", "the creature on the shore", "a guardian", "the Creator", "Maggie" };
++	for (int i = 0; i < 5; i++)
++		if (q.V(kPlusUsedOn) & (1 << i))
++			who += (who.empty() ? "" : ", ") + Remaster::tr(names[i]);
++	Common::String s = Common::String::format(Remaster::tr("Records found: %d of 13. Crystals used: %d.").c_str(), q.records(), q.V(kPlusUsed));
++	if (!who.empty())
++		s += " " + Remaster::tr("Brought back:") + " " + who + ".";
++	if (q.V(kPlusFreed))
++		s += " " + Remaster::tr("Brink opened his own hand.");
++	return s;
++}
++
++/** Lights in this room: records, and things that lie somewhere else. Coordinates of the room. */
++int ScummEngine::rmPlusLights(int *id, int *x, int *y) const {
++	const PlusStory q(const_cast<ScummEngine *>(this));
++	int n = 0;
++	for (uint i = 0; i < ARRAYSIZE(kRecords) && n < 4; i++)
++		if (kRecords[i].room == _currentRoom && !q.REC(i + 1) && (i < 12 || q.records() >= 12)) {
++			id[n] = i;
++			x[n] = kRecords[i].x;
++			y[n++] = kRecords[i].y;
++		}
++	for (uint i = 0; i < ARRAYSIZE(kMoved) && n < 4; i++)
++		if (kMoved[i].to == _currentRoom && !q.HAD(kMoved[i].obj)) {
++			id[n] = 100 + i;
++			x[n] = kMoved[i].x;
++			y[n++] = kMoved[i].y;
++		}
++	return n;
++}
++
++/** Name of a light, encoded as the names of the game are. */
++Common::String ScummEngine::rmPlusLightName(int id) const {
++	return Common::U32String(Remaster::tr(id < 100 ? "A memory" : kMoved[id - 100].name)).encode(Remaster::gameCodePage());
++}
++
++bool ScummEngine::rmPlusLocked() const {
++	return _rmPlus && (_rmPlus->locked || _rmPlus->freeing || _rmPlus->fadeSince);
++}
++
++/** Another saved game was loaded: nothing of the old one goes on. */
++void ScummEngine::rmPlusLoaded() {
++	if (!_rmPlus)
++		return;
++	RmPlusState &p = *_rmPlus;
++	_mixer->stopHandle(p.voice);
++	_mixer->stopHandle(p.rain);
++	_mixer->stopHandle(p.drone);
++	_mixer->stopHandle(p.effect);
++	p.lines.clear();
++	p.wanted = p.locked = p.freeing = false;
++	p.room = p.speaker = 0;
++	p.lineEnd = p.fadeSince = p.surge = p.thunderAt = p.flashAt = p.nextFlash = 0;
++	p.walkTo = -1;
++	Remaster::g_state.fade = 1;
++	Remaster::g_state.story[0] = 0;
++}
++
++/** A click. True if it was meant for something of ours. */
++bool ScummEngine::rmPlusClick(const Common::Point &mouse) {
++	if (!rmPlusOn())
++		return false;
++	RmPlusState &p = rmPlusState();
++	if (p.locked) {
++		p.lineEnd = 0; // next line
++		return true;
++	}
++	p.walkTo = -1;
++	if (!rmInControl())
++		return false;
++	int id[4], x[4], y[4];
++	const int n = rmPlusLights(id, x, y);
++	const int mx = mouse.x - _rmBorder + _virtscr[kMainVirtScreen].xstart, my = mouse.y + _screenTop;
++	for (int i = 0; i < n; i++)
++		if (ABS(x[i] - mx) < 12 && ABS(y[i] - my) < 12) {
++			Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusClick");
++			if (!ego)
++				return true;
++			ego->startWalkActor(x[i], y[i] + 26, -1);
++			p.walkTo = id[i];
++			p.walkSince = _system->getMillis();
++			return true;
++		}
++	return false;
++}
++
++void ScummEngine::rmPlusSay(int first, int count, bool lock) {
++	RmPlusState &p = rmPlusState();
++	for (int i = 0; i < count; i++)
++		p.lines.push_back(first + i);
++	if (lock && !p.locked) {
++		p.locked = true;
++		p.userPut = _userPut;
++		p.cursor = _cursor.state;
++		_userPut = 0;
++		_cursor.state = 0;
++		CursorMan.showMouse(false);
++	}
++	p.lineEnd = 0;
++}
++
++/** Lips, words and voice, one line after the other. */
++void ScummEngine::rmPlusTalk(uint32 now) {
++	RmPlusState &p = rmPlusState();
++	Remaster::State &rs = Remaster::g_state;
++	if (now < p.lineEnd)
++		return;
++	if (p.speaker) {
++		Actor *a = derefActorSafe(p.speaker, "rmPlusTalk");
++		if (a && a->isInCurrentRoom() && !a->_moving)
++			a->runActorTalkScript(a->_talkStopFrame);
++		p.speaker = 0;
++	}
++	_mixer->stopHandle(p.voice);
++	rs.story[0] = 0;
++	if (p.lines.empty()) {
++		if (p.lineEnd)
++			p.lastLine = now;
++		p.lineEnd = 0;
++		if (p.locked) {
++			p.locked = false;
++			_userPut = MAX(1, p.userPut);
++			_cursor.state = MAX(1, p.cursor);
++			CursorMan.showMouse(true);
++		}
++		return;
++	}
++	const PlusLine &l = kLines[p.lines[0]];
++	const uint32 ms = play(p, _mixer, p.lines[0], p.voice, true);
++	p.lines.remove_at(0);
++	const Common::String text = Common::U32String(Remaster::tr(l.text)).encode(Remaster::gameCodePage()); // as the game's own lines
++	Common::strlcpy(rs.story, text.c_str(), sizeof(rs.story));
++	Remaster::g_log.push_back(text);
++	p.lineEnd = now + MAX<uint32>(ms + 250, ms ? 0 : 1500 + text.size() * 55);
++	const int actor = l.who == 'L' ? VAR(VAR_EGO) : l.who == 'M' ? 4 : l.who == 'B' ? 5 : 0;
++	Actor *a = actor ? derefActorSafe(actor, "rmPlusTalk") : nullptr;
++	if (a && a->isInCurrentRoom() && !a->_moving) {
++		a->runActorTalkScript(a->_talkStartFrame);
++		p.speaker = actor;
++	}
++}
++
++static int call(const char *name) {
++	for (uint i = 0; i < ARRAYSIZE(kCalls); i++)
++		if (!strcmp(kCalls[i].name, name))
++			return i;
++	return 0;
++}
++
++/** The scene with Brink ended well: what the script of the fight leaves behind, without the fight. */
++void ScummEngine::rmPlusFree() {
++	_scummVars[kPlusFreed] = 1;
++	static const int16 stop[] = { 2006, 2010, 2012, 2013, 2014, 2015, 2016, 2020, 2022 };
++	for (uint i = 0; i < ARRAYSIZE(stop); i++)
++		stopScript(stop[i]);
++	derefActor(5, "rmPlusFree")->putActor(0, 0, 0);
++	derefActor(11, "rmPlusFree")->putActor(0, 0, 0);
++	putClass(5, 12, true);
++	putClass(5, 8, true);
++	putState(791, 0);
++	putState(790, 3);
++	int args[NUM_SCRIPT_LOCAL] = { 0 };
++	runScript(130, false, false, args);
++	args[0] = 171;
++	runScript(18, false, false, args);
++	_fullRedraw = true;
++}
++
++/** After the last movie: what became of everybody. */
++void ScummEngine::rmPlusEpilogue() {
++	const PlusStory q(this);
++	_rmStoryArt = true;
++	static const char *const kHead = "Memory of the Eye";
++	const int used = q.V(kPlusUsed);
++	const PlusScene &tier = kCalls[call(used <= 2 ? "end_clean" : used <= 4 ? "end_mid" : "end_heavy")];
++	rmPlusPage(kHead, "Boston Low", Remaster::tr(kLines[tier.first].text), tier.first, nullptr);
++	if (q.V(kPlusUsedOn) & 16) {
++		const int l = kCalls[call("end_maggie")].first;
++		rmPlusPage(kHead, "Maggie Robbins", Remaster::tr(kLines[l].text), l, nullptr);
++	}
++	if (q.V(kPlusFreed)) {
++		const int l = kCalls[call("end_brink")].first;
++		rmPlusPage(kHead, "Ludger Brink", Remaster::tr(kLines[l].text), l, nullptr);
++	}
++	const char *end = "THE END";
++	if (q.V(kPlusFreed) && q.records() == 13) {
++		static const char *const kChoice[] = { "Break them", "Keep one", nullptr };
++		const int pick = rmPlusPage(kHead, "The last crystals", Remaster::tr("They lie in your hand. They weigh nothing. Somewhere behind you an old woman waits, and she does not ask."), -1, kChoice);
++		_scummVars[kPlusChoice] = pick + 1;
++		const PlusScene &s = kCalls[call(pick ? "end_keep" : "end_break")];
++		for (int i = 0; i < s.count; i++)
++			rmPlusPage(kHead, kLines[s.first + i].who == 'L' ? "Boston Low" : "The Keeper", Remaster::tr(kLines[s.first + i].text), s.first + i, nullptr);
++		end = pick ? "THE END: ONE FOR THE ROAD" : "THE END: MORNING ON COCYTUS";
++	}
++	rmPlusPage(kHead, end, rmPlusStatus(), -1, nullptr);
++	_rmStoryArt = false;
++}
++
++/** Runs once per game frame, whether the player is in control or not. */
++void ScummEngine::rmPlusTick() {
++	Remaster::State &rs = Remaster::g_state;
++	const uint32 now = _system->getMillis();
++	if (_rmPlus && _rmPlus->wanted && _currentRoom && _numVariables > kPlusLast) {
++		_rmPlus->wanted = false;
++		for (int i = kPlusActive; i <= kPlusLast; i++)
++			_scummVars[i] = 0;
++		_scummVars[kPlusActive] = 1;
++		const int l = kCalls[call("prologue")].first;
++		_rmStoryArt = true;
++		rmPlusPage("Memory of the Eye", "Boston Low", Remaster::tr(kLines[l].text), l, nullptr);
++		_rmStoryArt = false;
++	}
++	if (!rmPlusOn()) {
++		rs.night = rs.storm = rs.eclipse = rs.flash = rs.taint = 0;
++		rs.fade = 1;
++		rs.numGlints = 0;
++		rs.story[0] = 0;
++		if (_rmPlus && _rmPlus->room) {
++			_mixer->stopHandle(_rmPlus->rain);
++			_mixer->stopHandle(_rmPlus->drone);
++			_mixer->stopHandle(_rmPlus->voice);
++			_rmPlus->room = 0;
++		}
++		return;
++	}
++	RmPlusState &p = rmPlusState();
++	const PlusStory q(this);
++	const float dt = MIN<uint32>(now - p.lastTick, 200) / 1000.0f;
++	p.lastTick = now;
++	const bool entered = p.room != _currentRoom;
++	if (entered) {
++		p.room = _currentRoom;
++		p.roomSince = now;
++		p.walkTo = -1;
++	}
++
++	// Crystals that were used, and on whom.
++	const int on = (q.B(18) ? 1 : 0) | (q.C(255, 24) ? 2 : 0) | (q.B(95) ? 4 : 0) | (q.B(101) ? 8 : 0) | (q.B(120) && q.S(501) == 0 ? 16 : 0);
++	int &seen = _scummVars[kPlusUsedOn];
++	if (on & ~seen) {
++		for (int i = 0; i < 5; i++)
++			_scummVars[kPlusUsed] += ((on & ~seen) >> i) & 1;
++		seen |= on;
++		p.surge = now;
++	}
++	const float surge = p.surge && now - p.surge < 25000 ? 1 - (now - p.surge) / 25000.0f : 0;
++	rs.taint = rs.video ? 0 : MIN(1.0f, q.V(kPlusUsed) * 0.13f + surge * 0.6f);
++
++	// The weather. It drifts, but a new room starts with what it has.
++	const bool out = q.outside() && !rs.video;
++	const int mood = out ? q.mood() : kMoodNone;
++	const float step = entered ? 1 : dt / 8;
++	float *const level[] = { &rs.night, &rs.storm, &rs.eclipse };
++	for (int i = 0; i < 3; i++) {
++		const float want = mood == i + 1;
++		*level[i] = *level[i] < want ? MIN(want, *level[i] + step) : MAX(want, *level[i] - step);
++	}
++	rs.flash = 0;
++	if (mood == kMoodStorm) {
++		if (!p.nextFlash)
++			p.nextFlash = now + 3000 + _rnd.getRandomNumber(9000);
++		if ((int32)(now - p.nextFlash) >= 0) {
++			p.flashAt = now;
++			p.nextFlash = now + 9000 + _rnd.getRandomNumber(16000);
++			p.thunder = _rnd.getRandomNumber(2);
++			p.thunderAt = now + (p.thunder == 1 ? 350 : 1300 + _rnd.getRandomNumber(1500));
++		}
++		const float t = (now - p.flashAt) / 1000.0f;
++		if (p.flashAt && t < 0.9f)
++			rs.flash = (t < 0.09f ? 1.0f : t < 0.16f ? 0.25f : 0.85f * expf(-(t - 0.16f) * 6)) * (p.thunder == 1 ? 1.0f : 0.6f);
++	}
++	if (p.thunderAt && (int32)(now - p.thunderAt) >= 0) {
++		p.thunderAt = 0;
++		if (!rs.video)
++			play(p, _mixer, kSoundThunder + p.thunder, p.effect, false, p.thunder == 1 ? 230 : 150, _rnd.getRandomNumber(120) - 60);
++	}
++	const int rain = (int)(rs.storm * 105);
++	if (rain && !_mixer->isSoundHandleActive(p.rain))
++		play(p, _mixer, kSoundRain, p.rain, false, rain, 0, true);
++	else if (!rain)
++		_mixer->stopHandle(p.rain);
++	else
++		_mixer->setChannelVolume(p.rain, rain);
++	const int drone = (int)(MAX(0.0f, rs.taint - 0.2f) * 110);
++	if (drone && !_mixer->isSoundHandleActive(p.drone))
++		play(p, _mixer, kSoundDrone, p.drone, false, drone, 0, true);
++	else if (!drone)
++		_mixer->stopHandle(p.drone);
++	else
++		_mixer->setChannelVolume(p.drone, drone);
++
++	// What lies somewhere else is not here.
++	for (uint i = 0; i < ARRAYSIZE(kMoved); i++)
++		if (kMoved[i].from == _currentRoom && !q.HAD(kMoved[i].obj) && (!getClass(kMoved[i].obj, kObjectClassUntouchable) || getState(kMoved[i].obj))) {
++			putState(kMoved[i].obj, 0);
++			putClass(kMoved[i].obj, kObjectClassUntouchable, true);
++			markObjectRectAsDirty(kMoved[i].obj);
++			clearDrawObjectQueue();
++		}
++
++	// Lights to find.
++	int id[4], x[4], y[4];
++	const int n = rs.video ? 0 : rmPlusLights(id, x, y);
++	rs.numGlints = n;
++	for (int i = 0; i < n; i++) {
++		rs.glints[i].x = x[i] - _virtscr[kMainVirtScreen].xstart + _rmBorder;
++		rs.glints[i].y = y[i] - _screenTop;
++		rs.glints[i].kind = id[i] >= 100;
++	}
++
++	// The end credits: first what became of everybody.
++	if (_currentRoom == 110 && !_scummVars[kPlusEnded] && q.B(37)) {
++		_scummVars[kPlusEnded] = 1;
++		rmPlusEpilogue();
++		return;
++	}
++
++	if (p.freeing) {
++		static const char *const kChoice[] = { "Sit down beside him", "Take the part", nullptr };
++		if (!p.locked && !p.fadeSince) {
++			const int pick = rmPlusPage("Memory of the Eye", "Ludger Brink", Remaster::tr("He stands between you and the machine. His hand is closed around something that shines."), -1, kChoice);
++			if (pick) {
++				p.freeing = false;
++				int args[NUM_SCRIPT_LOCAL] = { 0 };
++				runScript(2002, false, false, args);
++				return;
++			}
++			const PlusScene &s = kCalls[call("free")];
++			static const int16 stop[] = { 2006, 2012, 2013, 2014, 2016 };
++			for (uint i = 0; i < ARRAYSIZE(stop); i++)
++				stopScript(stop[i]);
++			rmPlusSay(s.first, s.count, true);
++			p.fadeSince = 1;
++		}
++		if (p.locked && p.lines.empty() && p.fadeSince == 1)
++			p.fadeSince = now;
++		if (p.fadeSince > 1)
++			rs.fade = MAX(0.0f, 1 - MAX(0, (int)(now - p.fadeSince) - 1500) / 3000.0f);
++		if (p.fadeSince > 1 && !p.locked && now - p.fadeSince > 4600) {
++			p.freeing = false;
++			p.fadeSince = 0;
++			rmPlusFree();
++		}
++	} else if (rs.fade < 1) {
++		rs.fade = MIN(1.0f, rs.fade + dt / 2.5f);
++	}
++
++	// Somebody is talking.
++	if (p.locked || p.lineEnd || !p.lines.empty()) {
++		if (!p.locked && (VAR(VAR_HAVE_MSG) || rs.video)) {
++			p.lines.clear(); // the game itself goes first
++			p.lineEnd = 1;
++		}
++		rmPlusTalk(now);
++		return;
++	}
++	if (!rmInControl() || VAR(VAR_HAVE_MSG)) {
++		p.quietSince = now;
++		return;
++	}
++
++	// The player has reached a light.
++	if (p.walkTo >= 0) {
++		const Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusTick");
++		if (ego && ego->_moving && now - p.walkSince < 5000)
++			return;
++		const int what = p.walkTo;
++		p.walkTo = -1;
++		if (what < 100) {
++			rmPlusRecord(what, true);
++		} else {
++			play(p, _mixer, kSoundChime, p.effect, false, 120);
++			int args[NUM_SCRIPT_LOCAL] = { 0 };
++			args[0] = kMoved[what - 100].obj;
++			runScript(18, false, false, args);
++			runScript(73, false, false, args);
++		}
++		return;
++	}
++
++	// Something to say about all this?
++	if (now - p.quietSince < 1800 || now - p.roomSince < 2500 || now - p.lastLine < 7000)
++		return;
++	for (uint i = 0; i < ARRAYSIZE(kScenes); i++) {
++		int &done = _scummVars[i < 28 ? kPlusDone1 : kPlusDone2];
++		const int bit = 1 << (i < 28 ? i : i - 28);
++		if ((done & bit) || !kScenes[i].when(q))
++			continue;
++		done |= bit;
++		rmPlusSay(kScenes[i].first, kScenes[i].count, kScenes[i].count > 1);
++		break;
++	}
++}
++
++} // End of namespace Scumm
+diff --git a/engines/scumm/remaster_plus.h b/engines/scumm/remaster_plus.h
+new file mode 100644
+index 00000000..6305430a
+--- /dev/null
++++ b/engines/scumm/remaster_plus.h
+@@ -0,0 +1,32 @@
++/* Dig Remaster - what hints and New Game+ know about the story.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef SCUMM_REMASTER_PLUS_H
++#define SCUMM_REMASTER_PLUS_H
++
++#include "scumm/scumm.h"
++
++namespace Scumm {
++
++/** Variables the scripts of the game leave alone. */
++enum {
++	kPlusActive = 500, kPlusRecords, kPlusDone1, kPlusDone2, kPlusUsed, kPlusUsedOn, kPlusFreed, kPlusChoice, kPlusMirrored, kPlusEnded, kPlusLast
++};
++
++enum { kRmPageMain, kRmPageHint, kRmPageStory };
++
++/** The state of the story, in the words of the tables. */
++struct Story {
++	ScummEngine *vm;
++	explicit Story(ScummEngine *v) : vm(v) {}
++	bool B(int n) const { return vm->readVar(0x8000 | n) != 0; }     ///< A flag of the scripts
++	int V(int n) const { return vm->readVar(n); }                    ///< A number of the scripts
++	int S(int obj) const { return vm->getState(obj); }               ///< How an object looks
++	bool C(int obj, int cls) const { return vm->getClass(obj, cls); }
++	bool HAS(int obj) const { return vm->getOwner(obj) == vm->VAR(vm->VAR_EGO); }
++	bool HAD(int obj) const { return vm->getOwner(obj) != 0xFF && vm->getOwner(obj) != 0x0F; } ///< Taken at some time
++	bool GONE(int obj) const { return HAD(obj) && !HAS(obj); }
++};
++
++} // End of namespace Scumm
++
++#endif
+diff --git a/engines/scumm/remaster_plus.inc b/engines/scumm/remaster_plus.inc
+new file mode 100644
+index 00000000..70bc056f
+--- /dev/null
++++ b/engines/scumm/remaster_plus.inc
+@@ -0,0 +1,123 @@
++/* Generated from tools/plus/story.txt. */
++static const PlusLine kLines[] = {
++	{ 'K', "You stand inside the ship of the first ones who heard me. They came from a dry world, nine of them, and they were kind. I showed them the crystals before I showed them the graves. That was my mistake. When the first of them died, the others brought him back. When the third came back, they no longer spoke to one another. They only counted. I closed the last pair of eyes myself." },
++	{ 'K', "We did not bury our own dead. After the crystals we had none. But our animals would not take the light. They looked at it, and they walked away to lie down in the dust. So this is the only graveyard on five islands. I came here often. It was the last place where something had ended as it should." },
++	{ 'K', "When they were gone I turned the locks around. Every key that lies here was cut for hands that would come through the Eye, from the other side. They read as we would read them in a mirror. Whoever opens these doors must first understand that he is not standing where I stood. Begin where the key ends." },
++	{ 'K', "The machines never asked why. That is what made them good servants, and that is why I was afraid of them. I took the lens out of the light with my own hands. Then I taught them new words. What was left is now up, what was up is now right. Not to stop you, stranger. Only to make you look at what you are doing before you do it." },
++	{ 'K', "He made it for a child. You should know that before you hate him. The child had been ill for a long time, and he was not a man who could sit beside a bed and wait. She opened her eyes and asked for water. We wept, all of us. It was years before somebody noticed that she never asked for anything else again." },
++	{ 'K', "The one whose bones lie here lived nine hundred years. He knew every star by name. In the end he knew the names, and not that they were beautiful. He had a room full of crystals, and he sat in front of the door so that no one could take them. It does not make you evil. It makes you small. It takes away everything that is not itself." },
++	{ 'K', "We chose the day when both moons cover one another. There was music on every bridge. They lay down in the grass, whole families, and held hands, and then only the bodies were there. It is a place without hours, he had promised, without hunger, without pain. He was right. There is also no morning there. How should they know that it is time to come home?" },
++	{ 'K', "I could not open the Eye alone. It takes one who has never lain down before it. So I hollowed out mountains and sent them to young worlds. In each I put four plates and a riddle. Children throw stones into a well to hear how deep it is. I threw stones into the dark, for longer than your people have had fire. You are the first splash I have heard." },
++	{ 'C', "I have asked them to seal me in. Not as a punishment. I am afraid that someone will need me, and that I will say yes. I gave them life without end, and they stopped living. I gave them a world without death, and they cannot find the door. Everything I made works. That is the terrible thing. If you wake me, ask me small questions." },
++	{ 'K', "They were bred to keep us away from the shore of the Eye, those of us who had changed our minds. That is the part we never wrote on any wall. Not everyone went gladly. Some of the families you see in the pictures are holding hands because someone is holding them. I was one of the painters. I painted them smiling." },
++	{ 'K', "I have seen it only once, so listen well. The crystal can be given back. It cannot be taken, and it cannot be fought. The one who carries it must open his own hand. For that somebody has to stay with him who wants nothing from him. No crystal, no answer, no forgiveness. Say his name. Say it as you did before. Then wait. He will not live. But it will be he who dies." },
++	{ 'K', "The city was so quiet that I heard the lamps. I walked over all five bridges and put them out. I took the eye part from the machine and hid it at the water, and I told only the one who had made it. I was not brave. I wanted to follow them, every night, for a thousand years. If I had left the door open, I would have gone." },
++	{ 'K', "So you have listened to all of it. Then you are more than a stone that fell into the well. Three things I ask, and you may refuse them all. Let your friend open his own hand. Open the Eye, and call them by their names. And when the crystals are in your hand for the last time, do not keep one for the road. That is how it begins. With one, for the road." },
++	{ 'L', "I know this rock. I know what it sounds like from the inside. And I haven't set foot on it yet." },
++	{ 'L', "Same sky, same silence. Last time I thought nobody was here. This time I'm listening." },
++	{ 'L', "That wasn't a recording. She was talking to me. All right, lady. I'll find the rest." },
++	{ 'L', "Ludger. I walked you into this twice now. That's twice too often." },
++	{ 'L', "Keys cut for the other side. So I read them backwards. From right to left." },
++	{ 'L', "New words for the machine. I'd better watch the lights, not the buttons." },
++	{ 'L', "A sick kid. It's always something you can't argue with." },
++	{ 'L', "He's breathing. So why do I feel like I just signed for something I didn't read?" },
++	{ 'L', "Funny. My hands were cold a minute ago." },
++	{ 'L', "I should put these away. In a minute. They're no weight at all." },
++	{ 'L', "I caught myself counting them. I don't remember starting." },
++	{ 'L', "Everything's so clear now. That's what worries me." },
++	{ 'L', "I've got more of these than I need. I know exactly how many. That's not like me." },
++	{ 'B', "You look at me as if you were counting my fingers, Commander." },
++	{ 'L', "Just making sure you're all here, Ludger." },
++	{ 'B', "I am here. More than ever, I think. Why does that make you sad?" },
++	{ 'M', "You keep stopping in front of bare walls, Boston. What do you see there?" },
++	{ 'L', "Somebody who stayed behind to turn off the lights." },
++	{ 'M', "That's either a very good line or a very bad concussion." },
++	{ 'M', "If they all went on one day, then somebody must have decided who doesn't get to stay." },
++	{ 'L', "There's a woman who tried to stop it. She's the one who called us." },
++	{ 'M', "Then I want an interview." },
++	{ 'L', "He sat in front of the door so no one could take them. That's not a story about somebody else any more." },
++	{ 'L', "They bred that thing to keep people from changing their minds." },
++	{ 'L', "A man should scream when you do that to him. He asked if his crystals were safe." },
++	{ 'L', "Small questions, he said. All right. Where did you put the key to the way home?" },
++	{ 'L', "It got dark while I wasn't looking. She did say she put out the lamps." },
++	{ 'L', "That storm wasn't here the last time. Something knows we're coming." },
++	{ 'L', "Both moons, one on top of the other. That's the day they all lay down." },
++	{ 'L', "Twelve. There's one more. She'd want it to be where it all ended. The machine room." },
++	{ 'M', "You just sat there with him. You didn't ask him for a thing." },
++	{ 'L', "It was the hardest thing I ever did, and I once landed a shuttle on one wheel." },
++	{ 'L', "I know what you said, Maggie. I know what they do. My hand's already in my pocket." },
++	{ 'L', "Ludger." },
++	{ 'B', "Don't you come closer! I know what you want!" },
++	{ 'L', "I don't want anything. I'm going to sit down here for a while." },
++	{ 'B', "It is a trick. You want the part. You want my crystals." },
++	{ 'L', "You told me once about your father's garden. In Tübingen. The plums." },
++	{ 'B', "They were always too sour. He was so proud of them. We ate them all the same." },
++	{ 'B', "Boston. I cannot feel my hand. The one I still have." },
++	{ 'L', "I know. I'm here." },
++	{ 'B', "How strange. It is so light, when one opens it. Would you stay until it is dark?" },
++	{ 'L', "I'm not going anywhere." },
++	{ 'L', "They tell you the Eye takes you anywhere in space. Nobody mentions that it remembers. I went through it once, and it kept me. Everything I said, everyone I lost. And then one morning I'm back in the shuttle, with the coffee still warm." },
++	{ 'L', "I used one of them. Maybe two. I still know the number, and I think I always will. But I sleep." },
++	{ 'L', "They gave me a medal and a desk. Some nights I stand at the window, and my hand closes around something that isn't there." },
++	{ 'L', "I told them I left them all on Cocytus. I told Maggie, too. There's a loose board under my bed. I only look. I only count them." },
++	{ 'M', "I remember the light, Boston. And then I remember being thirsty, for nothing. Don't ever do that to anyone again. Not even for love." },
++	{ 'B', "I remember all of it, Commander. I remember that nobody pushed me. I should like to stay here a while. There is a library, and at last I have time." },
++	{ 'L', "For a moment it's the brightest thing I've ever seen. Then it's just sand." },
++	{ 'K', "Thank you. Now it is a graveyard like any other. Now something can grow here. Listen. Do you hear that? Somebody is late for supper, and somebody else is calling her name." },
++	{ 'K', "Go home, Boston Low. And if a stone falls into your well one day, be kind to whoever threw it." },
++	{ 'K', "One, for the road. I understand. I have nothing left to teach you, then." },
++};
++static const PlusRecord kRecords[] = {
++	{ 19, 236, 96, "The Strangers", 0 },
++	{ 20, 112, 92, "The Faithful Ones", 1 },
++	{ 23, 520, 84, "The Keys", 2 },
++	{ 27, 226, 130, "The Servants", 3 },
++	{ 30, 196, 118, "The First Crystal", 4 },
++	{ 33, 206, 112, "The Hunger", 5 },
++	{ 68, 246, 96, "The Day of Departure", 6 },
++	{ 26, 372, 112, "The Call", 7 },
++	{ 58, 196, 104, "The Inventor", 8 },
++	{ 44, 300, 96, "The Watchers", 9 },
++	{ 57, 100, 112, "Giving Back", 10 },
++	{ 75, 404, 88, "The Last Night", 11 },
++	{ 73, 150, 118, "The Keeper", 12 },
++};
++static const PlusScene kScenes[] = {
++	{ "start", PLUS_IF(ROOM(2) && !B(28)), 13, 1 },
++	{ "canyon", PLUS_IF(ROOM(15) && B(37) && B(46)), 14, 1 },
++	{ "first", PLUS_IF(NREC == 1), 15, 1 },
++	{ "nexus", PLUS_IF(ROOM(23) && S(121) == 1 && !B(18)), 16, 1 },
++	{ "mirror", PLUS_IF(REC(3) && ROOM(23) && !(S(175) == 1)), 17, 1 },
++	{ "robot", PLUS_IF(ROOM(27) && REC(4) && !B(39)), 18, 1 },
++	{ "child", PLUS_IF(REC(5)), 19, 1 },
++	{ "use1", PLUS_IF(USED == 1), 20, 1 },
++	{ "use2", PLUS_IF(USED == 2), 21, 1 },
++	{ "use3", PLUS_IF(USED == 3), 22, 1 },
++	{ "use4", PLUS_IF(USED == 4), 23, 1 },
++	{ "use5", PLUS_IF(USED >= 5), 24, 1 },
++	{ "many", PLUS_IF(V(280) > 6 && USED >= 2), 25, 1 },
++	{ "brinkback", PLUS_IF(B(18) && BRI && ROOM(23)), 26, 3 },
++	{ "maggie1", PLUS_IF(MAG && NREC >= 2 && B(39)), 29, 3 },
++	{ "maggie2", PLUS_IF(MAG && REC(7) && B(94)), 32, 3 },
++	{ "brinkgone", PLUS_IF(V(315) >= 12 && ROOM(57)), 35, 1 },
++	{ "spider", PLUS_IF(REC(10) && B(73)), 36, 1 },
++	{ "hand", PLUS_IF(B(19) && B(89)), 37, 1 },
++	{ "creator", PLUS_IF(B(101) && REC(9)), 38, 1 },
++	{ "night", PLUS_IF(NIGHT && OUT), 39, 1 },
++	{ "storm", PLUS_IF(STORM && OUT), 40, 1 },
++	{ "eclipse", PLUS_IF(ECLIPSE && OUT), 41, 1 },
++	{ "eleven", PLUS_IF(NREC == 12), 42, 1 },
++	{ "promise", PLUS_IF(C(5, 12) && FREED && MAG), 43, 2 },
++	{ "maggiedead", PLUS_IF(B(120) && !(S(501) == 0) && USED >= 1), 45, 1 },
++};
++static const PlusScene kCalls[] = {
++	{ "free", nullptr, 46, 10 },
++	{ "prologue", nullptr, 56, 1 },
++	{ "end_clean", nullptr, 57, 1 },
++	{ "end_mid", nullptr, 58, 1 },
++	{ "end_heavy", nullptr, 59, 1 },
++	{ "end_maggie", nullptr, 60, 1 },
++	{ "end_brink", nullptr, 61, 1 },
++	{ "end_break", nullptr, 62, 3 },
++	{ "end_keep", nullptr, 65, 1 },
++};
 diff --git a/engines/scumm/room.cpp b/engines/scumm/room.cpp
-index 9145b896..8a4e8707 100644
+index 9145b896..cffae0d9 100644
 --- a/engines/scumm/room.cpp
 +++ b/engines/scumm/room.cpp
-@@ -190,6 +190,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+@@ -43,6 +43,8 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+ 	int i, where;
+ 
+ 	debugC(DEBUG_GENERAL, "Loading room %d", room);
++	if (_rmWide)
++		rmPlusRoom(room);
+ 
+ #ifdef ENABLE_SCUMM_7_8
+ 	if (_game.version >= 7) {
+@@ -190,6 +192,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
  	setupRoomSubBlocks();
  	resetRoomSubBlocks();
  
@@ -30263,10 +32229,20 @@ index 9145b896..8a4e8707 100644
  
  	resetRoomObjects();
 diff --git a/engines/scumm/saveload.cpp b/engines/scumm/saveload.cpp
-index d1d7a764..6a042cea 100644
+index d1d7a764..34b97aab 100644
 --- a/engines/scumm/saveload.cpp
 +++ b/engines/scumm/saveload.cpp
-@@ -931,6 +931,8 @@ bool ScummEngine::loadState(int slot, bool compat, Common::String &filename) {
+@@ -204,6 +204,9 @@ bool ScummEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+ 	}
+ #endif
+ 
++	if (rmPlusLocked()) // controls are switched off by us, not by the scripts
++		return false;
++
+ 	// Disallow saving in v0-v3 games when a 'prequel' to a cutscene is shown.
+ 	// This is a blank screen with text, and while this is shown, saving should
+ 	// be disabled, as no room is set.
+@@ -931,6 +934,8 @@ bool ScummEngine::loadState(int slot, bool compat, Common::String &filename) {
  	}
  #endif
  
@@ -30275,7 +32251,7 @@ index d1d7a764..6a042cea 100644
  	// Restore the virtual screens and force a fade to black.
  	initScreens(0, _screenHeight);
  
-@@ -1722,7 +1724,7 @@ void ScummEngine::saveLoadWithSerializer(Common::Serializer &s) {
+@@ -1722,9 +1727,12 @@ void ScummEngine::saveLoadWithSerializer(Common::Serializer &s) {
  		}
  
  		updateCursor();
@@ -30283,7 +32259,26 @@ index d1d7a764..6a042cea 100644
 +		_system->warpMouse(x + _rmBorder, y);
  	}
  
++	if (s.isLoading())
++		rmPlusLoaded();
++
  	// Before V61, we re-used the _haveMsg flag to handle "alternative" speech
+ 	// sound files (see charset code 10).
+ 	if (s.isLoading() && s.getVersion() < VER(61)) {
+diff --git a/engines/scumm/script.cpp b/engines/scumm/script.cpp
+index bd3c285c..661814a2 100644
+--- a/engines/scumm/script.cpp
++++ b/engines/scumm/script.cpp
+@@ -62,6 +62,9 @@ void ScummEngine::runScript(int script, bool freezeResistant, bool recursive, in
+ 	if (!script)
+ 		return;
+ 
++	if (_rmWide && rmPlusScript(script, lvarptr))
++		return;
++
+ 	if (!recursive)
+ 		stopScript(script);
+ 
 diff --git a/engines/scumm/script_v6.cpp b/engines/scumm/script_v6.cpp
 index e1e99d50..420a8456 100644
 --- a/engines/scumm/script_v6.cpp
@@ -30306,7 +32301,7 @@ index e1e99d50..420a8456 100644
  			byte pixel = *vs->getPixels(args[1], args[2]);
  			push(pixel);
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..17fa60bd 100644
+index d1baa70b..0d013617 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -30434,7 +32429,15 @@ index d1baa70b..17fa60bd 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4476,6 +4518,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4198,6 +4240,7 @@ void ScummEngine::scummLoop_handleSound() {
+ #ifdef ENABLE_SCUMM_7_8
+ void ScummEngine_v7::scummLoop_handleSound() {
+ 	ScummEngine_v6::scummLoop_handleSound();
++	rmPlaceVoice();
+ 	if (_imuseDigital) {
+ 		_imuseDigital->flushTracks();
+ 		_imuseDigital->refreshScripts();
+@@ -4476,6 +4519,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -30446,10 +32449,18 @@ index d1baa70b..17fa60bd 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..5901a616 100644
+index 356a3602..c27644ab 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
-@@ -514,6 +514,28 @@ enum ScummAction {
+@@ -30,6 +30,7 @@
+ #include "common/savefile.h"
+ #include "common/keyboard.h"
+ #include "common/mutex.h"
++#include "common/ptr.h"
+ #include "common/random.h"
+ #include "common/rect.h"
+ #include "common/rendermode.h"
+@@ -514,6 +515,29 @@ enum ScummAction {
  	kScummActionInsaneBack,
  	kScummActionInsaneSkip,
  
@@ -30474,11 +32485,21 @@ index 356a3602..5901a616 100644
 +	kScummActionRmLabels,
 +	kScummActionRmSubtitles,
 +	kScummActionRmFill,
++	kScummActionRmHint,
 +
  	kScummActionCount
  };
  
-@@ -1374,6 +1396,45 @@ public:
+@@ -535,6 +559,8 @@ extern const char *const insaneKeymapId;
+  */
+ class ScummEngine : public Engine, public Common::Serializable {
+ 	friend class ScummDebugger;
++	friend struct Story;
++	friend struct PlusStory;
+ 	friend class CharsetRenderer;
+ 	friend class CharsetRendererClassic;
+ 	friend class CharsetRendererTownsClassic;
+@@ -1374,6 +1400,80 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -30503,11 +32524,43 @@ index 356a3602..5901a616 100644
 +	int _rmPadX = -1, _rmPadY = -1;
 +	void rmPanel(int panel);
 +	void rmMessage(const Common::String &text);
-+	void rmMenu(bool title);
++	void rmMenu(bool title, int page = 0);
++	struct RmPlusState &rmPlusState();   ///< New Game+, see remaster_plus.cpp
++	bool rmPlusOn() const;
++	void rmPlusBegin();
++	void rmPlusLoaded();
++	bool rmPlusLocked() const;
++	void rmPlusTick();
++	void rmPlusTalk(uint32 now);
++	void rmPlusSay(int first, int count, bool lock);
++	void rmPlusRoom(int room);
++	bool rmPlusScript(int script, int *args);
++	void rmPlusMirror();
++	void rmPlusRecord(int n, bool found);
++	void rmPlusVoice(int line);
++	void rmPlusFree();
++	void rmPlusEpilogue();
++	int rmPlusPage(const char *heading, const char *title, const Common::String &text, int line, const char *const *items);
++	const char *rmPlusTitle(int n) const;
++	bool rmPlusFound(int n) const;
++	int rmPlusLights(int *id, int *x, int *y) const;
++	Common::String rmPlusLightName(int id) const;
++	bool rmPlusClick(const Common::Point &mouse);
++	Common::String rmPlusStatus() const;
++	void rmHintSteps(Common::Array<int> &list) const;
++	Common::String rmHintText(int step, int level) const;
 +	void rmMenuBuild(int screen);
 +	bool rmMenuActivate(int direction);
 +	void rmLoadLogo();
 +	int _rmScreen = 0;
++	int _rmPage = 0;                     ///< The menu was opened just for this page
++	Common::SharedPtr<struct RmPlusState> _rmPlus;
++	Common::String _rmStoryHeading;
++	Common::Array<Common::String> _rmStoryBody, _rmStoryItems;
++	bool _rmStoryArt = false;
++	int _rmStoryPick = -1, _rmStoryVoice = -1;
++	int _rmHintStep = -1;                ///< What the hints are about
++	byte _rmHintLevel[128] = {};         ///< How much was told already
 +	int _rmOverwrite = -1, _rmReturn = 0;
 +	bool _rmMenuBack = false;
 +	bool _rmStarted = false;
@@ -30519,6 +32572,9 @@ index 356a3602..5901a616 100644
 +	Common::Point _rmLastClickPos;
 +	int _rmHotspot = -1;
 +	void rmTrackActor(const Actor *a);
++	int rmPan(const Actor *a);
++	void rmPlaceVoice();
++	int _rmVoicePan = -1;
 +	Common::Array<byte> _rmPreBlast;
 +	Common::Array<byte> _rmPreActor, _rmOwner; ///< Which actor drew a pixel, parallel to the main screen
  	int _screenTop = 0;
@@ -30707,6 +32763,19 @@ index 1c646316..e8060f90 100644
  
  	release();
  
+diff --git a/engines/scumm/sound.cpp b/engines/scumm/sound.cpp
+index 9f57f146..8cb3a8b2 100644
+--- a/engines/scumm/sound.cpp
++++ b/engines/scumm/sound.cpp
+@@ -409,6 +409,8 @@ void Sound::processSfxQueues() {
+ 				int volume = a->_talkVolume;
+ 				int frequency = a->_talkFrequency;
+ 				int pan = a->_talkPan;
++				if (pan == 64 && _vm->rmPan(a) >= 0)
++					pan = _vm->rmPan(a);
+ 				if (_vm->_imuseDigital->isSoundRunning(kTalkSoundID)) {
+ 					if (_vm->VAR(_vm->VAR_VOICE_MODE) == 2)
+ 						volume = 0;
 diff --git a/engines/scumm/string.cpp b/engines/scumm/string.cpp
 index ebb998ec..7f1c481c 100644
 --- a/engines/scumm/string.cpp
@@ -30893,10 +32962,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..142c752f
+index 00000000..23c0bf89
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,94 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -30921,6 +32990,13 @@ index 00000000..142c752f
 +	g_state.videoFill = !ConfMan.getBool("remaster_video_original");
 +	ConfMan.registerDefault("remaster_video_60", true);
 +	g_state.videoSmooth = ConfMan.getBool("remaster_video_60");
++	ConfMan.registerDefault("remaster_space", true);
++	g_state.space3d = ConfMan.getBool("remaster_space");
++	g_state.fade = 1;
++	ConfMan.registerDefault("remaster_living", true);
++	g_state.living = ConfMan.getBool("remaster_living");
++	ConfMan.registerDefault("remaster_actors_60", true);
++	g_state.smoothActors = ConfMan.getBool("remaster_actors_60");
 +	ConfMan.registerDefault("remaster_language", "en");
 +	g_state.language = ConfMan.get("remaster_language") == "pl" ? kPolish : kEnglish;
 +	ConfMan.registerDefault("remaster_fill", false);
@@ -30986,10 +33062,10 @@ index 00000000..142c752f
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..51e87f95
+index 00000000..27652a44
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,186 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -31025,6 +33101,11 @@ index 00000000..51e87f95
 +	int left, right, top, bottom;
 +	bool shadow;       ///< Stands on the walkable floor
 +	int pixels;        ///< Visible size
++};
++
++/** A small light in the scene that wants to be found. */
++struct Glint {
++	int x, y, kind;    ///< kind 1: a thing, 0: a memory
 +};
 +
 +struct Hotspot {
@@ -31064,6 +33145,13 @@ index 00000000..51e87f95
 +	int hoverX, hoverY;
 +	char caption[768];               ///< Large subtitle
 +	int panel, panelScroll;
++	char story[768];                 ///< What is said in New Game+, UTF-8
++	Glint glints[4];
++	int numGlints;
++	float night, storm, eclipse;     ///< The weather of New Game+, 0..1
++	float flash;                     ///< Lightning
++	float taint;                     ///< What the crystals have done to the one who uses them
++	float fade;                      ///< 1 is the full picture
 +	char toast[96];                  ///< Short message, UTF-8
 +	uint32 toastTime;
 +	char message[256];               ///< Text of kPanelMessage
@@ -31083,6 +33171,10 @@ index 00000000..51e87f95
 +	int style;         ///< See Style
 +	int language;      ///< Of everything that is written; the voices are English
 +	bool hd, effects, audio, labels, bigSubtitles, fill, videoFill;
++	bool space3d;                    ///< Voices come from where the speaker stands, and echo in caves
++	float echo;                      ///< 0..1, how much this place echoes
++	bool living;                     ///< Clouds, plants, stars and mist move
++	bool smoothActors;               ///< Pictures between two of an animation
 +	bool videoSmooth;                ///< Movies move at the rate of the display
 +};
 +
@@ -31103,11 +33195,13 @@ index 00000000..51e87f95
 +/** The remaster's own menu. The engine fills it in, the renderer draws it. */
 +struct Menu {
 +	bool open, title;                ///< title: the start screen, without a game behind it
-+	int layout;                      ///< 0 main, 1 options, 2 saved games
++	bool art;                        ///< The picture of the start screen behind a page of the story
++	int layout;                      ///< 0 main, 1 options, 2 saved games, 3 a page of text
 +	Common::String heading, hint;
++	Common::Array<Common::String> body; ///< Text above the lines: titles and what belongs to them in turn, already translated
 +	Common::Array<MenuItem> items;
 +	int selected, first, visible;
-+	Menu() : open(false), title(false), layout(0), selected(0), first(0), visible(0) {}
++	Menu() : open(false), title(false), art(false), layout(0), selected(0), first(0), visible(0) {}
 +};
 +extern Menu &g_menu;
 +

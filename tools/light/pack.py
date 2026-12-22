@@ -1,5 +1,6 @@
 import pickle,cv2,numpy as np,struct,zlib,sys
 from lights import L,SUN,W
+from life import life
 O=pickle.load(open('final.pkl','rb')); KIND={'s':0,'p':1,'f':2,'w':3}; out=b''; n=0
 for k,o in sorted(O.items()):
     G,w=o['G'],o['w']; img=o['img'].astype(np.float32)/255; H=G-np.mgrid[0:200,0:w][0]
@@ -20,6 +21,6 @@ for k,o in sorted(O.items()):
     b=dd.tobytes(); a8=np.frombuffer(b,np.uint8)
     far=np.round(cv2.GaussianBlur(o['far'],(0,0),.6)*63).astype(np.uint8); f8=np.diff(far.astype(np.int16),axis=1,prepend=0).astype(np.uint8)
     wat=o['water'].astype(np.uint8)*(2 if k==61 else 1)+o['floor'].astype(np.uint8)*4
-    z=zlib.compress(a8[0::2].tobytes()+a8[1::2].tobytes()+f8.tobytes()+wat.tobytes(),9)
+    z=zlib.compress(a8[0::2].tobytes()+a8[1::2].tobytes()+f8.tobytes()+wat.tobytes()+life(k,o['img'],w).tobytes(),9)
     out+=struct.pack('<iiii4fi',k,w,len(ls),len(z),*sun,0)+b''.join(ls)+z; n+=1
-open(sys.argv[1],'wb').write(b'DRL1'+struct.pack('<i',n)+out); print(n,'rooms',len(out)//1024,'KB')
+open(sys.argv[1],'wb').write(b'DRL2'+struct.pack('<i',n)+out); print(n,'rooms',len(out)//1024,'KB')

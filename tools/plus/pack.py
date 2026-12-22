@@ -1,0 +1,17 @@
+# story.txt + recordings -> memory.dat, remaster_plus.inc, ../pl/plus_ui.txt
+import json,struct,subprocess,sys,re,os
+import numpy as np
+sys.path.insert(0,'/home/claude/work/plus'); from parse import parse; from sfx import S,SR
+P=parse(); C=json.load(open('/home/claude/work/plus/cuts.json')); who={i:w for e in P for (w,_,_),i in zip(e['lines'],e['ids'])}
+ALIEN='highpass=f=70,asplit=3[a][b][c];[b]asetrate=44100*0.5,aresample=44100,atempo=2.0,volume=0.30[l];[c]aecho=0.8:0.5:37|61|113:0.35|0.28|0.2,volume=0.42[e];[a][l][e]amix=inputs=3:duration=first:normalize=0,'
+def wav(pcm16):
+    p=subprocess.run(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','adpcm_ima_wav','-block_size','1024','-bitexact','-f','wav','/tmp/x.wav','-y'],input=pcm16); return open('/tmp/x.wav','rb').read()
+B={}
+for i,w in who.items():
+    f,s,e=C[str(i)]; fl=(ALIEN if w in 'KC' else 'highpass=f=80,')+'loudnorm=I=-19:TP=-2:LRA=9,aresample=%d,aformat=sample_fmts=s16'%SR
+    x=subprocess.run(['ffmpeg','-loglevel','error','-ss',str(s),'-t',str(e-s),'-i','/home/claude/work/plus/raw/%s.mp3'%f,'-filter_complex',fl,'-f','s16le','-ac','1','-'],capture_output=True); assert not x.stderr,x.stderr
+    a=np.frombuffer(x.stdout,np.int16).astype(float); g=np.where(np.abs(a)>250)[0]; a=a[max(0,g[0]-1200):g[-1]+(9000 if w in 'KC' else 3600)]; n=min(400,len(a)); a[:n]*=np.linspace(0,1,n); a[-2400:]*=np.linspace(1,0,2400); B[i]=wav(a.astype(np.int16).tobytes())
+for k,x in S.items(): B[k]=wav((np.clip(x,-1,1)*32000).astype(np.int16).tobytes())
+off=8+12*len(B); idx=b''; dat=b''
+for k in sorted(B): idx+=struct.pack('<III',k,off+len(dat),len(B[k])); dat+=B[k]
+open('/home/claude/src/scummvm/dists/engine-data/memory.dat','wb').write(b'DRM1'+struct.pack('<I',len(B))+idx+dat); print(len(B),'sounds',(off+len(dat))//1024,'KB')

@@ -1,6 +1,8 @@
 Tools that made the data files. None of them contains anything from the game; they need your own copy.
 
 - `convert-model.py`: the image network for ncnn
-- `light/`: shape of the rooms (Depth Anything V2 small, Apache-2.0), light sources, `light.dat`
+- `light/`: shape of the rooms (Depth Anything V2 small, Apache-2.0), light sources, moving parts of the backgrounds, `light.dat`
 - `movies/`: movement between movie frames (RIFE 4.6, MIT), `movies60.dat`
 - `polish/`: Polish texts by the tag of the line, `polish.dat`
+- `hints/`: the hints and the conditions they appear under; `test.py` plays through the story and looks for gaps
+- `plus/`: the text of New Game+, `memory.dat`. The recordings were made with ElevenLabs and are not kept here, the finished sounds are in `data/memory.dat`

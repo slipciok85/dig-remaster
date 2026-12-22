@@ -1,0 +1,186 @@
+# New Game+ "Memory of the Eye". English line, then Polish line.
+# R number | room x y | English title | Polish title          a record. K the Keeper, C the Inventor
+R 1 | 19 236 96 | The Strangers | Obcy
+K You stand inside the ship of the first ones who heard me. They came from a dry world, nine of them, and they were kind. I showed them the crystals before I showed them the graves. That was my mistake. When the first of them died, the others brought him back. When the third came back, they no longer spoke to one another. They only counted. I closed the last pair of eyes myself.
+Stoisz we wnętrzu statku pierwszych, którzy mnie usłyszeli. Przybyli z suchego świata, było ich dziewięcioro i byli dobrzy. Pokazałam im kryształy, zanim pokazałam im groby. To był mój błąd. Gdy pierwszy z nich umarł, pozostali go przywrócili. Gdy wrócił trzeci, nie rozmawiali już ze sobą. Tylko liczyli. Ostatnią parę oczu zamknęłam sama.
+R 2 | 20 112 92 | The Faithful Ones | Wierni
+K We did not bury our own dead. After the crystals we had none. But our animals would not take the light. They looked at it, and they walked away to lie down in the dust. So this is the only graveyard on five islands. I came here often. It was the last place where something had ended as it should.
+Nie grzebaliśmy naszych zmarłych. Odkąd mieliśmy kryształy, nie było kogo grzebać. Ale nasze zwierzęta nie chciały przyjąć światła. Patrzyły na nie i odchodziły, by położyć się w pyle. Dlatego to jedyny cmentarz na pięciu wyspach. Często tu przychodziłam. Było to ostatnie miejsce, w którym coś skończyło się tak, jak powinno.
+R 3 | 23 520 84 | The Keys | Klucze
+K When they were gone I turned the locks around. Every key that lies here was cut for hands that would come through the Eye, from the other side. They read as we would read them in a mirror. Whoever opens these doors must first understand that he is not standing where I stood. Begin where the key ends.
+Kiedy odeszli, odwróciłam zamki. Każdy klucz, który tu leży, wycięto dla rąk, które nadejdą przez Oko, z drugiej strony. Czyta się je jak w lustrze. Kto chce otworzyć te drzwi, musi najpierw zrozumieć, że nie stoi tam, gdzie stałam ja. Zacznij tam, gdzie klucz się kończy.
+R 4 | 27 226 130 | The Servants | Słudzy
+K The machines never asked why. That is what made them good servants, and that is why I was afraid of them. I took the lens out of the light with my own hands. Then I taught them new words. What was left is now up, what was up is now right. Not to stop you, stranger. Only to make you look at what you are doing before you do it.
+Maszyny nigdy nie pytały dlaczego. To czyniło z nich dobre sługi i dlatego się ich bałam. Własnymi rękami wyjęłam soczewkę ze światła. Potem nauczyłam je nowych słów. Co było lewo, jest teraz górą, co było górą, jest teraz prawo. Nie po to, by cię zatrzymać, obcy. Tylko po to, byś spojrzał na to, co robisz, zanim to zrobisz.
+R 5 | 30 196 118 | The First Crystal | Pierwszy kryształ
+K He made it for a child. You should know that before you hate him. The child had been ill for a long time, and he was not a man who could sit beside a bed and wait. She opened her eyes and asked for water. We wept, all of us. It was years before somebody noticed that she never asked for anything else again.
+Stworzył go dla dziecka. Powinieneś to wiedzieć, zanim go znienawidzisz. Dziecko długo chorowało, a on nie był człowiekiem, który potrafi siedzieć przy łóżku i czekać. Otworzyła oczy i poprosiła o wodę. Płakaliśmy, my wszyscy. Minęły lata, zanim ktoś zauważył, że nigdy więcej o nic nie poprosiła.
+R 6 | 33 206 112 | The Hunger | Głód
+K The one whose bones lie here lived nine hundred years. He knew every star by name. In the end he knew the names, and not that they were beautiful. He had a room full of crystals, and he sat in front of the door so that no one could take them. It does not make you evil. It makes you small. It takes away everything that is not itself.
+Ten, którego kości tu leżą, żył dziewięćset lat. Znał każdą gwiazdę po imieniu. Pod koniec znał imiona, ale nie wiedział już, że są piękne. Miał pokój pełen kryształów i siedział przed drzwiami, by nikt ich nie zabrał. To nie czyni cię złym. To czyni cię małym. Zabiera wszystko, co nie jest nim samym.
+R 7 | 68 246 96 | The Day of Departure | Dzień Odejścia
+K We chose the day when both moons cover one another. There was music on every bridge. They lay down in the grass, whole families, and held hands, and then only the bodies were there. It is a place without hours, he had promised, without hunger, without pain. He was right. There is also no morning there. How should they know that it is time to come home?
+Wybraliśmy dzień, w którym oba księżyce zasłaniają się nawzajem. Na każdym moście grała muzyka. Kładli się w trawie całymi rodzinami, trzymali się za ręce, a potem były tam już tylko ciała. To miejsce bez godzin, obiecał, bez głodu, bez bólu. Miał rację. Nie ma tam też poranka. Skąd mają wiedzieć, że czas wracać do domu?
+R 8 | 26 372 112 | The Call | Wezwanie
+K I could not open the Eye alone. It takes one who has never lain down before it. So I hollowed out mountains and sent them to young worlds. In each I put four plates and a riddle. Children throw stones into a well to hear how deep it is. I threw stones into the dark, for longer than your people have had fire. You are the first splash I have heard.
+Nie mogłam otworzyć Oka sama. Trzeba do tego kogoś, kto nigdy się przed nim nie położył. Wydrążyłam więc góry i wysłałam je do młodych światów. W każdej umieściłam cztery płyty i zagadkę. Dzieci rzucają kamienie do studni, by usłyszeć, jak jest głęboka. Ja rzucałam kamienie w ciemność, dłużej, niż twój lud zna ogień. Jesteś pierwszym pluskiem, jaki usłyszałam.
+R 9 | 58 196 104 | The Inventor | Wynalazca
+C I have asked them to seal me in. Not as a punishment. I am afraid that someone will need me, and that I will say yes. I gave them life without end, and they stopped living. I gave them a world without death, and they cannot find the door. Everything I made works. That is the terrible thing. If you wake me, ask me small questions.
+Poprosiłem, żeby mnie zapieczętowali. Nie za karę. Boję się, że ktoś będzie mnie potrzebował, a ja się zgodzę. Dałem im życie bez końca i przestali żyć. Dałem im świat bez śmierci i nie potrafią znaleźć drzwi. Wszystko, co stworzyłem, działa. To jest najstraszniejsze. Jeśli mnie obudzisz, zadawaj mi małe pytania.
+R 10 | 44 300 96 | The Watchers | Strażnicy
+K They were bred to keep us away from the shore of the Eye, those of us who had changed our minds. That is the part we never wrote on any wall. Not everyone went gladly. Some of the families you see in the pictures are holding hands because someone is holding them. I was one of the painters. I painted them smiling.
+Wyhodowano ich, by trzymali z dala od brzegu Oka tych z nas, którzy zmienili zdanie. Tej części nie zapisaliśmy na żadnej ścianie. Nie wszyscy odeszli z radością. Niektóre rodziny, które widzisz na obrazach, trzymają się za ręce, bo ktoś ich trzyma. Byłam jedną z malarek. Namalowałam ich uśmiechniętych.
+R 11 | 57 100 112 | Giving Back | Oddanie
+K I have seen it only once, so listen well. The crystal can be given back. It cannot be taken, and it cannot be fought. The one who carries it must open his own hand. For that somebody has to stay with him who wants nothing from him. No crystal, no answer, no forgiveness. Say his name. Say it as you did before. Then wait. He will not live. But it will be he who dies.
+Widziałam to tylko raz, więc słuchaj uważnie. Kryształ można oddać. Nie można go odebrać ani z nim walczyć. Ten, kto go nosi, musi sam otworzyć dłoń. Dlatego ktoś musi przy nim zostać, kto niczego od niego nie chce. Ani kryształu, ani odpowiedzi, ani przebaczenia. Wypowiedz jego imię. Tak jak dawniej. Potem czekaj. On nie przeżyje. Ale to on sam umrze.
+R 12 | 75 404 88 | The Last Night | Ostatnia noc
+K The city was so quiet that I heard the lamps. I walked over all five bridges and put them out. I took the eye part from the machine and hid it at the water, and I told only the one who had made it. I was not brave. I wanted to follow them, every night, for a thousand years. If I had left the door open, I would have gone.
+Miasto było tak ciche, że słyszałam lampy. Przeszłam wszystkie pięć mostów i zgasiłam je. Wyjęłam z maszyny część Oka i ukryłam ją nad wodą, a powiedziałam o tym tylko temu, kto ją stworzył. Nie byłam odważna. Chciałam pójść za nimi, każdej nocy, przez tysiąc lat. Gdybym zostawiła drzwi otwarte, poszłabym.
+R 13 | 73 150 118 | The Keeper | Strażniczka
+K So you have listened to all of it. Then you are more than a stone that fell into the well. Three things I ask, and you may refuse them all. Let your friend open his own hand. Open the Eye, and call them by their names. And when the crystals are in your hand for the last time, do not keep one for the road. That is how it begins. With one, for the road.
+A więc wysłuchałeś wszystkiego. Jesteś zatem kimś więcej niż kamieniem, który wpadł do studni. Proszę o trzy rzeczy i wszystkich możesz odmówić. Pozwól swojemu przyjacielowi otworzyć własną dłoń. Otwórz Oko i zawołaj ich po imieniu. A gdy ostatni raz będziesz trzymał kryształy w dłoni, nie zostawiaj sobie jednego na drogę. Tak to się zaczyna. Od jednego, na drogę.
+
+# S name | condition : somebody says something, once. L Low, M Maggie, B Brink
+S start | ROOM(2) && !B(28)
+L I know this rock. I know what it sounds like from the inside. And I haven't set foot on it yet.
+Znam tę skałę. Wiem, jak brzmi od środka. A jeszcze nie postawiłem na niej stopy.
+S canyon | ROOM(15) && B(37) && B(46)
+L Same sky, same silence. Last time I thought nobody was here. This time I'm listening.
+To samo niebo, ta sama cisza. Ostatnim razem myślałem, że nikogo tu nie ma. Tym razem słucham.
+S first | NREC == 1
+L That wasn't a recording. She was talking to me. All right, lady. I'll find the rest.
+To nie było nagranie. Ona mówiła do mnie. No dobrze. Znajdę resztę.
+S nexus | ROOM(23) && S(121) == 1 && !B(18)
+L Ludger. I walked you into this twice now. That's twice too often.
+Ludger. Wciągnąłem cię w to już drugi raz. O dwa razy za dużo.
+S mirror | REC(3) && ROOM(23) && !(S(175) == 1)
+L Keys cut for the other side. So I read them backwards. From right to left.
+Klucze wycięte dla drugiej strony. Czyli czytam je wspak. Od prawej do lewej.
+S robot | ROOM(27) && REC(4) && !B(39)
+L New words for the machine. I'd better watch the lights, not the buttons.
+Nowe słowa dla maszyny. Lepiej patrzeć na światełka, nie na przyciski.
+S child | REC(5)
+L A sick kid. It's always something you can't argue with.
+Chore dziecko. Zawsze jest coś, z czym nie da się dyskutować.
+S use1 | USED == 1
+L He's breathing. So why do I feel like I just signed for something I didn't read?
+Oddycha. To czemu czuję się, jakbym podpisał coś, czego nie przeczytałem?
+S use2 | USED == 2
+L Funny. My hands were cold a minute ago.
+Dziwne. Jeszcze przed chwilą miałem zimne ręce.
+S use3 | USED == 3
+L I should put these away. In a minute. They're no weight at all.
+Powinienem je schować. Za chwilę. Prawie nic nie ważą.
+S use4 | USED == 4
+L I caught myself counting them. I don't remember starting.
+Przyłapałem się na tym, że je liczę. Nie pamiętam, kiedy zacząłem.
+S use5 | USED >= 5
+L Everything's so clear now. That's what worries me.
+Wszystko jest teraz takie wyraźne. I to mnie martwi.
+S many | V(280) > 6 && USED >= 2
+L I've got more of these than I need. I know exactly how many. That's not like me.
+Mam ich więcej, niż potrzebuję. Wiem dokładnie ile. To do mnie niepodobne.
+S brinkback | B(18) && BRI && ROOM(23)
+B You look at me as if you were counting my fingers, Commander.
+Patrzy pan na mnie, jakby liczył mi pan palce, komandorze.
+L Just making sure you're all here, Ludger.
+Sprawdzam tylko, czy jesteś tu cały, Ludger.
+B I am here. More than ever, I think. Why does that make you sad?
+Jestem tu. Chyba bardziej niż kiedykolwiek. Dlaczego to pana smuci?
+S maggie1 | MAG && NREC >= 2 && B(39)
+M You keep stopping in front of bare walls, Boston. What do you see there?
+Ciągle zatrzymujesz się przed gołymi ścianami, Boston. Co tam widzisz?
+L Somebody who stayed behind to turn off the lights.
+Kogoś, kto został, żeby pogasić światła.
+M That's either a very good line or a very bad concussion.
+To albo bardzo dobry tekst, albo bardzo zły wstrząs mózgu.
+S maggie2 | MAG && REC(7) && B(94)
+M If they all went on one day, then somebody must have decided who doesn't get to stay.
+Jeśli wszyscy odeszli jednego dnia, to ktoś musiał zdecydować, komu nie wolno zostać.
+L There's a woman who tried to stop it. She's the one who called us.
+Była kobieta, która próbowała to powstrzymać. To ona nas wezwała.
+M Then I want an interview.
+W takim razie chcę z nią wywiad.
+S brinkgone | V(315) >= 12 && ROOM(57)
+L He sat in front of the door so no one could take them. That's not a story about somebody else any more.
+Siedział przed drzwiami, żeby nikt ich nie zabrał. To już nie jest opowieść o kimś obcym.
+S spider | REC(10) && B(73)
+L They bred that thing to keep people from changing their minds.
+Wyhodowali to coś, żeby ludzie nie zmieniali zdania.
+S hand | B(19) && B(89)
+L A man should scream when you do that to him. He asked if his crystals were safe.
+Człowiek powinien krzyczeć, gdy mu się robi coś takiego. On zapytał, czy jego kryształy są bezpieczne.
+S creator | B(101) && REC(9)
+L Small questions, he said. All right. Where did you put the key to the way home?
+Małe pytania, prosił. Dobrze. Gdzie położyłeś klucz do drogi powrotnej?
+S night | NIGHT && OUT
+L It got dark while I wasn't looking. She did say she put out the lamps.
+Zrobiło się ciemno, kiedy nie patrzyłem. Mówiła, że pogasiła lampy.
+S storm | STORM && OUT
+L That storm wasn't here the last time. Something knows we're coming.
+Tej burzy ostatnim razem nie było. Coś wie, że nadchodzimy.
+S eclipse | ECLIPSE && OUT
+L Both moons, one on top of the other. That's the day they all lay down.
+Oba księżyce, jeden na drugim. To dzień, w którym wszyscy się położyli.
+S eleven | NREC == 12
+L Twelve. There's one more. She'd want it to be where it all ended. The machine room.
+Dwanaście. Jest jeszcze jeden. Chciałaby, żeby był tam, gdzie wszystko się skończyło. W sali maszyny.
+S promise | C(5, 12) && FREED && MAG
+M You just sat there with him. You didn't ask him for a thing.
+Po prostu przy nim siedziałeś. O nic go nie poprosiłeś.
+L It was the hardest thing I ever did, and I once landed a shuttle on one wheel.
+To była najtrudniejsza rzecz, jaką zrobiłem, a kiedyś posadziłem prom na jednym kole.
+S maggiedead | B(120) && !(S(501) == 0) && USED >= 1
+L I know what you said, Maggie. I know what they do. My hand's already in my pocket.
+Wiem, co powiedziałaś, Maggie. Wiem, co one robią. Moja ręka jest już w kieszeni.
+
+# D name : a scene the program calls
+D free
+L Ludger.
+Ludger.
+B Don't you come closer! I know what you want!
+Nie podchodź! Wiem, czego chcesz!
+L I don't want anything. I'm going to sit down here for a while.
+Niczego nie chcę. Posiedzę tu tylko przez chwilę.
+B It is a trick. You want the part. You want my crystals.
+To podstęp. Chcesz tę część. Chcesz moich kryształów.
+L You told me once about your father's garden. In Tübingen. The plums.
+Kiedyś opowiadałeś mi o ogrodzie ojca. W Tybindze. O śliwkach.
+B They were always too sour. He was so proud of them. We ate them all the same.
+Zawsze były za kwaśne. Był z nich taki dumny. A my i tak je zjadaliśmy.
+B Boston. I cannot feel my hand. The one I still have.
+Boston. Nie czuję ręki. Tej, która mi została.
+L I know. I'm here.
+Wiem. Jestem przy tobie.
+B How strange. It is so light, when one opens it. Would you stay until it is dark?
+Jakie to dziwne. Jest taka lekka, kiedy się ją otworzy. Zostanie pan, aż się ściemni?
+L I'm not going anywhere.
+Nigdzie się nie wybieram.
+D prologue
+L They tell you the Eye takes you anywhere in space. Nobody mentions that it remembers. I went through it once, and it kept me. Everything I said, everyone I lost. And then one morning I'm back in the shuttle, with the coffee still warm.
+Mówią, że Oko zabierze cię w dowolne miejsce w przestrzeni. Nikt nie wspomina, że ono pamięta. Przeszedłem przez nie raz i zatrzymało mnie. Wszystko, co powiedziałem, wszystkich, których straciłem. Aż pewnego ranka znów jestem w promie, a kawa wciąż jest ciepła.
+D end_clean
+L I used one of them. Maybe two. I still know the number, and I think I always will. But I sleep.
+Użyłem jednego. Może dwóch. Wciąż znam tę liczbę i chyba zawsze będę ją znał. Ale śpię.
+D end_mid
+L They gave me a medal and a desk. Some nights I stand at the window, and my hand closes around something that isn't there.
+Dali mi medal i biurko. W niektóre noce stoję przy oknie, a moja dłoń zaciska się na czymś, czego nie ma.
+D end_heavy
+L I told them I left them all on Cocytus. I told Maggie, too. There's a loose board under my bed. I only look. I only count them.
+Powiedziałem im, że zostawiłem wszystkie na Cocytusie. Maggie też tak powiedziałem. Pod moim łóżkiem jest luźna deska. Tylko patrzę. Tylko je liczę.
+D end_maggie
+M I remember the light, Boston. And then I remember being thirsty, for nothing. Don't ever do that to anyone again. Not even for love.
+Pamiętam światło, Boston. A potem pamiętam pragnienie, niczego konkretnego. Nigdy więcej nikomu tego nie rób. Nawet z miłości.
+D end_brink
+B I remember all of it, Commander. I remember that nobody pushed me. I should like to stay here a while. There is a library, and at last I have time.
+Pamiętam wszystko, komandorze. Pamiętam, że nikt mnie nie popchnął. Chciałbym tu trochę zostać. Jest tu biblioteka, a ja nareszcie mam czas.
+D end_break
+L For a moment it's the brightest thing I've ever seen. Then it's just sand.
+Przez chwilę to najjaśniejsza rzecz, jaką w życiu widziałem. Potem to już tylko piasek.
+K Thank you. Now it is a graveyard like any other. Now something can grow here. Listen. Do you hear that? Somebody is late for supper, and somebody else is calling her name.
+Dziękuję. Teraz to cmentarz jak każdy inny. Teraz może tu coś wyrosnąć. Posłuchaj. Słyszysz? Ktoś spóźnia się na kolację, a ktoś inny woła ją po imieniu.
+K Go home, Boston Low. And if a stone falls into your well one day, be kind to whoever threw it.
+Wracaj do domu, Bostonie Low. A jeśli kiedyś do waszej studni wpadnie kamień, bądź dobry dla tego, kto go rzucił.
+D end_keep
+K One, for the road. I understand. I have nothing left to teach you, then.
+Jeden, na drogę. Rozumiem. W takim razie niczego więcej cię nie nauczę.

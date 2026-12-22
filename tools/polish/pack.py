@@ -25,6 +25,6 @@ for m in re.finditer(r'#define \w+ (\d+)\n(.*?)(?=\n\n|\Z)',d,re.S):
         for x in L:
             c=re.match(r'(\^[fc]\d+)*',x)[0]; b=x[len(c):]; r.append(c+H.get(b,b))
         if r!=L: out.append(f'=MOVIE.{i}\t'+'\\n'.join(r)); n+=1
-ui=[l.rstrip('\n').split('|') for l in open('ui.txt',encoding='utf8')]; assert all(len(x)==2 for x in ui),[x for x in ui if len(x)!=2]
+ui=[l.rstrip('\n').split('|') for l in list(open('ui.txt',encoding='utf8'))+list(open('hints_ui.txt',encoding='utf8'))+list(open('plus_ui.txt',encoding='utf8'))]; assert all(len(x)==2 for x in ui),[x for x in ui if len(x)!=2]
 out+=['>'+a+'\t'+b for a,b in ui]; raw=('\n'.join(out)+'\n').encode('utf8')
 open(sys.argv[1],'wb').write(b'DRT1'+struct.pack('<I',len(raw))+zlib.compress(raw,9)); print(len(out),'lines, movie',n,'problems',bad,len(raw)//1024,'KB')
