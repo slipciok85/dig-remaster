@@ -512,10 +512,10 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..bb9fab31
+index 00000000..e9e8c526
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,832 @@
+@@ -0,0 +1,869 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -562,6 +562,7 @@ index 00000000..bb9fab31
 +	{ "L", "R3", "Dialogue log" },
 +	{ "F5", "Start", "Menu, save and load" },
 +	{ "H", "", "Hint" },
++	{ "G", "", "The other side, in New Game+" },
 +	{ "F1", "L3", "This page" },
 +	{ "F6 / F7", "", "Quick save / quick load" },
 +	{ "F2", "", "Movies 16:9 or 4:3, narrow places" },
@@ -722,6 +723,28 @@ index 00000000..bb9fab31
 +		c.text(font, lines[i], padX, padY + i * lh, textW + 2, kInk, Graphics::kTextAlignCenter, style == kStyleCaption);
 +	_labels[key] = upload(c.rgba, w, h);
 +	return _labels[key];
++}
++
++const RemasterHud::Label *RemasterHud::figure(int kind) {
++	const byte *art = kind >= 0 && kind < 4 ? Remaster::g_state.figureArt[kind] : nullptr;
++	if (!art)
++		return nullptr;
++	const Common::String name = Common::String::format("figure%d", kind);
++	if (!_labels.contains(name)) {
++		Canvas c(art[0], art[1]);
++		for (int y = 0; y < c.h; y++)
++			for (int x = 0; x < c.w; x++) {
++				const int a = art[2 + y * c.w + x];
++				byte *p = &c.rgba[(y * c.w + x) * 4];
++				const bool warm = kind == 3 && y < c.h * 45 / 100 && x < c.w / 2; // the lamp of the child
++				p[0] = a * (warm ? 255 : 178) / 255; // multiplied with the coverage, as all labels
++				p[1] = a * (warm ? 214 : 240) / 255;
++				p[2] = a * (warm ? 140 : 255) / 255;
++				p[3] = a;
++			}
++		_labels[name] = upload(c.rgba, c.w, c.h);
++	}
++	return &_labels[name];
 +}
 +
 +const RemasterHud::Label &RemasterHud::marker() {
@@ -1248,7 +1271,7 @@ index 00000000..bb9fab31
 +	}
 +	const float toastAge = (int32)(now - rs.toastTime) / 1000.0f;
 +	const float toast = (rs.toast[0] && toastAge > 0 && toastAge < 2.4f) ? CLIP(MIN(toastAge * 8, (2.4f - toastAge) * 3), 0.0f, 1.0f) : 0.0f;
-+	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.story[0] && !rs.numGlints && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
++	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.story[0] && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
 +		if (_menuFade > 0)
 +			_scene.release(true);
 +		_menuFade = 0;
@@ -1281,6 +1304,20 @@ index 00000000..bb9fab31
 +		const Label &p = panel(windowW, windowH);
 +		blit(p, (windowW - p.w) / 2, (windowH - p.h) / 2, 1);
 +	} else if (!Remaster::g_menu.open) {
++		const bool chamber = rs.room == 120; // the child sits there for everybody to see
++		for (int i = 0; i < rs.numFigures; i++) {
++			const Remaster::Figure &f = rs.figures[i];
++			const Label *l = figure(f.kind);
++			const float seen = chamber ? 0.75f : rs.sight;
++			if (!l || seen < 0.01f)
++				continue;
++			// They sway and fade a little, each at its own pace. A grown one is taller than a man.
++			const float t = now * 0.001f + i * 2.3f, scale = 0.62f * sy, w = l->w * scale, h2 = l->h * scale;
++			const float x = game.left + (f.x + 0.5f) * sx + sinf(t * 0.7f) * sx * 0.8f, y = game.top + f.y * sy + sinf(t * 0.9f) * sy * 0.7f;
++			if (x + w < game.left || x - w > game.right)
++				continue;
++			blit(*l, f.flip ? x + w / 2 : x - w / 2, y - h2, f.flip ? -w : w, h2, rs.fade * seen * (0.62f + 0.16f * sinf(t * 1.3f)));
++		}
 +		for (int i = 0; i < rs.numGlints; i++) {
 +			// Comes and goes, so that it is found by looking and not by reading.
 +			const float x = game.left + (rs.glints[i].x + 0.5f) * sx, y = game.top + (rs.glints[i].y + 0.5f) * sy, t = now * 0.001f + i * 1.7f;
@@ -1350,10 +1387,10 @@ index 00000000..bb9fab31
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..7bddd1ba
+index 00000000..7f9b95a1
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,81 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_HUD_H
@@ -1394,6 +1431,8 @@ index 00000000..7bddd1ba
 +	const Label &label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth);
 +	const Label &panel(int windowW, int windowH);
 +	const Label &marker();
++	/** One of those who are only seen from the other side. */
++	const Label *figure(int kind);
 +	Label upload(const Common::Array<byte> &rgba, int w, int h);
 +	void blit(const Label &l, float x, float y, float alpha);
 +	void blit(const Label &l, float x, float y, float w, float h, float alpha);
@@ -25414,10 +25453,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..65c833ba
+index 00000000..bad234ba
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1622 @@
+@@ -0,0 +1,1639 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25469,6 +25508,7 @@ index 00000000..65c833ba
 +uniform int mirrorCount;
 +uniform float lifeOn;             // things in the background move
 +uniform vec4 mood;               // New Game+: night, storm, eclipse, lightning
++uniform float sight;             // this world, seen from the other side
 +uniform float taint;             // what the crystals have done
 +uniform sampler2D texOld, texLimbs; // the picture before this one, and how the limbs moved since
 +uniform vec2 actTween[6];        // how far on the way from the old picture, its mask value; 1 for none
@@ -25879,11 +25919,25 @@ index 00000000..65c833ba
 +				vec2 q = vec2(r.x + r.y * 0.16, r.y) * vec2(size, 0.030 * mix(1.6, 1.0, near));
 +				float row = floor(q.x), fall = q.y - time * mix(2.3, 3.4, near) - hash(vec2(row, near + 5.0)) * 7.0;
 +				float drop = step(0.62, hash(vec2(row, floor(fall)))) * smoothstep(0.55, 1.0, fract(fall)) * smoothstep(0.5, 0.0, abs(fract(q.x) - 0.5) * mix(1.6, 2.2, near));
-+				c += vec3(0.62, 0.74, 0.90) * drop * mix(0.10, 0.17, near) * mood.y;
++				c += vec3(0.62, 0.74, 0.90) * drop * mix(0.10, 0.17, near) * mood.y * (1.0 - 0.8 * sight);
 +			}
 +			c += (vec3(l) * 0.9 + 0.07) * vec3(0.80, 0.90, 1.10) * mood.w;
 +		}
 +		col = mix(col, c, scene * (1.0 - 0.30 * m.x));
++	}
++	if (sight > 0.004) {
++		// From the other side: pale, with light where the dark was, and drifting veils.
++		float l = lum(col), scene = 1.0 - m.y;
++		vec2 r = sceneP + scroll;
++		float veil = cloud(r * 0.022 + vec2(time * 0.10, -time * 0.05)) * 0.6 + cloud(r * 0.055 - vec2(time * 0.07, time * 0.11)) * 0.4;
++		float edge = clamp(length(vec2(dFdx(l), dFdy(l))) * 5.0, 0.0, 0.5);
++		vec3 c = mix(vec3(0.05, 0.13, 0.19), vec3(0.66, 0.90, 0.94), pow(l, 0.72)) * 0.80 + vec3(0.30, 0.55, 0.60) * edge;
++		c += vec3(0.16, 0.34, 0.38) * smoothstep(0.45, 0.85, veil) * (0.55 + 0.45 * (1.0 - l));
++		c = mix(c, col * vec3(0.8, 1.05, 1.1), 0.22);
++		c = mix(c, pow(max(col, 0.0), vec3(0.72)) * vec3(0.98, 1.10, 1.14) + 0.03, 0.78 * m.x); // who lives keeps his colours
++		vec2 e = win / windowSize - 0.5;
++		c *= 1.0 - 0.55 * smoothstep(0.25, 0.75, length(e));
++		col = mix(col, c, sight * scene);
 +	}
 +	if (taint > 0.004 && videoOn < 0.5) {
 +		// The edge of sight belongs to the crystals.
@@ -25942,6 +25996,7 @@ index 00000000..65c833ba
 +		// Soft inner shadow, so that the picture reads as lying in front.
 +		wall *= mix(0.55, 1.0, smoothstep(0.0, 14.0, side));
 +		if (mood.x + mood.y + mood.z > 0.004) wall = weather(wall);
++		wall = mix(wall, vec3(lum(wall)) * vec3(0.45, 0.85, 1.0), sight);
 +		col = mix(col, wall, clamp(side * gameRect.z / frameSize.x + 0.5, 0.0, 1.0));
 +	}
 +
@@ -25988,11 +26043,11 @@ index 00000000..65c833ba
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -26926,6 +26981,7 @@ index 00000000..65c833ba
 +	glUniform1i(_uni[uFlow], kTexFlow);
 +	glUniform1i(_uni[uOld], kTexOld);
 +	glUniform1f(_uni[uLifeOn], lamps && live.living ? 1.0f : 0.0f);
++	glUniform1f(_uni[uSight], live.sight);
 +	glUniform4f(_uni[uMood], live.night, live.storm, live.eclipse, live.flash);
 +	glUniform1f(_uni[uTaint], live.taint);
 +	glUniform1i(_uni[uLimbs], kTexLimbs);
@@ -27806,7 +27862,7 @@ index 00000000..9cde13c0
 +
 +#endif
 diff --git a/backends/graphics/openglsdl/openglsdl-graphics.cpp b/backends/graphics/openglsdl/openglsdl-graphics.cpp
-index bddc209b..cb3c4410 100644
+index bddc209b..3495e9d2 100644
 --- a/backends/graphics/openglsdl/openglsdl-graphics.cpp
 +++ b/backends/graphics/openglsdl/openglsdl-graphics.cpp
 @@ -20,6 +20,7 @@
@@ -27842,6 +27898,14 @@ index bddc209b..cb3c4410 100644
  	static uint32 lastUpdateTime = 0;
  
  	if (_forceFrameUpdate) {
+@@ -621,6 +633,7 @@ bool OpenGLSdlGraphicsManager::loadVideoMode(uint requestedWidth, uint requested
+ 	return setupMode(requestedWidth, requestedHeight);
+ }
+ 
++
+ void OpenGLSdlGraphicsManager::refreshScreen() {
+ 	// Swap OpenGL buffers
+ #ifdef EMSCRIPTEN
 diff --git a/backends/graphics/sdl/sdl-graphics.cpp b/backends/graphics/sdl/sdl-graphics.cpp
 index b3d25e7f..eb129c6f 100644
 --- a/backends/graphics/sdl/sdl-graphics.cpp
@@ -28995,7 +29059,7 @@ index 7f288d7b..81d1263a 100644
  	const int _direction;
  };
 diff --git a/engines/scumm/gfx.cpp b/engines/scumm/gfx.cpp
-index bf85f13c..64e8bda8 100644
+index bf85f13c..2605126d 100644
 --- a/engines/scumm/gfx.cpp
 +++ b/engines/scumm/gfx.cpp
 @@ -20,6 +20,7 @@
@@ -29063,7 +29127,25 @@ index bf85f13c..64e8bda8 100644
  	if (_shakeEnabled != (mode != 0))
  		_fullRedraw = true;
  
-@@ -4396,6 +4417,13 @@ void ScummEngine::fadeIn(int effect) {
+@@ -2330,6 +2351,8 @@ void Gdi::drawBitmap(const byte *ptr, VirtScreen *vs, int x, const int y, const
+ 	// Check whether lights are turned on or not
+ 	const bool lightsOn = _vm->isLightOn();
+ 
++	const int firstStrip = x, strips = numstrip; // for the pictures of New Game+
++
+ 	if ((_vm->_game.features & GF_SMALL_HEADER) || _vm->_game.version == 8) {
+ 		smap_ptr = ptr;
+ 	} else {
+@@ -2435,6 +2458,8 @@ void Gdi::drawBitmap(const byte *ptr, VirtScreen *vs, int x, const int y, const
+ 		}
+ #endif
+ 	}
++	if (_vm->_rmWide && _vm->rmPlusStaged() && !(flag & dbObjectMode))
++		_vm->rmPlusPaint(vs, firstStrip, y, height, strips);
+ }
+ 
+ bool Gdi::drawStrip(byte *dstPtr, VirtScreen *vs, int x, int y, const int width, const int height,
+@@ -4396,6 +4421,13 @@ void ScummEngine::fadeIn(int effect) {
  	towns_waitForScroll(0);
  	updatePalette();
  
@@ -29077,7 +29159,7 @@ index bf85f13c..64e8bda8 100644
  	switch (effect) {
  	case 0:
  		// seems to do nothing
-@@ -4449,6 +4477,9 @@ void ScummEngine::fadeOut(int effect) {
+@@ -4449,6 +4481,9 @@ void ScummEngine::fadeOut(int effect) {
  
  	towns_waitForScroll(0);
  
@@ -29289,7 +29371,7 @@ index 3525910f..dc262db4 100644
  		// Skip cutscene (or active SMUSH video).
  		if (_smushActive) {
 diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
-index d6bf12f6..b8798830 100644
+index d6bf12f6..5d9e33f6 100644
 --- a/engines/scumm/metaengine.cpp
 +++ b/engines/scumm/metaengine.cpp
 @@ -238,6 +238,8 @@ bool ScummMetaEngine::hasFeature(MetaEngineFeature f) const {
@@ -29326,7 +29408,7 @@ index d6bf12f6..b8798830 100644
  	if (target.empty() || guiOptions.contains(GAMEOPTION_ORIGINALGUI)) {
  		options.push_back(enableOriginalGUI);
  
-@@ -1136,6 +1156,90 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
+@@ -1136,6 +1156,91 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
  		}
  	}
  
@@ -29393,6 +29475,7 @@ index d6bf12f6..b8798830 100644
 +			{ "RMSAVE",  "Quick save",              kScummActionRmQuickSave,   { "F6", nullptr, nullptr } },
 +			{ "RMLOAD",  "Quick load",              kScummActionRmQuickLoad,   { "F7", nullptr, nullptr } },
 +			{ "RMLOG",   "Dialogue log",            kScummActionRmLog,         { "l", "JOY_RIGHT_STICK", nullptr } },
++			{ "RMSIGHT", "The other side (New Game+)", kScummActionRmSight,   { "g", nullptr, nullptr } },
 +			{ "RMHINT",  "Hint",                    kScummActionRmHint,        { "h", nullptr, nullptr } },
 +			{ "RMHELP",  "Controls",                kScummActionRmHelp,        { "F1", "JOY_LEFT_STICK", nullptr } },
 +			{ "RMFILL",  "Fill the screen in narrow places", kScummActionRmFill, { "F2", nullptr, nullptr } },
@@ -29598,10 +29681,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..0fc3334b
+index 00000000..5c632082
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,594 @@
+@@ -0,0 +1,603 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -29612,6 +29695,7 @@ index 00000000..0fc3334b
 +#include "scumm/charset.h"
 +#include "scumm/object.h"
 +#include "scumm/imuse_digi/dimuse_engine.h"
++#include "scumm/remaster_plus.h"
 +#include "scumm/scumm_v7.h"
 +#include "scumm/string_v7.h"
 +
@@ -29712,7 +29796,7 @@ index 00000000..0fc3334b
 +	Remaster::State &rs = Remaster::g_state;
 +	const VirtScreen &vs = _virtscr[kMainVirtScreen];
 +
-+	rs.room = _currentRoom;
++	rs.room = rmPlusRoomId();
 +	rs.scrollX = vs.xstart - _rmBorder;
 +	rs.scrollY = _screenTop;
 +	rs.numActors = 0;
@@ -29849,7 +29933,7 @@ index 00000000..0fc3334b
 +	Remaster::State &rs = Remaster::g_state;
 +	rs.numHotspots = 0;
 +	const int x0 = _virtscr[kMainVirtScreen].xstart;
-+	int light[4], lx[4], ly[4];
++	int light[kPlusLights], lx[kPlusLights], ly[kPlusLights];
 +	const int lights = rmPlusOn() ? rmPlusLights(light, lx, ly) : 0;
 +	for (int i = 0; i < lights; i++) {
 +		if (lx[i] < x0 || lx[i] >= x0 + _screenWidth)
@@ -30035,6 +30119,14 @@ index 00000000..0fc3334b
 +		if (rmInControl())
 +			rmMenu(false, 1);
 +		break;
++	case kScummActionRmSight:
++		if (rmPlusOn() && rmInControl()) {
++			if (rmPlusSightAllowed())
++				rmPlusSight(!_scummVars[kPlusSight]);
++			else
++				msg = "There is nobody to be seen here";
++		}
++		break;
 +	case kScummActionRmStyle:
 +		Remaster::stepStyle(1);
 +		text = Common::String("Graphics: ") + Remaster::styleName();
@@ -30159,7 +30251,7 @@ index 00000000..0fc3334b
 +		}
 +		for (int i = 0; i < rs.numGlints; i++)
 +			if (ABS(rs.glints[i].x - _mouse.x - _rmBorder) < 12 && ABS(rs.glints[i].y - _mouse.y) < 12) {
-+				int id[4], x[4], y[4];
++				int id[kPlusLights], x[kPlusLights], y[kPlusLights];
 +				const int n = rmPlusLights(id, x, y);
 +				if (i < n)
 +					Common::strlcpy(rs.hover, rmPlusLightName(id[i]).c_str(), sizeof(rs.hover));
@@ -30198,10 +30290,10 @@ index 00000000..0fc3334b
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_hints.cpp b/engines/scumm/remaster_hints.cpp
 new file mode 100644
-index 00000000..0da0c67a
+index 00000000..6091b057
 --- /dev/null
 +++ b/engines/scumm/remaster_hints.cpp
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,93 @@
 +/* Dig Remaster - hints. They follow what the player has done, and tell no more than was asked for.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
@@ -30231,6 +30323,8 @@ index 00000000..0da0c67a
 +void ScummEngine::rmHintSteps(Common::Array<int> &list) const {
 +	const Story q(const_cast<ScummEngine *>(this));
 +	Common::Array<int> later;
++	if (rmPlusStaged())
++		return;
 +	for (uint i = 0; i < ARRAYSIZE(kSteps); i++) {
 +		if (!kSteps[i].open(q) || kSteps[i].done(q))
 +			continue;
@@ -30582,10 +30676,10 @@ index 00000000..b3879fdc
 +		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..6087509e
+index 00000000..66773bf9
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,810 @@
+@@ -0,0 +1,815 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -30609,7 +30703,7 @@ index 00000000..6087509e
 +
 +enum MenuAction {
 +	kActNone, kActResume, kActContinue, kActNew, kActScreen, kActControls, kActCredits, kActQuit, kActBack,
-+	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory,
++	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory, kActSight,
 +	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage
 +};
 +
@@ -30806,6 +30900,8 @@ index 00000000..6087509e
 +			m.items.push_back(item("Hint", kActScreen, kScreenHint));
 +		if (!m.title && rmPlusOn())
 +			m.items.push_back(item("Memories", kActScreen, kScreenMemories));
++		if (!m.title && rmPlusOn() && _rmPage == kRmPageMain && rmPlusSightAllowed())
++			m.items.push_back(item(readVar(kPlusSight) ? "Look back into this world" : "Look at the other side", kActSight));
 +		m.items.push_back(item("Options", kActScreen, kScreenOptions));
 +		m.items.push_back(item("Controls", kActControls));
 +		m.items.push_back(item("Credits", kActCredits));
@@ -31015,6 +31111,9 @@ index 00000000..6087509e
 +		rmPlusVoice(-1);
 +		rmMenuBuild(kScreenMemories);
 +		return true;
++	case kActSight:
++		rmPlusSight(!readVar(kPlusSight));
++		return false;
 +	case kActPlus:
 +		rmPlusBegin();
 +		return false;
@@ -31398,10 +31497,10 @@ index 00000000..6087509e
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..4a292506
+index 00000000..87ee75fa
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,638 @@
+@@ -0,0 +1,1235 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
@@ -31410,12 +31509,14 @@ index 00000000..4a292506
 +#include "audio/decoders/wave.h"
 +#include "audio/mixer.h"
 +#include "common/config-manager.h"
++#include "common/savefile.h"
 +#include "common/events.h"
 +#include "common/memstream.h"
 +#include "common/system.h"
 +#include "graphics/cursorman.h"
 +#include "graphics/remaster.h"
 +#include "scumm/actor.h"
++#include "scumm/boxes.h"
 +#include "scumm/object.h"
 +#include "scumm/remaster_plus.h"
 +#include "scumm/scumm_v7.h"
@@ -31457,8 +31558,9 @@ index 00000000..4a292506
 +
 +#define PLUS_IF(x) [](const PlusStory &q) { auto B = [&](int n) { return q.B(n); }; auto V = [&](int n) { return q.V(n); }; auto S = [&](int o) { return q.S(o); }; \
 +	auto C = [&](int o, int c) { return q.C(o, c); }; auto ROOM = [&](int n) { return q.ROOM(n); }; auto REC = [&](int n) { return q.REC(n); }; \
-+	const int NREC = q.records(), USED = q.V(kPlusUsed), m = q.mood(); const bool MAG = q.here(4), BRI = q.here(5), FREED = q.V(kPlusFreed) != 0, OUT = q.outside(), \
-+	NIGHT = m == kMoodNight, STORM = m == kMoodStorm, ECLIPSE = m == kMoodEclipse; \
++	const int NREC = q.records(), LAMPS = q.V(kPlusLamps), WORK = q.V(kPlusWork), USED = q.V(kPlusUsed), m = q.mood(); const bool MAG = q.here(4), BRI = q.here(5), FREED = q.V(kPlusFreed) != 0, OUT = q.outside(), \
++	SIGHT = q.V(kPlusSight) != 0, SIDE = SIGHT && FREED && BRI, NIGHT = m == kMoodNight, STORM = m == kMoodStorm, ECLIPSE = m == kMoodEclipse; \
++	auto DEED = [&](int n) { return (q.V(kPlusDeeds) >> n) & 1; }; (void)DEED; (void)LAMPS; (void)WORK; (void)SIGHT; (void)SIDE; \
 +	(void)B; (void)V; (void)S; (void)C; (void)ROOM; (void)REC; (void)NREC; (void)USED; (void)MAG; (void)BRI; (void)FREED; (void)OUT; (void)NIGHT; (void)STORM; (void)ECLIPSE; return (bool)(x); }
 +
 +struct PlusLine { char who; const char *text; };
@@ -31474,6 +31576,63 @@ index 00000000..4a292506
 +	{ 855, 64, 68, 560, 120, "Blue rod" },
 +	{ 164, 20, 33, 240, 122, "Jaw bone" }
 +};
++
++// ---------------------------------------------------------------------------------------------
++// The other side: who is seen there, and what waits
++// ---------------------------------------------------------------------------------------------
++
++struct PlusFigure { int16 room, x, y; int8 kind; bool flip; };
++static const PlusFigure kFigures[] = {
++	{ 19, 62, 140, 0, false }, { 19, 222, 144, 1, true },
++	{ 20, 48, 170, 0, false }, { 20, 285, 172, 2, false },
++	{ 23, 552, 166, 3, true }, { 23, 470, 172, 0, false }, { 23, 880, 160, 1, true }, { 23, 1210, 168, 2, false },
++	{ 26, 190, 172, 0, false }, { 26, 545, 172, 2, true },
++	{ 30, 58, 132, 0, false }, { 30, 226, 184, 1, true },
++	{ 34, 205, 172, 1, false }, { 34, 345, 168, 0, true },
++	{ 44, 170, 90, 0, false }, { 44, 425, 162, 1, true },
++	{ 57, 196, 168, 0, true },
++	{ 58, 48, 178, 0, false }, { 58, 262, 176, 1, true },
++	{ 68, 170, 134, 0, false }, { 68, 330, 152, 2, false }, { 68, 525, 140, 2, true },
++	{ 92, 92, 172, 1, false }, { 92, 312, 172, 2, true },
++	{ 105, 322, 176, 0, false }, { 105, 470, 182, 2, true }
++};
++
++/** What happens when the player gets there. */
++enum { kSpotLamp = 200, kSpotGirl = 210, kSpotEcho = 220, kSpotDoor = 230, kSpotGrave = 231, kSpotStage = 300 };
++
++struct PlusSpot { int16 room, x, y; const char *name; };
++/** In the order of the song. */
++static const PlusSpot kLamps[] = { { 19, 96, 108, "A cold lamp" }, { 20, 172, 128, "A cold lamp" }, { 30, 110, 98, "A cold lamp" }, { 68, 452, 116, "A cold lamp" }, { 44, 352, 108, "A cold lamp" } };
++static const PlusSpot kEchoes[] = { { 26, 560, 122, "A voice" }, { 34, 300, 122, "A voice" }, { 92, 205, 122, "A voice" } };
++static const PlusSpot kGirl = { 23, 566, 112, "A child" }, kDoor = { 30, 246, 146, "A door in the rock" }, kGrave = { 20, 248, 122, "The open grave" };
++
++/** A scene beside the story. The scripts of the game sleep, and afterwards everything is as it was. */
++struct PlusStage {
++	int16 room, light, ego, x, y, camera;
++	bool sight;
++	const char *in, *head, *where;
++	PlusSpot spots[6];              ///< room: number of the action
++	PlusFigure figures[3];
++};
++enum { kActLook, kActChoose, kActLeave };
++enum { kStageChamber, kStageWords, kStageWatchers, kStageOther };
++static const PlusStage kStages[] = {
++	{ 48, 120, 3, 300, 176, 224, false, "ch_in", nullptr, nullptr,
++		{ { 1, 262, 90, "The window" }, { 2, 380, 96, "Crystals" }, { 3, 420, 111, "A gray stone" }, { 4, 78, 112, "The Inventor's machine" }, { 5, 330, 152, "The way back" }, { 0, 0, 0, nullptr } },
++		{ { 0, 168, 176, 3, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++	{ 92, 0, 4, 120, 171, 200, false, "m1_in", "What the Walls Say", "Maggie Robbins, somewhere else, at the same time.",
++		{ { 11, 48, 108, "A console" }, { 12, 160, 108, "A console" }, { 13, 270, 108, "A console" }, { 14, 340, 130, "The word" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
++		{ { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++	{ 44, 0, 4, 415, 163, 280, false, "m2_in", "The Smiling Picture", "Maggie Robbins, an hour earlier.",
++		{ { 21, 330, 98, "A picture on the wall" }, { 22, 150, 62, "Silk" }, { 23, 380, 128, "A loose rock" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
++		{ { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false }, { 0, 0, 0, -1, false } } },
++	{ 68, 0, 4, 280, 140, 280, true, "m3_in", "Where Nobody Has a Watch", "Maggie Robbins, on the other side.",
++		{ { 31, 345, 100, "The people in the grass" }, { 32, 182, 104, "A child" }, { 33, 440, 112, "Call them" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
++		{ { 0, 180, 134, 3, false }, { 0, 340, 152, 2, false }, { 0, 520, 140, 2, true } } }
++};
++
++/** What follows when somebody has finished talking. */
++enum { kThenNothing, kThenChamberIn, kThenGirl, kThenGrave, kThenMaggie, kThenQuestions, kThenWork, kThenLeave, kThenSong, kThenCallOut };
 +
 +enum { kSoundRain = 100, kSoundThunder = 101, kSoundChime = 104, kSoundDrone = 105 };
 +
@@ -31494,10 +31653,22 @@ index 00000000..4a292506
 +	uint32 walkSince;
 +	bool freeing;                    ///< Brink is being talked to
 +	uint32 fadeSince;
++	int stage;                       ///< Side scene that runs, plus one
++	int stageWanted;                 ///< -1 none
++	bool leaving, returning;
++	int fading;                      ///< -1 while the picture goes dark for a change of scene
++	int kept[kPlusLast - kPlusActive + 1];
++	int then;                        ///< See above
++	int seen;                        ///< Places looked at in the side scene
++	uint32 followAt;
++	Common::Array<byte> picture[4], place;
 +	RmPlusState() : wanted(false), file(nullptr), room(0), roomSince(0), quietSince(0), lastTick(0), lastLine(0), nextFlash(0), flashAt(0), thunderAt(0), surge(0), thunder(0),
-+		speaker(0), lineEnd(0), locked(false), userPut(0), cursor(0), walkTo(-1), walkSince(0), freeing(false), fadeSince(0) {}
++		speaker(0), lineEnd(0), locked(false), userPut(0), cursor(0), walkTo(-1), walkSince(0), freeing(false), fadeSince(0),
++		stage(0), stageWanted(-1), leaving(false), returning(false), fading(0), then(0), seen(0), followAt(0) { memset(kept, 0, sizeof(kept)); }
 +	~RmPlusState() { delete file; }
 +};
++
++static int call(const char *name);
 +
 +RmPlusState &ScummEngine::rmPlusState() {
 +	if (!_rmPlus) {
@@ -31510,6 +31681,23 @@ index 00000000..4a292506
 +				_rmPlus->size[id] = f->readUint32LE();
 +			}
 +			_rmPlus->file = f;
++			RmPlusState &p = *_rmPlus;
++			if (p.offset.contains(300) && p.offset.contains(400)) {
++				f->seek(p.offset[300]);
++				for (int i = 0; i < 4; i++) {
++					const int16 w = f->readSint16LE(), h = f->readSint16LE();
++					if (w <= 0 || h <= 0 || w > 255 || h > 255)
++						break;
++					p.picture[i].resize(2 + w * h);
++					p.picture[i][0] = w;
++					p.picture[i][1] = h;
++					f->read(&p.picture[i][2], w * h);
++					Remaster::g_state.figureArt[i] = p.picture[i].begin();
++				}
++				p.place.resize(p.size[400]);
++				f->seek(p.offset[400]);
++				f->read(p.place.begin(), p.place.size());
++			}
 +		} else {
 +			warning("Remaster: memory.dat is missing");
 +			delete f;
@@ -31521,6 +31709,9 @@ index 00000000..4a292506
 +bool ScummEngine::rmPlusOn() const {
 +	return _rmWide && _numVariables > kPlusLast && _scummVars[kPlusActive] == 1;
 +}
++
++/** Number of the recording of a line. The numbers from 100 on belong to other sounds. */
++static int recording(int line) { return line >= 100 ? line + 100 : line; }
 +
 +/** Play one sound of the file. Returns how long it takes, in ms. */
 +static uint32 play(RmPlusState &p, Audio::Mixer *mixer, int id, Audio::SoundHandle &handle, bool voice, int volume = 255, int pan = 0, bool loop = false) {
@@ -31568,6 +31759,8 @@ index 00000000..4a292506
 +
 +/** A script is about to start. True if it shall not. */
 +bool ScummEngine::rmPlusScript(int script, int *args) {
++	if (rmPlusStaged())
++		return true;
 +	if (!rmPlusOn())
 +		return false;
 +	if (_currentRoom == 107 && script == 2004 && args) {
@@ -31614,7 +31807,7 @@ index 00000000..4a292506
 +	}
 +	if (_rmPage == kRmPageStory && line < 13)
 +		play(p, _mixer, kSoundChime, p.effect, false);
-+	play(p, _mixer, line, p.voice, true);
++	play(p, _mixer, recording(line), p.voice, true);
 +}
 +
 +void ScummEngine::rmPlusRecord(int n, bool found) {
@@ -31652,6 +31845,8 @@ index 00000000..4a292506
 +	Common::String s = Common::String::format(Remaster::tr("Records found: %d of 13. Crystals used: %d.").c_str(), q.records(), q.V(kPlusUsed));
 +	if (!who.empty())
 +		s += " " + Remaster::tr("Brought back:") + " " + who + ".";
++	if (q.V(kPlusEchoes) & 1)
++		s += " " + Common::String::format(Remaster::tr("Lamps lit: %d of 5.").c_str(), q.V(kPlusLamps));
 +	if (q.V(kPlusFreed))
 +		s += " " + Remaster::tr("Brink opened his own hand.");
 +	return s;
@@ -31661,13 +31856,45 @@ index 00000000..4a292506
 +int ScummEngine::rmPlusLights(int *id, int *x, int *y) const {
 +	const PlusStory q(const_cast<ScummEngine *>(this));
 +	int n = 0;
-+	for (uint i = 0; i < ARRAYSIZE(kRecords) && n < 4; i++)
++	auto add = [&](int what, const PlusSpot &s) {
++		if (n < kPlusLights) {
++			id[n] = what;
++			x[n] = s.x;
++			y[n++] = s.y;
++		}
++	};
++	if (rmPlusStaged()) {
++		const PlusStage &st = kStages[_rmPlus->stage - 1];
++		const int seen = _rmPlus->seen;
++		for (uint i = 0; i < ARRAYSIZE(st.spots); i++) {
++			const int act = st.spots[i].room;
++			if (!act || ((act == 14 || act == 23) && (seen & 7) != (act == 14 ? 7 : 3)) || (act == 33 && (seen & 3) != 3) || (act == 4 && q.V(kPlusWork)))
++				continue;
++			add(kSpotStage + i, st.spots[i]);
++		}
++		return n;
++	}
++	if (q.V(kPlusSight)) {
++		for (uint i = 0; i < ARRAYSIZE(kLamps); i++)
++			if (kLamps[i].room == _currentRoom && (q.V(kPlusEchoes) & 1) && (int)i >= q.V(kPlusLamps))
++				add(kSpotLamp + i, kLamps[i]);
++		if (kGirl.room == _currentRoom)
++			add(kSpotGirl, kGirl);
++		for (uint i = 0; i < ARRAYSIZE(kEchoes); i++)
++			if (kEchoes[i].room == _currentRoom && !(q.V(kPlusEchoes) & (2 << i)))
++				add(kSpotEcho + i, kEchoes[i]);
++	}
++	if (kDoor.room == _currentRoom && q.V(kPlusLamps) >= 5 && !q.V(kPlusWork))
++		add(kSpotDoor, kDoor);
++	if (kGrave.room == _currentRoom && q.REC(2) && (q.HAD(164) || q.HAD(159)) && !(q.V(kPlusDeeds) & 2))
++		add(kSpotGrave, kGrave);
++	for (uint i = 0; i < ARRAYSIZE(kRecords) && n < kPlusLights; i++)
 +		if (kRecords[i].room == _currentRoom && !q.REC(i + 1) && (i < 12 || q.records() >= 12)) {
 +			id[n] = i;
 +			x[n] = kRecords[i].x;
 +			y[n++] = kRecords[i].y;
 +		}
-+	for (uint i = 0; i < ARRAYSIZE(kMoved) && n < 4; i++)
++	for (uint i = 0; i < ARRAYSIZE(kMoved) && n < kPlusLights; i++)
 +		if (kMoved[i].to == _currentRoom && !q.HAD(kMoved[i].obj)) {
 +			id[n] = 100 + i;
 +			x[n] = kMoved[i].x;
@@ -31678,11 +31905,13 @@ index 00000000..4a292506
 +
 +/** Name of a light, encoded as the names of the game are. */
 +Common::String ScummEngine::rmPlusLightName(int id) const {
-+	return Common::U32String(Remaster::tr(id < 100 ? "A memory" : kMoved[id - 100].name)).encode(Remaster::gameCodePage());
++	const char *name = id < 100 ? "A memory" : id < kSpotLamp ? kMoved[id - 100].name : id < kSpotGirl ? kLamps[0].name : id == kSpotGirl ? kGirl.name
++		: id < kSpotDoor ? kEchoes[0].name : id == kSpotDoor ? kDoor.name : id == kSpotGrave ? kGrave.name : rmPlusStaged() ? kStages[_rmPlus->stage - 1].spots[id - kSpotStage].name : "";
++	return Common::U32String(Remaster::tr(name)).encode(Remaster::gameCodePage());
 +}
 +
 +bool ScummEngine::rmPlusLocked() const {
-+	return _rmPlus && (_rmPlus->locked || _rmPlus->freeing || _rmPlus->fadeSince);
++	return _rmPlus && (_rmPlus->locked || _rmPlus->freeing || _rmPlus->fadeSince || _rmPlus->stage || _rmPlus->fading || _rmPlus->then || _rmPlus->stageWanted >= 0);
 +}
 +
 +/** Another saved game was loaded: nothing of the old one goes on. */
@@ -31699,7 +31928,13 @@ index 00000000..4a292506
 +	p.room = p.speaker = 0;
 +	p.lineEnd = p.fadeSince = p.surge = p.thunderAt = p.flashAt = p.nextFlash = 0;
 +	p.walkTo = -1;
-+	Remaster::g_state.fade = 1;
++	if (p.returning)
++		memcpy(&_scummVars[kPlusActive], p.kept, sizeof(p.kept)); // what happened in the side scene stays
++	else
++		Remaster::g_state.fade = 1;
++	p.returning = p.leaving = false;
++	p.stage = p.fading = p.then = p.seen = 0;
++	p.stageWanted = -1;
 +	Remaster::g_state.story[0] = 0;
 +}
 +
@@ -31715,19 +31950,25 @@ index 00000000..4a292506
 +	p.walkTo = -1;
 +	if (!rmInControl())
 +		return false;
-+	int id[4], x[4], y[4];
++	int id[kPlusLights], x[kPlusLights], y[kPlusLights];
 +	const int n = rmPlusLights(id, x, y);
 +	const int mx = mouse.x - _rmBorder + _virtscr[kMainVirtScreen].xstart, my = mouse.y + _screenTop;
 +	for (int i = 0; i < n; i++)
-+		if (ABS(x[i] - mx) < 12 && ABS(y[i] - my) < 12) {
++		if (ABS(x[i] - mx) < (rmPlusStaged() ? 17 : 12) && ABS(y[i] - my) < (rmPlusStaged() ? 17 : 12)) {
 +			Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusClick");
 +			if (!ego)
 +				return true;
-+			ego->startWalkActor(x[i], y[i] + 26, -1);
++			// In a level place one stays on its floor, elsewhere one goes as near as possible.
++			ego->startWalkActor(x[i], rmPlusLevel() ? kStages[p.stage - 1].y : y[i] + 26, -1);
 +			p.walkTo = id[i];
 +			p.walkSince = _system->getMillis();
 +			return true;
 +		}
++	if (rmPlusStaged()) {
++		if (Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusClick"))
++			ego->startWalkActor(mx, rmPlusLevel() ? MAX(my, kStages[p.stage - 1].y - 7) : my, -1);
++		return true;
++	}
 +	return false;
 +}
 +
@@ -31773,7 +32014,7 @@ index 00000000..4a292506
 +		return;
 +	}
 +	const PlusLine &l = kLines[p.lines[0]];
-+	const uint32 ms = play(p, _mixer, p.lines[0], p.voice, true);
++	const uint32 ms = play(p, _mixer, recording(p.lines[0]), p.voice, true);
 +	p.lines.remove_at(0);
 +	const Common::String text = Common::U32String(Remaster::tr(l.text)).encode(Remaster::gameCodePage()); // as the game's own lines
 +	Common::strlcpy(rs.story, text.c_str(), sizeof(rs.story));
@@ -31829,15 +32070,57 @@ index 00000000..4a292506
 +		const int l = kCalls[call("end_brink")].first;
 +		rmPlusPage(kHead, "Ludger Brink", Remaster::tr(kLines[l].text), l, nullptr);
 +	}
++	auto tell = [&](const char *name) {
++		const PlusScene &c = kCalls[call(name)];
++		for (int i = c.first; i < c.first + c.count; i++) {
++			const char w = kLines[i].who;
++			rmPlusPage(kHead, w == 'L' ? "Boston Low" : w == 'M' ? "Maggie Robbins" : w == 'B' ? "Ludger Brink" : w == 'C' ? "The Inventor" : w == 'G' ? "The child" : "The Keeper", Remaster::tr(kLines[i].text), i, nullptr);
++		}
++	};
++	const int deeds = q.V(kPlusDeeds);
++	if (deeds & 4)
++		tell("end_told");
++	else if (deeds & 8)
++		tell("end_lied");
++	if (deeds & 2)
++		tell("end_grave");
 +	const char *end = "THE END";
-+	if (q.V(kPlusFreed) && q.records() == 13) {
-+		static const char *const kChoice[] = { "Break them", "Keep one", nullptr };
-+		const int pick = rmPlusPage(kHead, "The last crystals", Remaster::tr("They lie in your hand. They weigh nothing. Somewhere behind you an old woman waits, and she does not ask."), -1, kChoice);
-+		_scummVars[kPlusChoice] = pick + 1;
-+		const PlusScene &s = kCalls[call(pick ? "end_keep" : "end_break")];
-+		for (int i = 0; i < s.count; i++)
-+			rmPlusPage(kHead, kLines[s.first + i].who == 'L' ? "Boston Low" : "The Keeper", Remaster::tr(kLines[s.first + i].text), s.first + i, nullptr);
-+		end = pick ? "THE END: ONE FOR THE ROAD" : "THE END: MORNING ON COCYTUS";
++	const bool all = q.V(kPlusFreed) && q.records() == 13;
++	if (used >= 5 && (deeds & 8) && !q.V(kPlusWork)) {
++		tell("end_count"); // nobody asks him any more
++		end = "THE END: THE MAN WHO COUNTED";
++		_scummVars[kPlusChoice] = 5;
++	} else if (all || q.V(kPlusWork)) {
++		const char *items[5];
++		int what[5], n = 0;
++		if (all) {
++			items[n] = "Break them";
++			what[n++] = 1;
++			items[n] = "Keep one";
++			what[n++] = 2;
++		}
++		if (q.V(kPlusWork)) {
++			items[n] = "Turn the Inventor's wheel";
++			what[n++] = 3;
++		}
++		if (q.V(kPlusFreed)) {
++			items[n] = "Stay, and light the lamps";
++			what[n++] = 4;
++		}
++		if (n == 1) {
++			items[n] = "Put it back in your pocket";
++			what[n++] = 0;
++		}
++		items[n] = nullptr;
++		const int pick = what[rmPlusPage(kHead, "The last crystals", Remaster::tr("They lie in your hand. They weigh nothing. Somewhere behind you an old woman waits, and she does not ask."), -1, items)];
++		_scummVars[kPlusChoice] = pick;
++		static const char *const scenes[] = { nullptr, "end_break", "end_keep", "end_work", "end_stay" };
++		static const char *const ends[] = { "THE END", "THE END: MORNING ON COCYTUS", "THE END: ONE FOR THE ROAD", "THE END: THE LAMPLIGHTERS", "THE END: THE ONE WHO STAYED" };
++		if (scenes[pick])
++			tell(scenes[pick]);
++		if (pick == 3 && !(deeds & 16))
++			tell("end_soft");
++		end = ends[pick];
 +	}
 +	rmPlusPage(kHead, end, rmPlusStatus(), -1, nullptr);
 +	_rmStoryArt = false;
@@ -31860,7 +32143,8 @@ index 00000000..4a292506
 +	if (!rmPlusOn()) {
 +		rs.night = rs.storm = rs.eclipse = rs.flash = rs.taint = 0;
 +		rs.fade = 1;
-+		rs.numGlints = 0;
++		rs.numGlints = rs.numFigures = 0;
++		rs.sight = 0;
 +		rs.story[0] = 0;
 +		if (_rmPlus && _rmPlus->room) {
 +			_mixer->stopHandle(_rmPlus->rain);
@@ -31893,8 +32177,12 @@ index 00000000..4a292506
 +	const float surge = p.surge && now - p.surge < 25000 ? 1 - (now - p.surge) / 25000.0f : 0;
 +	rs.taint = rs.video ? 0 : MIN(1.0f, q.V(kPlusUsed) * 0.13f + surge * 0.6f);
 +
++	rmPlusFigures();
++	const float sight = !rs.video && (rmPlusStaged() ? kStages[p.stage - 1].sight : q.V(kPlusSight) != 0);
++	rs.sight = entered ? sight : rs.sight < sight ? MIN(sight, rs.sight + dt * 1.6f) : MAX(sight, rs.sight - dt * 1.6f);
++
 +	// The weather. It drifts, but a new room starts with what it has.
-+	const bool out = q.outside() && !rs.video;
++	const bool out = q.outside() && !rs.video && !rmPlusStaged();
 +	const int mood = out ? q.mood() : kMoodNone;
 +	const float step = entered ? 1 : dt / 8;
 +	float *const level[] = { &rs.night, &rs.storm, &rs.eclipse };
@@ -31946,13 +32234,13 @@ index 00000000..4a292506
 +		}
 +
 +	// Lights to find.
-+	int id[4], x[4], y[4];
++	int id[kPlusLights], x[kPlusLights], y[kPlusLights];
 +	const int n = rs.video ? 0 : rmPlusLights(id, x, y);
 +	rs.numGlints = n;
 +	for (int i = 0; i < n; i++) {
 +		rs.glints[i].x = x[i] - _virtscr[kMainVirtScreen].xstart + _rmBorder;
 +		rs.glints[i].y = y[i] - _screenTop;
-+		rs.glints[i].kind = id[i] >= 100;
++		rs.glints[i].kind = id[i] >= 100 && !(id[i] >= kSpotLamp && id[i] <= kSpotEcho + 9);
 +	}
 +
 +	// The end credits: first what became of everybody.
@@ -31988,6 +32276,8 @@ index 00000000..4a292506
 +			p.fadeSince = 0;
 +			rmPlusFree();
 +		}
++	} else if (p.fading) {
++		rs.fade = MAX(0.0f, rs.fade - dt * 1.4f);
 +	} else if (rs.fade < 1) {
 +		rs.fade = MIN(1.0f, rs.fade + dt / 2.5f);
 +	}
@@ -32001,6 +32291,15 @@ index 00000000..4a292506
 +		rmPlusTalk(now);
 +		return;
 +	}
++	if (p.fading)
++		return;
++	if (p.then) {
++		const int then = p.then;
++		p.then = 0;
++		rmPlusThen(then);
++		return;
++	}
++	rmPlusCompany(now);
 +	if (!rmInControl() || VAR(VAR_HAVE_MSG)) {
 +		p.quietSince = now;
 +		return;
@@ -32015,6 +32314,8 @@ index 00000000..4a292506
 +		p.walkTo = -1;
 +		if (what < 100) {
 +			rmPlusRecord(what, true);
++		} else if (what >= kSpotLamp) {
++			rmPlusReach(what);
 +		} else {
 +			play(p, _mixer, kSoundChime, p.effect, false, 120);
 +			int args[NUM_SCRIPT_LOCAL] = { 0 };
@@ -32025,12 +32326,34 @@ index 00000000..4a292506
 +		return;
 +	}
 +
++	if (rmPlusStaged())
++		return;
++
 +	// Something to say about all this?
 +	if (now - p.quietSince < 1800 || now - p.roomSince < 2500 || now - p.lastLine < 7000)
 +		return;
++
++	// Maggie, while nobody looks.
++	const int ch = q.V(kPlusChapters);
++	if (!q.V(kPlusSight) && q.records() >= 5) {
++		if (!(ch & 1) && q.B(61) && !q.here(4) && q.V(315) < 12 && _currentRoom == 23)
++			p.stageWanted = kStageWords;
++		else if (!(ch & 2) && q.V(315) == 12)
++			p.stageWanted = kStageWatchers;
++		else if (!(ch & 4) && q.B(120) && q.V(315) >= 13 && _currentRoom != 73 && _currentRoom != 74)
++			p.stageWanted = kStageOther;
++		if (p.stageWanted >= 0) {
++			p.fading = -1;
++			return;
++		}
++	}
++	if (q.here(4) && !q.V(kPlusSight) && q.V(kPlusUsed) >= 2 && !(q.V(kPlusDeeds) & (4 | 8))) {
++		rmPlusCall("maggieask", kThenMaggie);
++		return;
++	}
 +	for (uint i = 0; i < ARRAYSIZE(kScenes); i++) {
-+		int &done = _scummVars[i < 28 ? kPlusDone1 : kPlusDone2];
-+		const int bit = 1 << (i < 28 ? i : i - 28);
++		int &done = _scummVars[i < 28 ? kPlusDone1 : i < 56 ? kPlusDone2 : kPlusDone3];
++		const int bit = 1 << (i % 28);
 +		if ((done & bit) || !kScenes[i].when(q))
 +			continue;
 +		done |= bit;
@@ -32039,13 +32362,386 @@ index 00000000..4a292506
 +	}
 +}
 +
++// ---------------------------------------------------------------------------------------------
++// The other side, the side scenes, and who comes along
++// ---------------------------------------------------------------------------------------------
++
++void ScummEngine::rmPlusCall(const char *name, int then) {
++	const PlusScene &s = kCalls[call(name)];
++	rmPlusSay(s.first, s.count, true);
++	rmPlusState().then = then;
++}
++
++int ScummEngine::rmPlusAsk(const char *title, const char *text, const char *const *items) {
++	return rmPlusPage("Memory of the Eye", title, Remaster::tr(text), -1, items);
++}
++
++bool ScummEngine::rmPlusStaged() const {
++	return _rmPlus && _rmPlus->stage > 0;
++}
++
++bool ScummEngine::rmPlusLevel() const {
++	return rmPlusStaged() && (_currentRoom == 92 || kStages[_rmPlus->stage - 1].light);
++}
++
++int ScummEngine::rmPlusRoomId() const {
++	return rmPlusStaged() && kStages[_rmPlus->stage - 1].light ? kStages[_rmPlus->stage - 1].light : _currentRoom;
++}
++
++bool ScummEngine::rmPlusSightAllowed() const {
++	const PlusStory q(const_cast<ScummEngine *>(this));
++	if (!rmPlusOn() || rmPlusStaged() || q.records() < 4)
++		return false;
++	for (uint i = 0; i < ARRAYSIZE(kFigures); i++)
++		if (kFigures[i].room == _currentRoom)
++			return true;
++	return false;
++}
++
++void ScummEngine::rmPlusSight(bool on) {
++	RmPlusState &p = rmPlusState();
++	_scummVars[kPlusSight] = on;
++	play(p, _mixer, kSoundChime, p.effect, false, 110);
++	p.followAt = 0;
++	if (!on && _scummVars[kPlusFreed])
++		derefActor(5, "rmPlusSight")->putActor(0, 0, 0);
++}
++
++void ScummEngine::rmPlusFigures() {
++	Remaster::State &rs = Remaster::g_state;
++	const RmPlusState &p = rmPlusState();
++	rs.numFigures = 0;
++	auto add = [&](const PlusFigure &f) {
++		if (f.kind < 0 || rs.numFigures >= ARRAYSIZE(rs.figures))
++			return;
++		Remaster::Figure &g = rs.figures[rs.numFigures++];
++		g.x = f.x - _virtscr[kMainVirtScreen].xstart + _rmBorder;
++		g.y = f.y - _screenTop;
++		g.kind = f.kind;
++		g.flip = f.flip;
++	};
++	if (rs.video)
++		return;
++	if (p.stage) {
++		for (uint i = 0; i < ARRAYSIZE(kStages[0].figures); i++)
++			add(kStages[p.stage - 1].figures[i]);
++		return;
++	}
++	for (uint i = 0; i < ARRAYSIZE(kFigures); i++)
++		if (kFigures[i].room == _currentRoom)
++			add(kFigures[i]);
++}
++
++/** After his second death Brink walks along, for those who can see him. */
++void ScummEngine::rmPlusCompany(uint32 now) {
++	RmPlusState &p = rmPlusState();
++	if (_scummVars[kPlusSight] && !rmPlusSightAllowed() && !p.stage)
++		_scummVars[kPlusSight] = 0; // nobody to be seen here
++	if (!_scummVars[kPlusFreed] || p.stage)
++		return;
++	Actor *b = derefActor(5, "rmPlusCompany"), *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusCompany");
++	if (!_scummVars[kPlusSight]) {
++		if (b->isInCurrentRoom())
++			b->putActor(0, 0, 0);
++		return;
++	}
++	if (!ego || !ego->isInCurrentRoom() || !ego->rmCastsShadow() || now < p.followAt)
++		return;
++	p.followAt = now + 900;
++	const Common::Point at = ego->getPos();
++	const int side = at.x > _roomWidth / 2 ? -38 : 38;
++	if (!b->isInCurrentRoom()) {
++		b->setActorCostume(15);
++		b->putActor(at.x + side, at.y, _currentRoom);
++		b->setDirection(side > 0 ? 270 : 90);
++		b->startAnimActor(b->_standFrame);
++		b->showActor();
++	} else if (ABS(b->getPos().x - at.x) > 80 || ABS(b->getPos().y - at.y) > 30) {
++		b->startWalkActor(at.x + (b->getPos().x > at.x ? 38 : -38), at.y, -1);
++	}
++}
++
++/** The player stands where he wanted to go. */
++void ScummEngine::rmPlusReach(int what) {
++	RmPlusState &p = rmPlusState();
++	int *v = _scummVars;
++	if (what >= kSpotStage) {
++		const int act = kStages[p.stage - 1].spots[what - kSpotStage].room;
++		static const char *const looks[] = { "ch_window", "ch_crystals", "ch_stone" };
++		switch (act) {
++		case 1: case 2: case 3:
++			rmPlusCall(looks[act - 1]);
++			break;
++		case 4:
++			rmPlusCall("ch_ask", kThenQuestions);
++			break;
++		case 5:
++			rmPlusThen(kThenLeave);
++			break;
++		case 11: case 12: case 13:
++			p.seen |= 1 << (act - 11);
++			rmPlusCall(act == 11 ? "m1_a" : act == 12 ? "m1_b" : "m1_c");
++			break;
++		case 14: {
++			static const char *const kWords[] = { "To give something away", "To die", "To say goodbye", "To ask for help", nullptr };
++			if (rmPlusAsk("Asha noru", "To open one's hand. Everybody sits around the old one, and nobody cries. What does it mean?", kWords) == 1) {
++				v[kPlusChapters] |= 1;
++				rmPlusCall("m1_right", kThenLeave);
++			} else {
++				rmPlusCall("m1_wrong");
++			}
++			break;
++		}
++		case 21: case 22:
++			p.seen |= 1 << (act - 21);
++			rmPlusCall(act == 21 ? "m2_wall" : "m2_web");
++			break;
++		case 23:
++			rmPlusCall("m2_rock", kThenCallOut);
++			break;
++		case 31: case 32:
++			p.seen |= 1 << (act - 31);
++			rmPlusCall(act == 31 ? "m3_people" : "m3_girl");
++			break;
++		case 33:
++			v[kPlusChapters] |= 4;
++			rmPlusCall("m3_call", kThenCallOut);
++			break;
++		default:
++			break;
++		}
++		return;
++	}
++	if (what == kSpotGirl) {
++		if (v[kPlusEchoes] & 1)
++			rmPlusCall("song");
++		else
++			rmPlusCall("girl1", kThenSong);
++		v[kPlusEchoes] |= 1;
++	} else if (what >= kSpotEcho && what < kSpotDoor) {
++		static const char *const voices[] = { "echo1", "echo2", "echo3" };
++		v[kPlusEchoes] |= 2 << (what - kSpotEcho);
++		play(p, _mixer, kSoundChime, p.effect, false, 90);
++		rmPlusCall(voices[what - kSpotEcho]);
++	} else if (what >= kSpotLamp && what < kSpotGirl) {
++		static const char *const lamps[] = { "lamp1", "lamp2", "lamp3", "lamp4", "lamp5" };
++		const int n = what - kSpotLamp;
++		if (n == v[kPlusLamps]) {
++			v[kPlusLamps]++;
++			play(p, _mixer, kSoundChime, p.effect, false);
++			rmPlusCall(lamps[n]);
++		} else {
++			v[kPlusLamps] = 0;
++			rmPlusCall("lampwrong");
++		}
++	} else if (what == kSpotDoor) {
++		p.stageWanted = kStageChamber;
++		p.fading = -1;
++	} else if (what == kSpotGrave) {
++		rmPlusCall("graveask", kThenGrave);
++	}
++}
++
++/** Somebody has finished talking, now it goes on. */
++void ScummEngine::rmPlusThen(int action) {
++	RmPlusState &p = rmPlusState();
++	int *v = _scummVars;
++	switch (action) {
++	case kThenSong:
++		rmPlusCall("song");
++		break;
++	case kThenGrave: {
++		static const char *const kItems[] = { "Fill the grave", "Leave it as it is", nullptr };
++		if (rmPlusAsk("The open grave", "The earth lies beside it in a neat heap. The shovel is on your back.", kItems) == 0) {
++			v[kPlusDeeds] |= 2;
++			play(p, _mixer, kSoundChime, p.effect, false, 120);
++		}
++		break;
++	}
++	case kThenMaggie: {
++		static const char *const kItems[] = { "Tell her the truth", "\"One. Maybe two.\"", nullptr };
++		const bool lie = rmPlusAsk("Maggie Robbins", "She holds out her hand and waits. She is not angry. That makes it worse.", kItems) == 1;
++		v[kPlusDeeds] |= lie ? 8 : 4;
++		rmPlusCall(lie ? "lied" : "told");
++		break;
++	}
++	case kThenQuestions: {
++		static const char *const kQuestions[] = { "How many came from the dry world?", "The child opened her eyes. What did she ask for?", "A crystal cannot be taken, and it cannot be fought. How does one get rid of it?" };
++		static const char *const kAnswers[3][5] = { { "Four", "Seven", "Nine", "Twelve", nullptr }, { "Her mother", "Water", "Bread", "The light", nullptr },
++			{ "He who carries it has to be forgiven", "It has to be broken while he sleeps", "Somebody has to give him another one", "He has to open his own hand", nullptr } };
++		static const byte kRight[] = { 2, 1, 3 };
++		int right = 0;
++		for (int i = 0; i < 3; i++)
++			right += rmPlusAsk("The Inventor", kQuestions[i], kAnswers[i]) == kRight[i];
++		if (right < 3) {
++			rmPlusCall("ch_wrong");
++			break;
++		}
++		v[kPlusWork] = 1;
++		play(p, _mixer, kSoundChime, p.effect, false);
++		rmPlusCall("ch_right", kThenGirl);
++		break;
++	}
++	case kThenGirl:
++		rmPlusCall("ch_girl", kThenWork);
++		break;
++	case kThenWork: {
++		static const char *const kItems[] = { "\"Yes.\"", "\"I don't know.\"", nullptr };
++		const bool truth = rmPlusAsk("The child", "She looks at the little wheel in your hand, and then at you.", kItems) == 0;
++		if (truth)
++			v[kPlusDeeds] |= 16;
++		rmPlusCall(truth ? "ch_truth" : "ch_soft");
++		break;
++	}
++	case kThenCallOut:
++		if (p.stage - 1 == kStageWatchers) {
++			static const char *const kItems[] = { "STAY AWAY", "HURRY", nullptr };
++			v[kPlusDeeds] |= rmPlusAsk("One word", "Boston will come this way, sooner or later. What will he read?", kItems) ? 64 : 32;
++			v[kPlusChapters] |= 2;
++			rmPlusCall("m2_out", kThenLeave);
++		} else {
++			rmPlusCall("m3_out", kThenLeave);
++		}
++		break;
++	case kThenLeave:
++		p.leaving = true;
++		p.fading = -1;
++		break;
++	default:
++		break;
++	}
++}
++
++void ScummEngine::rmPlusSwitch() {
++	if (!_rmPlus || !_rmPlus->fading || Remaster::g_state.fade > 0.005f)
++		return;
++	RmPlusState &p = *_rmPlus;
++	if (p.leaving) {
++		// Back to where the story stood. Only what was found out goes along.
++		memcpy(p.kept, &_scummVars[kPlusActive], sizeof(p.kept));
++		p.leaving = false;
++		p.returning = true;
++		_saveLoadFlag = 2;
++		_saveLoadSlot = 97;
++		_saveTemporaryState = true;
++	} else if (p.stageWanted >= 0) {
++		const int stage = p.stageWanted;
++		p.stageWanted = -1;
++		p.fading = 0;
++		rmPlusEnter(stage);
++	} else {
++		p.fading = 0;
++	}
++}
++
++void ScummEngine::rmPlusEnter(int n) {
++	RmPlusState &p = rmPlusState();
++	const PlusStage &s = kStages[n];
++	Common::String name;
++	if ((n == kStageChamber && p.place.empty()) || !saveState(97, true, name)) {
++		warning("Remaster: no way into the side scene");
++		return;
++	}
++	stopTalk();
++	for (int i = 0; i < NUM_SCRIPT_SLOT; i++) {
++		vm.slot[i].status = ssDead;
++		vm.slot[i].cutsceneOverride = 0;
++	}
++	vm.cutSceneStackPointer = 0;
++	_currentScript = 0xFF;
++	_sentenceNum = 0;
++	p.stage = n + 1;
++	p.seen = 0;
++	const int head = s.ego == VAR(VAR_EGO) ? 0 : s.ego;
++	for (int i = 1; i < _numActors; i++)
++		_actors[i]->putActor(0, 0, 0);
++	VAR(VAR_EGO) = s.ego;
++	startScene(s.room, nullptr, 0);
++	for (int i = 1; i < _numLocalObjects; i++)
++		if (_objs[i].fl_object_index == 0)
++			_objs[i].obj_nr = 0;
++	clearDrawObjectQueue();
++
++	if (s.light) {
++		stopCycle(0);
++		// A place that is not on the disc: outline of the floor and colours. The picture itself: rmPlusPaint().
++		const byte *d = p.place.begin() + 4;
++		const int boxes = getNumBoxes();
++		int16 c[8];
++		for (int i = 0; i < 8; i++)
++			c[i] = (int16)READ_LE_UINT16(d + i * 2);
++		for (int b = 1; b < boxes; b++) {
++			byte *q = (byte *)getResourceAddress(rtMatrix, 2) + 2 + b * 20;
++			for (int i = 0; i < 8; i++)
++				WRITE_LE_UINT16(q + i * 2, b == 1 ? c[i] : (uint16)-32000);
++			q[16] = 0;                  // in front of nothing but the rocks
++			q[17] = b == 1 ? 0 : 0x80;
++			WRITE_LE_UINT16(q + 18, 255);
++		}
++		createBoxMatrix();
++		d += 16;
++		for (int i = 0; i < 256; i++, d += 3)
++			setPalColor(i, d[0], d[1], d[2]);
++	}
++	Actor *a = derefActor(s.ego, "rmPlusEnter");
++	a->_walkScript = a->_talkScript = 0;
++	if (head == 4) {
++		a->initActor(0);
++		a->setActorCostume(18);
++		a->_walkScript = a->_talkScript = 0;
++		a->_shadowMode = 1;
++		a->setScale(255, 255);
++	}
++	a->_ignoreBoxes = false;
++	a->_forceClip = 0;
++	a->putActor(s.x, s.y, _currentRoom);
++	a->setDirection(s.x > s.camera ? 270 : 90);
++	a->startAnimActor(a->_standFrame);
++	a->showActor();
++	setCameraFollows(a, true);
++	setCameraAt(CLIP<int>(s.camera, _screenWidth / 2, MAX<int>(_screenWidth / 2, _roomWidth - _screenWidth / 2)), _screenHeight / 2);
++	_userPut = 1;
++	_cursor.state = 1;
++	CursorMan.showMouse(true);
++	_fullRedraw = true;
++	if (s.head)
++		rmPlusPage("Memory of the Eye", s.head, Remaster::tr(s.where), -1, nullptr);
++	rmPlusCall(s.in);
++}
++
++/** Puts the picture of a place of ours where the engine has just drawn that of the disc. */
++void ScummEngine::rmPlusPaint(VirtScreen *vs, int x, int y, int height, int count) {
++	const RmPlusState &p = *_rmPlus;
++	if (!kStages[p.stage - 1].light || vs->number != kMainVirtScreen || p.place.size() < 20)
++		return;
++	const byte *d = p.place.begin();
++	const int w = READ_LE_UINT16(d), h = READ_LE_UINT16(d + 2);
++	const byte *pixels = d + 20 + 768, *front = pixels + w * h;
++	for (int strip = MAX(x, (int)vs->xstart / 8); strip < x + count && strip < w / 8; strip++) {
++		const int sx = strip - vs->xstart / 8;
++		if (sx >= _gdi->_numStrips)
++			break;
++		for (int row = y; row < y + height && row < h; row++) {
++			const byte *from = pixels + row * w + strip * 8, *f = front + row * w + strip * 8;
++			memcpy((byte *)vs->getBasePtr(strip * 8, row), from, 8);
++			if (vs->hasTwoBuffers)
++				memcpy(vs->backBuf + row * vs->pitch + strip * 8, from, 8);
++			byte bits = 0;
++			for (int i = 0; i < 8; i++)
++				bits |= f[i] ? 0x80 >> i : 0;
++			for (int z = 1; z < _gdi->_numZBuffer; z++)
++				*_gdi->getMaskBuffer(strip, row, z) = z == 1 ? bits : 0;
++		}
++	}
++}
++
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.h b/engines/scumm/remaster_plus.h
 new file mode 100644
-index 00000000..6305430a
+index 00000000..b99f9561
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.h
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,36 @@
 +/* Dig Remaster - what hints and New Game+ know about the story.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef SCUMM_REMASTER_PLUS_H
@@ -32057,8 +32753,12 @@ index 00000000..6305430a
 +
 +/** Variables the scripts of the game leave alone. */
 +enum {
-+	kPlusActive = 500, kPlusRecords, kPlusDone1, kPlusDone2, kPlusUsed, kPlusUsedOn, kPlusFreed, kPlusChoice, kPlusMirrored, kPlusEnded, kPlusLast
++	kPlusActive = 500, kPlusRecords, kPlusDone1, kPlusDone2, kPlusUsed, kPlusUsedOn, kPlusFreed, kPlusChoice, kPlusMirrored, kPlusEnded,
++	kPlusSight, kPlusLamps, kPlusDeeds, kPlusWork, kPlusChapters, kPlusEchoes, kPlusDone3, kPlusLast
 +};
++
++/** Lights that wait for the player in one room, at most. */
++enum { kPlusLights = 8 };
 +
 +enum { kRmPageMain, kRmPageHint, kRmPageStory };
 +
@@ -32080,10 +32780,10 @@ index 00000000..6305430a
 +#endif
 diff --git a/engines/scumm/remaster_plus.inc b/engines/scumm/remaster_plus.inc
 new file mode 100644
-index 00000000..70bc056f
+index 00000000..479f6a9c
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.inc
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,258 @@
 +/* Generated from tools/plus/story.txt. */
 +static const PlusLine kLines[] = {
 +	{ 'K', "You stand inside the ship of the first ones who heard me. They came from a dry world, nine of them, and they were kind. I showed them the crystals before I showed them the graves. That was my mistake. When the first of them died, the others brought him back. When the third came back, they no longer spoke to one another. They only counted. I closed the last pair of eyes myself." },
@@ -32152,6 +32852,81 @@ index 00000000..70bc056f
 +	{ 'K', "Thank you. Now it is a graveyard like any other. Now something can grow here. Listen. Do you hear that? Somebody is late for supper, and somebody else is calling her name." },
 +	{ 'K', "Go home, Boston Low. And if a stone falls into your well one day, be kind to whoever threw it." },
 +	{ 'K', "One, for the road. I understand. I have nothing left to teach you, then." },
++	{ 'L', "Hold on. If I stand still and let my eyes go soft, the place fills up. They never left. They're just on the other side of the picture." },
++	{ 'L', "Five lamps. She said her father's door would open for them. It has to be where he made the first crystal, by the waterfall." },
++	{ 'B', "So this is where I kept them. I could have told you the weight of each one. I could not have told you what day it was." },
++	{ 'B', "I died in this room the first time. I made a joke, I believe. It was not a good one." },
++	{ 'L', "It was all right, Ludger. I laughed later." },
++	{ 'B', "They are all here, Commander. In the grass. They look like people who are waiting for a train that has already left." },
++	{ 'B', "A museum. Everything is labelled, and nobody has written down what it cost." },
++	{ 'B', "He asked them to seal him in. I wish I had been as brave as that. I only had a door, and I sat on the wrong side of it." },
++	{ 'B', "The child sings as she walks. She goes from the ship to the graves, then to the water, then to the garden. The last lamp is with the animals that guard." },
++	{ 'L', "I put the earth back. Took me ten minutes. Funny how much lighter the shovel is now." },
++	{ 'L', "Something scratched into the rock. Fresh. It's her handwriting. She's telling me not to come. You should know me better than that, Maggie." },
++	{ 'L', "An arrow, and one word. Hurry. That's my girl. I'm coming, Maggie." },
++	{ 'L', "I've got something in my pocket that could stop all of it, Maggie. Every crystal there ever was." },
++	{ 'M', "And everyone they keep on their feet. Did you think about that part?" },
++	{ 'L', "That's the part I can't stop thinking about." },
++	{ 'G', "You can see me. Nobody looks any more. They all look at the light." },
++	{ 'L', "Hey there. What's a kid doing here all by herself?" },
++	{ 'G', "I lit the lamps. Every evening, all five. Then the painter put them out, and it has been evening ever since. Will you light them with me? My father's door only opens for the lamps." },
++	{ 'G', "First where the strangers fell out of the sky. Then where our animals went to lie down. Then by the falling water, where my father made me well. Then in the garden, where everybody held hands. And the last one where the watchers sleep." },
++	{ 'G', "One. They gave me a stone from their world. It was only a stone. I liked it best." },
++	{ 'G', "Two. He was called Oru, and he slept on my feet. When he got old, he did not want the light. He looked at me for a very long time." },
++	{ 'G', "Three. I was thirsty, and then I was not. That was here. Father cried. I did not know why I could not." },
++	{ 'G', "Four. I held his hand, and somebody held mine. When I looked down, there was no hand." },
++	{ 'G', "Five. Now it can be night. You have to have a night, or there is never a morning. Come. I will show you his door." },
++	{ 'G', "No. Now they are all out again. Listen to the song." },
++	{ 'C', "Tell them it does not hurt. Tell them again. Somebody in the last row did not hear." },
++	{ 'K', "Paint them smiling, they said. So I looked for somebody who smiled." },
++	{ 'C', "It is finished. Why is it so quiet? You always clap." },
++	{ 'L', "I dug this up. Took what I needed, and walked off. Doesn't look like much of a thank you." },
++	{ 'M', "Boston. Empty your pockets. How many of those things have you got left?" },
++	{ 'L', "Too many. And I know the number without looking. That's what scares me." },
++	{ 'M', "Good. As long as it scares you, you're still in there." },
++	{ 'L', "One. Maybe two. I'm not keeping track." },
++	{ 'M', "You used to be a terrible liar. I liked that about you." },
++	{ 'L', "It's bigger than it looked from outside. Everything's built for somebody twice my size. And nobody's been here to dust." },
++	{ 'G', "He worked, and I sat there. I was allowed to hold the tools." },
++	{ 'L', "The first city. The one before the bridges. They had a whole world, and they wanted a bigger room." },
++	{ 'L', "The first ones he ever grew. My hand's halfway there before I notice. No. Not these." },
++	{ 'L', "A plain gray stone, on a shelf of its own. Everything else in here glows. This is the one that's been held." },
++	{ 'C', "You are not one of us. Good. Then you may still know the answers. I will ask small questions. They are the only ones that matter." },
++	{ 'C', "No. You have looked at the walls, but you have not listened to them. Come back when you have." },
++	{ 'C', "So somebody listened. Then take the last thing I made. It gives nothing. It only lets go. Set it into the great machine, and every crystal there is will open its hand. All those they carry will fall. I made it for one child, and I could not turn it. I was her father." },
++	{ 'G', "If you turn it, will I stop?" },
++	{ 'L', "Yes, sweetheart. I think you will." },
++	{ 'G', "Good. I am so tired of evening. Thank you for saying it." },
++	{ 'L', "I don't know. I honestly don't know." },
++	{ 'G', "My father said that too. It is all right. You can tell me later." },
++	{ 'M', "Boston's off somewhere talking to walls. Fine. I'll talk to the ones that answer. Three consoles, one alphabet, no dictionary. I've had worse assignments." },
++	{ 'M', "Two of them, palm against palm. The voice says asha. Again, and only the fingers light up. Asha. Hand." },
++	{ 'M', "A flower, a door, an eye. All of them do the same thing, and every time it says noru. Noru. To open." },
++	{ 'M', "An old one, lying down. Everyone sits around him, nobody's crying. Asha noru, it says. That isn't two words. That's the only word they had for it." },
++	{ 'M', "To die. They used to call it opening your hand. And then somebody invented a way to keep it shut. I have to tell Boston. I have to learn how to say it first." },
++	{ 'M', "No. That's what I'd like it to mean. Look again, Robbins." },
++	{ 'M', "No signal, no Boston, and something in here breathes. Note to self. Next time, let the geologist go first." },
++	{ 'M', "A family, holding hands, smiling. Look at the wrists. Those aren't fingers that hold on. Those are fingers that hold down. Somebody painted that on purpose, so that somebody would see it. I see it." },
++	{ 'M', "Silk, thick as my arm, and it isn't dusty. I am going to walk backwards now, very slowly, like a professional." },
++	{ 'M', "My pen's dead, but a rock will do. One word, Robbins. Make it count." },
++	{ 'M', "There. Now if it would just let me get to the. Oh. Oh no. You're not in any of the pictures." },
++	{ 'M', "It doesn't hurt. That's the first thing. The second thing is that nobody here has a watch." },
++	{ 'M', "They're all looking the other way. Thousands of them. I say hello, in their own language, and nobody turns round. They've forgotten that a word can be meant for them." },
++	{ 'G', "You talk funny. But you said it right. Asha noru. Did it hurt, opening it?" },
++	{ 'M', "No, honey. It was the holding on that hurt." },
++	{ 'M', "All right. If they don't know a word can be for them, I'll use names. You know their names, don't you? Then you say them, and I'll shout." },
++	{ 'G', "That one is Ilo. He is late for supper. He has been late for a very long time." },
++	{ 'M', "Ilo! Supper! He turned round. Boston, if you can hear me, open the door. They're coming." },
++	{ 'M', "You told me the truth once, when it was cheaper to lie. I've lived on that for longer than you'd think." },
++	{ 'M', "One, maybe two, you said. I counted them while you slept, Boston. I never told you. I'm telling you now." },
++	{ 'K', "And you filled the grave. Nobody asked you to. I have thought about it more than about the Eye." },
++	{ 'L', "It's a little wheel, not bigger than a coin. It turns as if it had been waiting. Somewhere far off a sound stops that I'd taken for silence." },
++	{ 'C', "I hear water. Is that possible? She is asking for water." },
++	{ 'G', "It is dark. It is really dark! Light them, quick, light them all. I want to see the morning from the bridge." },
++	{ 'G', "You did know. You can say it now." },
++	{ 'L', "Maggie takes the ship home. She doesn't ask twice, and she doesn't cry until the hatch is shut. Somebody has to learn how to light those lamps." },
++	{ 'B', "You are a stubborn man, Boston. Come. I have found a book about plums." },
++	{ 'L', "They ask what I brought back from Cocytus. I say, memories. Then I excuse myself, and lock the door, and take them out one by one. Nine. There are always nine. Sometimes I have to start again." },
 +};
 +static const PlusRecord kRecords[] = {
 +	{ 19, 236, 96, "The Strangers", 0 },
@@ -32195,6 +32970,18 @@ index 00000000..70bc056f
 +	{ "eleven", PLUS_IF(NREC == 12), 42, 1 },
 +	{ "promise", PLUS_IF(C(5, 12) && FREED && MAG), 43, 2 },
 +	{ "maggiedead", PLUS_IF(B(120) && !(S(501) == 0) && USED >= 1), 45, 1 },
++	{ "sight", PLUS_IF(NREC >= 4 && !SIGHT && OUT), 66, 1 },
++	{ "lampdoor", PLUS_IF(LAMPS >= 5 && !WORK), 67, 1 },
++	{ "brinkside", PLUS_IF(SIDE && ROOM(57)), 68, 1 },
++	{ "brinkside2", PLUS_IF(SIDE && ROOM(23)), 69, 2 },
++	{ "brinkside3", PLUS_IF(SIDE && ROOM(68)), 71, 1 },
++	{ "brinkside4", PLUS_IF(SIDE && ROOM(92)), 72, 1 },
++	{ "brinkside5", PLUS_IF(SIDE && ROOM(58)), 73, 1 },
++	{ "brinkside6", PLUS_IF(SIDE && LAMPS > 0 && LAMPS < 5 && OUT), 74, 1 },
++	{ "filled", PLUS_IF(DEED(1) && ROOM(15)), 75, 1 },
++	{ "maggiesign", PLUS_IF(DEED(5) && ROOM(44)), 76, 1 },
++	{ "maggiesign2", PLUS_IF(DEED(6) && ROOM(44)), 77, 1 },
++	{ "workdone", PLUS_IF(WORK && MAG), 78, 3 },
 +};
 +static const PlusScene kCalls[] = {
 +	{ "free", nullptr, 46, 10 },
@@ -32206,6 +32993,54 @@ index 00000000..70bc056f
 +	{ "end_brink", nullptr, 61, 1 },
 +	{ "end_break", nullptr, 62, 3 },
 +	{ "end_keep", nullptr, 65, 1 },
++	{ "girl1", nullptr, 81, 3 },
++	{ "song", nullptr, 84, 1 },
++	{ "lamp1", nullptr, 85, 1 },
++	{ "lamp2", nullptr, 86, 1 },
++	{ "lamp3", nullptr, 87, 1 },
++	{ "lamp4", nullptr, 88, 1 },
++	{ "lamp5", nullptr, 89, 1 },
++	{ "lampwrong", nullptr, 90, 1 },
++	{ "echo1", nullptr, 91, 1 },
++	{ "echo2", nullptr, 92, 1 },
++	{ "echo3", nullptr, 93, 1 },
++	{ "graveask", nullptr, 94, 1 },
++	{ "maggieask", nullptr, 95, 1 },
++	{ "told", nullptr, 96, 2 },
++	{ "lied", nullptr, 98, 2 },
++	{ "ch_in", nullptr, 100, 2 },
++	{ "ch_window", nullptr, 102, 1 },
++	{ "ch_crystals", nullptr, 103, 1 },
++	{ "ch_stone", nullptr, 104, 1 },
++	{ "ch_ask", nullptr, 105, 1 },
++	{ "ch_wrong", nullptr, 106, 1 },
++	{ "ch_right", nullptr, 107, 1 },
++	{ "ch_girl", nullptr, 108, 1 },
++	{ "ch_truth", nullptr, 109, 2 },
++	{ "ch_soft", nullptr, 111, 2 },
++	{ "m1_in", nullptr, 113, 1 },
++	{ "m1_a", nullptr, 114, 1 },
++	{ "m1_b", nullptr, 115, 1 },
++	{ "m1_c", nullptr, 116, 1 },
++	{ "m1_right", nullptr, 117, 1 },
++	{ "m1_wrong", nullptr, 118, 1 },
++	{ "m2_in", nullptr, 119, 1 },
++	{ "m2_wall", nullptr, 120, 1 },
++	{ "m2_web", nullptr, 121, 1 },
++	{ "m2_rock", nullptr, 122, 1 },
++	{ "m2_out", nullptr, 123, 1 },
++	{ "m3_in", nullptr, 124, 1 },
++	{ "m3_people", nullptr, 125, 1 },
++	{ "m3_girl", nullptr, 126, 2 },
++	{ "m3_call", nullptr, 128, 2 },
++	{ "m3_out", nullptr, 130, 1 },
++	{ "end_told", nullptr, 131, 1 },
++	{ "end_lied", nullptr, 132, 1 },
++	{ "end_grave", nullptr, 133, 1 },
++	{ "end_work", nullptr, 134, 3 },
++	{ "end_soft", nullptr, 137, 1 },
++	{ "end_stay", nullptr, 138, 2 },
++	{ "end_count", nullptr, 140, 1 },
 +};
 diff --git a/engines/scumm/room.cpp b/engines/scumm/room.cpp
 index 9145b896..cffae0d9 100644
@@ -32229,7 +33064,7 @@ index 9145b896..cffae0d9 100644
  
  	resetRoomObjects();
 diff --git a/engines/scumm/saveload.cpp b/engines/scumm/saveload.cpp
-index d1d7a764..34b97aab 100644
+index d1d7a764..c7dd0f97 100644
 --- a/engines/scumm/saveload.cpp
 +++ b/engines/scumm/saveload.cpp
 @@ -204,6 +204,9 @@ bool ScummEngine::canSaveGameStateCurrently(Common::U32String *msg) {
@@ -32242,7 +33077,15 @@ index d1d7a764..34b97aab 100644
  	// Disallow saving in v0-v3 games when a 'prequel' to a cutscene is shown.
  	// This is a blank screen with text, and while this is shown, saving should
  	// be disabled, as no room is set.
-@@ -931,6 +934,8 @@ bool ScummEngine::loadState(int slot, bool compat, Common::String &filename) {
+@@ -827,6 +830,7 @@ bool ScummEngine::loadState(int slot, bool compat, Common::String &filename) {
+ 	Serializer ser(in, nullptr);
+ 	ser.setVersion(hdr.ver);
+ 	saveLoadWithSerializer(ser);
++	rmPlusLoaded();
+ 	delete in;
+ 
+ 	// Init NES costume data
+@@ -931,6 +935,8 @@ bool ScummEngine::loadState(int slot, bool compat, Common::String &filename) {
  	}
  #endif
  
@@ -32251,7 +33094,7 @@ index d1d7a764..34b97aab 100644
  	// Restore the virtual screens and force a fade to black.
  	initScreens(0, _screenHeight);
  
-@@ -1722,9 +1727,12 @@ void ScummEngine::saveLoadWithSerializer(Common::Serializer &s) {
+@@ -1722,7 +1728,7 @@ void ScummEngine::saveLoadWithSerializer(Common::Serializer &s) {
  		}
  
  		updateCursor();
@@ -32259,14 +33102,9 @@ index d1d7a764..34b97aab 100644
 +		_system->warpMouse(x + _rmBorder, y);
  	}
  
-+	if (s.isLoading())
-+		rmPlusLoaded();
-+
  	// Before V61, we re-used the _haveMsg flag to handle "alternative" speech
- 	// sound files (see charset code 10).
- 	if (s.isLoading() && s.getVersion() < VER(61)) {
 diff --git a/engines/scumm/script.cpp b/engines/scumm/script.cpp
-index bd3c285c..661814a2 100644
+index bd3c285c..3f201865 100644
 --- a/engines/scumm/script.cpp
 +++ b/engines/scumm/script.cpp
 @@ -62,6 +62,9 @@ void ScummEngine::runScript(int script, bool freezeResistant, bool recursive, in
@@ -32279,6 +33117,24 @@ index bd3c285c..661814a2 100644
  	if (!recursive)
  		stopScript(script);
  
+@@ -952,6 +955,8 @@ void ScummEngine::runAllScripts() {
+ }
+ 
+ void ScummEngine::runExitScript() {
++	if (_rmWide && rmPlusStaged())
++		return;
+ 	if (VAR_EXIT_SCRIPT != 0xFF && VAR(VAR_EXIT_SCRIPT))
+ 		runScript(VAR(VAR_EXIT_SCRIPT), 0, 0, nullptr);
+ 	if (_EXCD_offs) {
+@@ -1003,6 +1008,8 @@ void ScummEngine::runExitScript() {
+ }
+ 
+ void ScummEngine::runEntryScript() {
++	if (_rmWide && rmPlusStaged())
++		return;
+ 	if (VAR_ENTRY_SCRIPT != 0xFF && VAR(VAR_ENTRY_SCRIPT))
+ 		runScript(VAR(VAR_ENTRY_SCRIPT), 0, 0, nullptr);
+ 	if (_ENCD_offs) {
 diff --git a/engines/scumm/script_v6.cpp b/engines/scumm/script_v6.cpp
 index e1e99d50..420a8456 100644
 --- a/engines/scumm/script_v6.cpp
@@ -32301,7 +33157,7 @@ index e1e99d50..420a8456 100644
  			byte pixel = *vs->getPixels(args[1], args[2]);
  			push(pixel);
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..0d013617 100644
+index d1baa70b..6a90f83d 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -32408,7 +33264,25 @@ index d1baa70b..0d013617 100644
  		VAR(VAR_MOUSE_Y) = _mouse.y;
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
-@@ -3488,10 +3523,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3445,6 +3480,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+ }
+ 
+ void ScummEngine::scummLoop_handleSaveLoad() {
++	if (_rmWide && !_saveLoadFlag)
++		rmPlusSwitch();
+ 	if (_saveLoadFlag) {
+ 		bool success;
+ 		Common::U32String errMsg;
+@@ -3479,7 +3516,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+ 					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
+ 			}
+ 
+-			if (success && (_saveTemporaryState || _game.version == 8) && VAR_GAME_LOADED != 0xFF)
++			if (success && !(_rmWide && _saveLoadSlot == 97) && (_saveTemporaryState || _game.version == 8) && VAR_GAME_LOADED != 0xFF)
+ 				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
+ 		}
+ 
+@@ -3488,10 +3525,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -32429,7 +33303,7 @@ index d1baa70b..0d013617 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4240,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4242,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -32437,7 +33311,7 @@ index d1baa70b..0d013617 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4519,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4521,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -32449,7 +33323,7 @@ index d1baa70b..0d013617 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..c27644ab 100644
+index 356a3602..2e139351 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -32460,7 +33334,7 @@ index 356a3602..c27644ab 100644
  #include "common/random.h"
  #include "common/rect.h"
  #include "common/rendermode.h"
-@@ -514,6 +515,29 @@ enum ScummAction {
+@@ -514,6 +515,30 @@ enum ScummAction {
  	kScummActionInsaneBack,
  	kScummActionInsaneSkip,
  
@@ -32486,11 +33360,12 @@ index 356a3602..c27644ab 100644
 +	kScummActionRmSubtitles,
 +	kScummActionRmFill,
 +	kScummActionRmHint,
++	kScummActionRmSight,
 +
  	kScummActionCount
  };
  
-@@ -535,6 +559,8 @@ extern const char *const insaneKeymapId;
+@@ -535,6 +560,8 @@ extern const char *const insaneKeymapId;
   */
  class ScummEngine : public Engine, public Common::Serializable {
  	friend class ScummDebugger;
@@ -32499,7 +33374,7 @@ index 356a3602..c27644ab 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1400,80 @@ public:
+@@ -1374,6 +1401,94 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -32528,6 +33403,20 @@ index 356a3602..c27644ab 100644
 +	struct RmPlusState &rmPlusState();   ///< New Game+, see remaster_plus.cpp
 +	bool rmPlusOn() const;
 +	void rmPlusBegin();
++	bool rmPlusSightAllowed() const;     ///< The other side can be seen from here
++	void rmPlusSight(bool on);
++	void rmPlusSwitch();                 ///< Between two frames: into a side scene, or back
++	void rmPlusEnter(int stage);
++	bool rmPlusStaged() const;           ///< A side scene runs, the scripts of the game wait
++	bool rmPlusLevel() const;            ///< It has one even floor
++	int rmPlusRoomId() const;            ///< Room whose light is used
++	void rmPlusPaint(VirtScreen *vs, int x, int y, int height, int count);
++	void rmPlusReach(int what);
++	void rmPlusThen(int action);
++	int rmPlusAsk(const char *title, const char *text, const char *const *items);
++	void rmPlusCall(const char *name, int then = 0);
++	void rmPlusCompany(uint32 now);
++	void rmPlusFigures();
 +	void rmPlusLoaded();
 +	bool rmPlusLocked() const;
 +	void rmPlusTick();
@@ -33062,10 +33951,10 @@ index 00000000..23c0bf89
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..27652a44
+index 00000000..b0a68d8e
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,196 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -33108,6 +33997,12 @@ index 00000000..27652a44
 +	int x, y, kind;    ///< kind 1: a thing, 0: a memory
 +};
 +
++/** Somebody who is only seen from the other side. Feet at x, y. */
++struct Figure {
++	int x, y, kind;    ///< Picture: an adult, one who greets, two together, the child
++	bool flip;
++};
++
 +struct Hotspot {
 +	int x, y;          ///< Centre in frame coordinates
 +	char name[64];
@@ -33146,7 +34041,11 @@ index 00000000..27652a44
 +	char caption[768];               ///< Large subtitle
 +	int panel, panelScroll;
 +	char story[768];                 ///< What is said in New Game+, UTF-8
-+	Glint glints[4];
++	Glint glints[8];
++	Figure figures[4];
++	int numFigures;
++	const byte *figureArt[4];        ///< Width, height, then coverage of every pixel
++	float sight;                     ///< 1: this world is seen from the other side
 +	int numGlints;
 +	float night, storm, eclipse;     ///< The weather of New Game+, 0..1
 +	float flash;                     ///< Lightning

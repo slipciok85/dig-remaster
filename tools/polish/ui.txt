@@ -200,3 +200,74 @@ Use the shovel on the grave and take the tusk. The jaw bone lies in the cave und
 The story of Memory of the Eye is an invention of this project. Its voices are licensed voices of the ElevenLabs library, not those of the original cast.|Historia Pamięci Oka powstała na potrzeby tego projektu. Jej głosy to licencjonowane głosy z biblioteki ElevenLabs, a nie głosy oryginalnej obsady.
 Picture|Obraz
 Sound and subtitles|Dźwięk i napisy
+Look at the other side|Spójrz na drugą stronę
+Look back into this world|Wróć wzrokiem do tego świata
+There is nobody to be seen here|Tutaj nikogo nie widać
+A cold lamp|Zgaszona lampa
+A voice|Głos
+A child|Dziecko
+A door in the rock|Drzwi w skale
+The open grave|Rozkopany grób
+The window|Okno
+Crystals|Kryształy
+A gray stone|Szary kamień
+The Inventor's machine|Maszyna Wynalazcy
+The way back|Droga powrotna
+A console|Konsola
+The word|Słowo
+What the Walls Say|Co mówią ściany
+Maggie Robbins, somewhere else, at the same time.|Maggie Robbins, w innym miejscu, w tym samym czasie.
+The Smiling Picture|Uśmiechnięty obraz
+Maggie Robbins, an hour earlier.|Maggie Robbins, godzinę wcześniej.
+Where Nobody Has a Watch|Tam, gdzie nikt nie ma zegarka
+Maggie Robbins, on the other side.|Maggie Robbins, po drugiej stronie.
+A picture on the wall|Obraz na ścianie
+Silk|Pajęczyna
+A loose rock|Luźny kamień
+The people in the grass|Ludzie w trawie
+Call them|Zawołaj ich
+Asha noru|Asha noru
+To open one's hand. Everybody sits around the old one, and nobody cries. What does it mean?|Otworzyć dłoń. Wszyscy siedzą wokół starca i nikt nie płacze. Co to znaczy?
+To give something away|Oddać coś
+To die|Umrzeć
+To say goodbye|Pożegnać się
+To ask for help|Prosić o pomoc
+Fill the grave|Zasyp grób
+Leave it as it is|Zostaw, jak jest
+The earth lies beside it in a neat heap. The shovel is on your back.|Ziemia leży obok, usypana w równy kopczyk. Łopatę masz na plecach.
+Tell her the truth|Powiedz jej prawdę
+"One. Maybe two."|„Jeden. Może dwa”.
+She holds out her hand and waits. She is not angry. That makes it worse.|Wyciąga rękę i czeka. Nie jest zła. To jeszcze gorsze.
+How many came from the dry world?|Ilu przybyło z suchego świata?
+The child opened her eyes. What did she ask for?|Dziecko otworzyło oczy. O co poprosiło?
+A crystal cannot be taken, and it cannot be fought. How does one get rid of it?|Kryształu nie można odebrać ani z nim walczyć. Jak można się go pozbyć?
+Four|Czworo
+Seven|Siedmioro
+Nine|Dziewięcioro
+Twelve|Dwanaścioro
+Her mother|O matkę
+Water|O wodę
+Bread|O chleb
+The light|O światło
+He who carries it has to be forgiven|Trzeba przebaczyć temu, kto go nosi
+It has to be broken while he sleeps|Trzeba go rozbić, gdy tamten śpi
+Somebody has to give him another one|Ktoś musi mu dać następny
+He has to open his own hand|Musi sam otworzyć dłoń
+The Inventor|Wynalazca
+The child|Dziecko
+"Yes."|„Tak”.
+"I don't know."|„Nie wiem”.
+She looks at the little wheel in your hand, and then at you.|Patrzy na małe kółko w twojej dłoni, a potem na ciebie.
+One word|Jedno słowo
+Boston will come this way, sooner or later. What will he read?|Boston prędzej czy później będzie tędy szedł. Co przeczyta?
+STAY AWAY|NIE PRZYCHODŹ
+HURRY|POSPIESZ SIĘ
+Lamps lit: %d of 5.|Zapalone lampy: %d z 5.
+Turn the Inventor's wheel|Obróć kółko Wynalazcy
+Stay, and light the lamps|Zostań i zapalaj lampy
+Put it back in your pocket|Schowaj z powrotem do kieszeni
+THE END: THE MAN WHO COUNTED|KONIEC: CZŁOWIEK, KTÓRY LICZYŁ
+THE END: THE LAMPLIGHTERS|KONIEC: LATARNICY
+THE END: THE ONE WHO STAYED|KONIEC: TEN, KTÓRY ZOSTAŁ
+The other side (New Game+)|Druga strona (New Game+)
+The other side, in New Game+|Druga strona, w New Game+

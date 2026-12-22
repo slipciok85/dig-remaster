@@ -63,10 +63,14 @@ A second way through the game, for those who know the story. It fills some of th
 - Night, storm and eclipse change the places as the story moves on.
 - Every life crystal has a price. Use many and the world notices.
 - Some things lie elsewhere, some locks read differently.
-- New scenes, a choice that was not there in 1995, and a secret ending.
+- The other side: press **G** and see those who never left. A child who once lit five lamps leads you to a new place, the Inventor's chamber.
+- Maggie Robbins is playable, in three chapters of her own.
+- Brink walks along again, for those who can see him.
+- Small decisions that come back at the end, and six endings.
 
 <table>
 <tr><td><img src="docs/plus-storm.jpg" alt="Storm"></td><td><img src="docs/plus-eclipse.jpg" alt="Eclipse"></td></tr>
+<tr><td><img src="docs/plus-chamber.jpg" alt="The Inventor's chamber, a new place"></td><td><img src="docs/plus-other.jpg" alt="The other side"></td></tr>
 <tr><td><img src="docs/plus-night.jpg" alt="Night"></td><td><img src="docs/plus-record.jpg" alt="One of the records"></td></tr>
 </table>
 
@@ -101,6 +105,7 @@ Version 2.0, tested with the USA rerelease. Neither the game nor New Game+ has b
 | F (hold) | **RT** | Fast forward |
 | L | **R3** | Dialogue log |
 | H | **Back**, then Hint | A hint |
+| G | **Back**, then the menu | New Game+: the other side |
 | F5 | **Start** | Menu, save, load, options |
 | F6 / F7 | | Quick save / quick load |
 | F1 | **L3** | All controls |

@@ -6,9 +6,9 @@ sys.path.insert(0,'/home/claude/work/plus'); from parse import parse
 P=parse(); V={}
 for e in P:
     for (w,t,_),i in zip(e['lines'],e['ids']): V.setdefault(w,[]).append((i,t))
-K=V['K']; Lo=V['L']; name={e['ids'][0]:e['name'] for e in P}
-files={'K1':K[:5],'K2':K[5:10],'K3':K[10:],'C1':V['C'],'M1':V['M'],'B1':V['B'],'L1':Lo[:18],'L2':Lo[18:]}
-SUB={'tübingen':'to being in','ludger':'lood girl','cocytus':'coke it us','boston':'boston','splash':'splash'}
+O={w:[x for x in l if x[0]<66] for w,l in V.items()}; Z={w:[x for x in l if x[0]>=66] for w,l in V.items()}; K=O['K']; Lo=O['L']; name={e['ids'][0]:e['name'] for e in P}
+files={'K1':K[:5],'K2':K[5:10],'K3':K[10:],'C1':O['C'],'M1':O['M'],'B1':O['B'],'L1':Lo[:18],'L2':Lo[18:],'L3':Z['L'],'B2':Z['B'],'M2':Z['M'],'C2':Z['C'],'K4':Z['K'],'G1':Z['G']}
+SUB={'asha':'asia','noru':'nor who','oru':'or who','ilo':'eel oh','robbins':'robins','tübingen':'to being in','ludger':'lood girl','cocytus':'coke it us','boston':'boston','splash':'splash'}
 def norm(t):
     t=t.lower().replace('’',"'").replace("i'd",'i would').replace("she'd","she would"); t=re.sub(r"[^a-zäöü' ]",' ',t); return ' '.join(SUB.get(w,w) for w in t.split())
 cfg=Config(); ok={l.split()[0].split('(')[0] for l in open(os.path.join(os.path.dirname(__import__('pocketsphinx').__file__),'model/en-us/cmudict-en-us.dict'),encoding='latin1')}
