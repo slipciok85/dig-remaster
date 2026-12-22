@@ -8,8 +8,8 @@ Modern pixel art, true widescreen, dynamic light, 60 fps, remastered sound, full
 </p>
 
 <p align="center">
-<a href="../../releases/latest"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
-<a href="../../releases/latest"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
+<a href="../../raw/main/download/DigRemaster-windows.zip"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
+<a href="../../raw/main/download/DigRemaster-linux.tar.gz"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
 <a href="#controls">Controls</a> &nbsp;·&nbsp;
 <a href="#build-it-yourself">Build it yourself</a>
 </p>
@@ -51,7 +51,7 @@ Press **F9** in the game to switch between the two at any time.
 
 ## Play
 
-1. Download the package for your system from [Releases](../../releases/latest) and unpack it into an ordinary folder, not into Program Files.
+1. Download the package for [Windows](../../raw/main/download/DigRemaster-windows.zip) or [Linux](../../raw/main/download/DigRemaster-linux.tar.gz) and unpack it into an ordinary folder, not into Program Files.
 2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
 3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
 
@@ -60,6 +60,8 @@ Press **F9** in the game to switch between the two at any time.
 | **Windows** | Windows 10 or 11, 64-bit. SmartScreen may warn, because the program is not signed: *More info*, *Run anyway*. |
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
+
+Version 1.0, tested with the USA rerelease. It has not been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 

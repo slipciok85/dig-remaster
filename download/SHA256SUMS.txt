@@ -1,0 +1,2 @@
+7665f03c0f09bf35f7557ccee1b3192166fd57948f2df1642ca567ffd85dd7d3  DigRemaster-linux.tar.gz
+9a6eb39a6e5fff2a9f2f304fe514e507cd02daca909e6160b5aa56a2e7d09d98  DigRemaster-windows.zip
