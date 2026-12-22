@@ -25489,10 +25489,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..6213f883
+index 00000000..e73516dd
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1651 @@
+@@ -0,0 +1,1685 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25551,7 +25551,7 @@ index 00000000..6213f883
 +uniform vec2 actFrom[6];         // where the character was then, from where it is now
 +uniform sampler2D texFlow;       // see RemasterMotion
 +uniform vec2 tween;              // how far on the way to the new frame of a movie, -1 if at once; step of the flow
-+uniform vec2 pixelGrid;          // x: cells per game pixel in the pixel art styles, 2 or 1, y: left edge of the grid in game pixels
++uniform vec2 pixelGrid;          // x: cells per game pixel in the pixel art styles, 4 or 1, y: left edge of the grid in game pixels
 +
 +float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 +float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -25624,18 +25624,29 @@ index 00000000..6213f883
 +	return mix(mix(texture2D(t, o.yw), texture2D(t, o.xw), sx), mix(texture2D(t, o.yz), texture2D(t, o.xz), sx), sy);
 +}
 +
-+// Coverage of actors and interface, smoothed from the game resolution mask.
++// Coverage of actors and interface. A wide soft average, cut near its middle, turns the steps of the
++// 1995 pixels into the outline they stood for.
++float outline(float c) { return pixelGrid.x > 0.5 && pixelGrid.x < 1.5 ? step(0.5, c) : smoothstep(0.36, 0.56, c); }
 +vec2 maskAt(vec2 p) {
-+	vec2 c = floor(p - 0.5) + 0.5, f = p - c;
-+	f = f * f * (3.0 - 2.0 * f);
-+	vec4 m = vec4(low(c).a, low(c + vec2(1, 0)).a, low(c + vec2(0, 1)).a, low(c + vec2(1, 1)).a);
-+	vec4 act = step(0.08, m) * step(m, vec4(0.95)), ui = step(0.95, m);
-+	return vec2(mix(mix(act.x, act.y, f.x), mix(act.z, act.w, f.x), f.y), mix(mix(ui.x, ui.y, f.x), mix(ui.z, ui.w, f.x), f.y));
++	vec2 c = floor(p) + 0.5, f = p - c;
++	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
++	vec3 wy = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));
++	vec2 sum = vec2(0.0);
++	for (int y = 0; y < 3; y++) {
++		float dy = float(y) - 1.0;
++		vec3 a = vec3(low(c + vec2(-1.0, dy)).a, low(c + vec2(0.0, dy)).a, low(c + vec2(1.0, dy)).a);
++		vec3 ui = step(0.95, a);
++		sum += vec2(dot(step(0.08, a) - ui, wx), dot(ui, wx)) * (y == 0 ? wy.x : y == 1 ? wy.y : wy.z);
++	}
++	// The interface keeps the edges it was drawn with.
++	float here = low(p).a;
++	if (sum.y > 0.0) return here > 0.95 ? vec2(0.0, 1.0) : vec2(outline(sum.x + sum.y) * step(0.08, sum.x), 0.0);
++	return vec2(outline(sum.x), 0.0);
 +}
 +
 +bool alike(vec3 a, vec3 b) { vec3 d = abs(a - b); return d.r + d.g + d.b < 0.07; }
 +
-+// Pixel art style: the picture on a grid of 2x2 cells per game pixel. Outlines follow the EPX rule,
++// Until the network is ready: the picture on a grid of 2x2 cells per game pixel. Outlines follow the EPX rule,
 +// so they stay hard and keep the original colours; the network contributes the shading that the
 +// 256 colour palette had to dither.
 +vec3 pixelStyle(vec2 p) {
@@ -25654,6 +25665,21 @@ index 00000000..6213f883
 +	float accent = smoothstep(0.10, 0.34, length(base - fine));
 +	float keep = e4.a > 0.08 ? 0.55 : 0.22;
 +	return mix(fine, base, max(keep, accent * 0.85));
++}
++
++// Pixel art style: four cells per game pixel in each direction. All that the network draws, a little
++// crisper, with the accents of the artist (eyes, belt, single lights) where it smoothed them away.
++vec3 fineStyle(vec2 p) {
++	vec4 hd = fine4(p);
++	if (hd.a < 0.999) return pixelStyle(p);
++	const float d = 0.25;
++	vec4 n = 0.25 * (fine4(p + vec2(d, 0.0)) + fine4(p - vec2(d, 0.0)) + fine4(p + vec2(0.0, d)) + fine4(p - vec2(0.0, d)));
++	vec4 w = 0.25 * (fine4(p + vec2(0.7, 0.7)) + fine4(p + vec2(-0.7, 0.7)) + fine4(p + vec2(0.7, -0.7)) + fine4(p - vec2(0.7, 0.7)));
++	vec3 col = hd.rgb;
++	if (n.a > 0.999) col += (hd.rgb - n.rgb) * 0.9;
++	if (w.a > 0.999) col += (n.rgb - w.rgb) * 0.45;
++	vec3 e = edgeScale(p);
++	return clamp(mix(col, e, 0.75 * smoothstep(0.12, 0.40, length(e - col))), 0.0, 1.0);
 +}
 +
 +vec3 paintedStyle(vec2 p) {
@@ -25712,21 +25738,29 @@ index 00000000..6213f883
 +vec3 styled(vec2 p, float which) {
 +	layer = which;
 +	if (pixelGrid.x > 0.5 && pixelGrid.x < 1.5) return retroStyle(p);
-+	return pixelGrid.x > 0.5 ? pixelStyle(p) : paintedStyle(p);
++	return pixelGrid.x < 0.5 ? paintedStyle(p) : fineStyle(p);
 +}
 +
 +// How much of this spot belongs to one certain actor.
 +float oldCover(vec2 p, float id) {
-+	vec2 c = floor(p - 0.5) + 0.5, f = p - c;
-+	f = f * f * (3.0 - 2.0 * f);
-+	vec4 m = step(abs(vec4(oldAt(c).a, oldAt(c + vec2(1, 0)).a, oldAt(c + vec2(0, 1)).a, oldAt(c + vec2(1, 1)).a) - vec4(id)), vec4(0.01));
-+	return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
++	vec2 c = floor(p) + 0.5, f = p - c;
++	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
++	vec3 wy = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));
++	vec3 v;
++	v.x = dot(step(abs(vec3(oldAt(c + vec2(-1, -1)).a, oldAt(c + vec2(0, -1)).a, oldAt(c + vec2(1, -1)).a) - vec3(id)), vec3(0.01)), wx);
++	v.y = dot(step(abs(vec3(oldAt(c + vec2(-1, 0)).a, oldAt(c).a, oldAt(c + vec2(1, 0)).a) - vec3(id)), vec3(0.01)), wx);
++	v.z = dot(step(abs(vec3(oldAt(c + vec2(-1, 1)).a, oldAt(c + vec2(0, 1)).a, oldAt(c + vec2(1, 1)).a) - vec3(id)), vec3(0.01)), wx);
++	return outline(dot(v, wy));
 +}
 +float idCover(vec2 p, float id) {
-+	vec2 c = floor(p - 0.5) + 0.5, f = p - c;
-+	f = f * f * (3.0 - 2.0 * f);
-+	vec4 m = step(abs(vec4(low(c).a, low(c + vec2(1, 0)).a, low(c + vec2(0, 1)).a, low(c + vec2(1, 1)).a) - vec4(id)), vec4(0.01));
-+	return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
++	vec2 c = floor(p) + 0.5, f = p - c;
++	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
++	vec3 wy = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));
++	vec3 v;
++	v.x = dot(step(abs(vec3(low(c + vec2(-1, -1)).a, low(c + vec2(0, -1)).a, low(c + vec2(1, -1)).a) - vec3(id)), vec3(0.01)), wx);
++	v.y = dot(step(abs(vec3(low(c + vec2(-1, 0)).a, low(c).a, low(c + vec2(1, 0)).a) - vec3(id)), vec3(0.01)), wx);
++	v.z = dot(step(abs(vec3(low(c + vec2(-1, 1)).a, low(c + vec2(0, 1)).a, low(c + vec2(1, 1)).a) - vec3(id)), vec3(0.01)), wx);
++	return outline(dot(v, wy));
 +}
 +
 +// Is a character seen at this spot of the frame, wherever it has glided to?
@@ -26019,7 +26053,7 @@ index 00000000..6213f883
 +		col = 1.0 - (1.0 - col) * (1.0 - glow * 0.75);
 +
 +		if (videoOn < 0.5 && roomSeed >= 0.0)
-+			col += particles(inP, amb) * scene * (1.0 - 0.7 * m.x)
++			col += particles(sceneP, amb) * scene * (1.0 - 0.7 * m.x)
 +			     * (lightOn > 0.5 ? smoothstep(0.03, 0.20, texture2D(texGeo, (sceneP + scroll) / roomSize).w) : 1.0); // none in the sky
 +
 +		// Colour: use the whole range, lift muted colours more than vivid ones, lean shadows
@@ -26918,7 +26952,7 @@ index 00000000..6213f883
 +	// Light first, in a picture of its own.
 +	const uint32 ms = g_system->getMillis(true);
 +	const float now = (ms % 3600000) / 1000.0f;
-+	const float snap = live.style == Remaster::kStylePixel ? 2.0f : live.style == Remaster::kStyleRetro ? 1.0f : 8.0f;
++	const float snap = live.style == Remaster::kStylePixel ? 4.0f : live.style == Remaster::kStyleRetro ? 1.0f : 8.0f;
 +	RemasterLight::Figure figures[RemasterLight::kMaxFigures];
 +	int numFigures = 0;
 +	bool lamps = live.hd && live.effects && _lamps.ready();
@@ -26972,9 +27006,9 @@ index 00000000..6213f883
 +		lamps = _lamps.render(_cur.state, _cur.w, _cur.h, figures, numFigures, now, ms, _vbo, kTexCount + 1);
 +	}
 +
-+	// Pixel art goes through an off-screen grid of half game pixels that covers the window.
++	// Pixel art goes through an off-screen grid of a quarter of the game pixels that covers the window.
 +	const bool pixel = live.style == Remaster::kStylePixel || live.style == Remaster::kStyleRetro;
-+	const int cells = live.style == Remaster::kStyleRetro ? 1 : 2;
++	const int cells = live.style == Remaster::kStyleRetro ? 1 : 4;
 +	GLint viewport[4], oldFbo = 0;
 +	float gridLeft = 0;
 +	if (pixel) {
