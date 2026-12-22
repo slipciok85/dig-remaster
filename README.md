@@ -31,8 +31,9 @@ Press **F9** in the game to switch between the two at any time.
 **Picture**
 - Pixel art on a grid twice as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look, true pixel art with big square pixels and the untouched original are there as well.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
+- Reflections: the shore stands upside down in the water, and wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
-- True 16:9. Wide places show more of the scene, nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
+- True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, composed anew out of their own brushwork. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
@@ -42,12 +43,14 @@ Press **F9** in the game to switch between the two at any time.
 
 **Play**
 - Hints in three steps, from a gentle nudge to the full solution. They know what you have done and only speak about what you can do now. Press **H**.
+- Hard mode for those who want to look for themselves: no hints and no marks.
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
 - Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
 - Quick save, autosave, saved games with pictures, a log of everything that was said, large subtitles.
 - Texts in English or Polish. The voices are English.
 
 <table>
+<tr><td><img src="docs/wide-shore.jpg" alt="Shore, wide to the edge of the display"></td><td><img src="docs/wide-lake.jpg" alt="Reflections in the water"></td></tr>
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
 <tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cliff.jpg" alt="Cliff by the sea"></td></tr>
 <tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
@@ -88,7 +91,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.0, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.1, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -125,4 +128,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).

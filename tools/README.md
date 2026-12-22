@@ -6,3 +6,4 @@ Tools that made the data files. None of them contains anything from the game; th
 - `polish/`: Polish texts by the tag of the line, `polish.dat`
 - `hints/`: the hints and the conditions they appear under; `test.py` plays through the story and looks for gaps
 - `plus/`: the text of New Game+, `memory.dat`. The recordings were made with ElevenLabs and are not kept here, the finished sounds are in `data/memory.dat`
+- `wide/`: what is beside the narrow rooms. `paint.py` needs whole room pictures exported from your own copy and the LaMa model, `fix.py` has the rooms that wanted handwork; writes `sides.dat`

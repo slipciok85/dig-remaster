@@ -40,6 +40,6 @@ make -j$(nproc)
 O=$ROOT/dist/DigRemaster-$T; mkdir -p "$O/data"; S=$W/scummvm
 if [ $T = windows ]; then $H-strip -o "$O/DigRemaster.exe" scummvm.exe; else strip -o "$O/DigRemaster" scummvm; fi
 cp $S/gui/themes/{scummremastered.zip,gui-icons.dat} $S/dists/engine-data/fonts.dat "$O/data/"
-# menu, light, movies60, polish and memory: from the repository, or from the data folder of the program
-D=$ROOT/data; [ -d "$D" ] || D=$ROOT/../data; cp "$D"/{menu,light,movies60,polish,memory}.dat "$O/data/"
+# menu, light, movies60, polish, memory and sides: from the repository, or from the data folder of the program
+D=$ROOT/data; [ -d "$D" ] || D=$ROOT/../data; cp "$D"/{menu,light,movies60,polish,memory,sides}.dat "$O/data/"
 echo "Done: $O"

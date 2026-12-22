@@ -1474,10 +1474,10 @@ index 00000000..7f9b95a1
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..10c97107
+index 00000000..5557dad9
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,639 @@
+@@ -0,0 +1,661 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1820,6 +1820,28 @@ index 00000000..10c97107
 +			r.water |= (s & 3) != 0;
 +		}
 +	}
++	// How far each spot of still water is from the shore above it, for what is mirrored there. An even
++	// line, or the picture would come apart; a surface that begins at the upper edge mirrors nothing.
++	Common::Array<int> shore(w * h, -1);
++	for (int x = 0; x < w; x++)
++		for (int y = 1; y < h; y++) {
++			const int i = y * w + x;
++			if (_surf[i * 4] && !_surf[i * 4 + 1])
++				shore[i] = _surf[(i - w) * 4] && !_surf[(i - w) * 4 + 1] ? shore[i - w] : y;
++		}
++	for (int y = 1; y < h; y++)
++		for (int x = 0; x < w; x++) {
++			const int i = y * w + x;
++			if (shore[i] < 1)
++				continue;
++			int sum = 0, count = 0;
++			for (int k = MAX(0, x - 7); k <= MIN(w - 1, x + 7); k++)
++				if (shore[y * w + k] > 0 && ABS(shore[y * w + k] - shore[i]) < 14) {
++					sum += shore[y * w + k];
++					count++;
++				}
++			_surf[i * 4 + 1] = CLIP(y - sum / count + 1, 1, 118);
++		}
 +	// Normals, from slopes over a few pixels.
 +	const float K = 3.0f;
 +	const int d = 2;
@@ -2119,10 +2141,10 @@ index 00000000..10c97107
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..51be3f9e
+index 00000000..ea6ac2a1
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,99 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
@@ -2172,6 +2194,13 @@ index 00000000..51be3f9e
 +	bool ready() const { return _room != nullptr; }
 +	int roomWidth() const { return _room ? _room->w : 1; }
 +	bool water() const { return _room && _room->water; }
++	/** Water or crystals are near: the ground is wet or smooth and mirrors a little. */
++	bool smooth() const {
++		for (uint i = 0; _room && i < _room->lights.size(); i++)
++			if (_room->lights[i].kind == 1)
++				return true;
++		return water();
++	}
 +	bool deep() const { return _deep; }
 +
 +private:
@@ -25453,10 +25482,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..bad234ba
+index 00000000..6357987f
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,1639 @@
+@@ -0,0 +1,1651 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25876,14 +25905,24 @@ index 00000000..bad234ba
 +			col = front < 0.999 ? styled(look, 1.0) : vec3(0.0);
 +			if (life.x > 2.5 && life.x < 3.5) col *= 1.0 + 0.75 * sin(time * (1.1 + 2.7 * fract(life.y * 7.3)) + life.y * 97.0) * smoothstep(0.10, 0.30, lum(col));
 +		}
-+		if (surf.r > 0.6 && surf.g < 0.5 && front < 0.999) {
++		if (surf.r > 0.6 && surf.g < 0.5 && surf.g > 0.002 && front < 0.999) {
++			// What stands on the shore, upside down in the water. Further away from it, waves take it apart.
++			float away = surf.g * 255.0;
++			vec2 q = look + vec2((0.7 + 0.035 * away) * sin(sceneP.y * 1.1 + time * 2.1 + 0.6 * sin(sceneP.x * 0.09)), 0.8 * sin(sceneP.y * 0.7 - time * 1.4) - 2.0 * away);
++			if (q.y > 0.5) {
++				vec3 up = styled(q, 1.0);
++				col = mix(col, up * vec3(0.84, 0.92, 1.0), 0.40 * exp(-away / 55.0) * smoothstep(0.5, 9.0, q.y));
++			}
++		}
++		if (((surf.r > 0.6 && surf.g < 0.5) || surf.b > 0.6) && front < 0.999) {
++			float wet = surf.r > 0.6 ? 0.42 : 0.17;
 +			for (int k = 0; k < 4; k++) {
 +				if (k >= mirrorCount) break;
 +				vec2 q = sceneP - mirror[k].zw;
 +				if (q.y <= mirror[k].x) continue;
 +				q = vec2(q.x + 1.6 * sin(q.y * 0.9 + time * 2.3), 2.0 * mirror[k].x - q.y);
 +				float c = idCover(q, mirror[k].y);
-+				if (c > 0.0) col = mix(col, styled(q, 0.0) * vec3(0.55, 0.68, 0.80), 0.42 * c);
++				if (c > 0.0) col = mix(col, styled(q, 0.0) * vec3(0.55, 0.68, 0.80), wet * c * (surf.r > 0.6 ? 1.0 : exp((q.y - mirror[k].x) / 26.0)));
 +			}
 +		}
 +		if (lightOn > 0.5) col = expose(col, lit(sceneP, 0.0).rgb * 2.0);
@@ -26190,6 +26229,8 @@ index 00000000..bad234ba
 +			b[3] = 255;
 +		}
 +	}
++	if (s.w == s.state.frameW)
++		_sides.apply(s.rgba.begin(), s.back.begin(), s.w, s.h, palette, s.state);
 +
 +	s.motion = RemasterMotion::kNone;
 +	if (s.state.video && s.state.hd) {
@@ -27052,7 +27093,7 @@ index 00000000..bad234ba
 +	glUniform1f(_uni[uFarShift], lag);
 +	GLfloat mirror[4 * 4];
 +	int mirrors = 0;
-+	for (int k = 0; lamps && _lamps.water() && k < numFigures && mirrors < 4; k++) {
++	for (int k = 0; lamps && _lamps.smooth() && k < numFigures && mirrors < 4; k++) {
 +		if (!figures[k].casts)
 +			continue;
 +		mirror[mirrors * 4] = figures[k].ground - _cur.state.scrollY - figures[k].offY;
@@ -27098,16 +27139,17 @@ index 00000000..bad234ba
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..064c7cd2
+index 00000000..2c6d74a8
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,123 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +
 +#include "backends/graphics/opengl/remaster_hud.h"
 +#include "backends/graphics/opengl/remaster_light.h"
++#include "backends/graphics/opengl/remaster_sides.h"
 +#include "backends/graphics/opengl/remaster_motion.h"
 +#include "common/array.h"
 +#include "common/rect.h"
@@ -27199,6 +27241,7 @@ index 00000000..064c7cd2
 +	int _levelRoom;
 +	RemasterHud _hud;
 +	RemasterLight _lamps;
++	RemasterSides _sides;
 +	RemasterMotion _motion;
 +	Common::Array<byte> _movieNow, _movieLast; ///< The two newest frames of the movie
 +	Common::String _movieName;
@@ -27861,6 +27904,241 @@ index 00000000..9cde13c0
 +} // End of namespace OpenGL
 +
 +#endif
+diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
+new file mode 100644
+index 00000000..e5f7f16f
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_sides.cpp
+@@ -0,0 +1,185 @@
++/* Dig Remaster - picture beside the rooms that are narrower than the display.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "backends/graphics/opengl/remaster_sides.h"
++
++#include "common/archive.h"
++#include "common/compression/deflate.h"
++#include "common/endian.h"
++#include "common/ptr.h"
++#include "common/stream.h"
++#include "common/textconsole.h"
++
++namespace OpenGL {
++
++bool RemasterSides::load() {
++	if (_tried)
++		return !_rooms.empty();
++	_tried = true;
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("sides.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'S', '3')) {
++		warning("Remaster: sides.dat is missing");
++		return false;
++	}
++	const int count = f->readSint32LE();
++	_reach = f->readSint32LE();
++	for (int i = 0; i < count && i < 200; i++) {
++		Room r;
++		r.id = f->readSint32LE();
++		r.w = f->readSint32LE();
++		r.h = f->readSint32LE();
++		r.seen = (r.h >> 16) != 0;
++		r.h &= 0xffff;
++		r.size = f->readUint32LE();
++		r.offset = f->pos();
++		if (f->err() || _reach < 1 || _reach > 256 || r.h < 1 || r.h > 1000 || r.offset + r.size > (uint32)f->size()) {
++			warning("Remaster: sides.dat is damaged");
++			_rooms.clear();
++			return false;
++		}
++		f->skip(r.size);
++		if (!r.seen || r.h <= Remaster::kHeight)
++			_rooms.push_back(r);
++	}
++	return true;
++}
++
++bool RemasterSides::open(int i) {
++	if (_open == i)
++		return !_pixels.empty();
++	_open = i;
++	_pixels.clear();
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("sides.dat"));
++	Common::Array<byte> packed(_rooms[i].size);
++	if (!f || !f->seek(_rooms[i].offset) || f->read(packed.begin(), packed.size()) != packed.size())
++		return false;
++	const int w = _reach * 2, h = _rooms[i].h, n = w * h;
++	Common::Array<byte> planes(n * 3);
++	unsigned long size = planes.size();
++	if (!Common::inflateZlib(planes.begin(), &size, packed.begin(), packed.size()) || size != planes.size())
++		return false;
++	_pixels.resize(n);
++	for (int y = 0; y < h; y++) {
++		byte v[3] = { 0, 0, 0 };
++		for (int x = 0; x < w; x++) {
++			for (int c = 0; c < 3; c++)
++				v[c] += planes[c * n + y * w + x];
++			int32 &p = _pixels[y * w + x];
++			const int kind = v[1] >> 1, sx = v[0] | (v[1] & 1) << 8, sy = y + v[2] - 128;
++			if (kind == 1)
++				p = -1 - v[0];
++			else if (kind == 2)
++				p = kLive;
++			else
++				p = sy < 0 || sy >= h || sx >= _rooms[i].w ? -1 : sy * _rooms[i].w + sx;
++			if (kind == 3)
++				p = kRound - p;
++		}
++	}
++	return true;
++}
++
++void RemasterSides::apply(byte *rgba, byte *back, int w, int h, const byte *palette, Remaster::State &s) {
++	const int x0 = s.picX, x1 = s.picX + s.picW, border = x0;
++	if (!s.sides || s.video || s.style == Remaster::kStyleOriginal || border < 2 || x1 > w || s.picW < 40 || h != Remaster::kHeight)
++		return;
++
++	if (s.whole && s.wholeW == 1808) {
++		// The corridor that closes to a ring: the rest of its own picture is on both sides.
++		const int turn = s.wholeW - 320;
++		for (int y = 0; y < h; y++)
++			for (int x = 0; x < w; x++) {
++				if (x == x0)
++					x = x1;
++				int from = x + s.scrollX;
++				if (from < 0)
++					from += turn;
++				else if (from >= s.wholeW)
++					from -= turn;
++				const byte *c = palette + s.whole[y * s.wholeW + CLIP(from, 0, s.wholeW - 1)] * 3;
++				byte *d = rgba + (y * w + x) * 4;
++				memcpy(d, c, 3);
++				d[3] = 0;
++				memcpy(back + (y * w + x) * 4, c, 3);
++			}
++		s.picX = 0;
++		s.picW = w;
++		return;
++	}
++
++	int room = -1;
++	if (!load())
++		return;
++	for (uint i = 0; i < _rooms.size(); i++)
++		if (_rooms[i].id == s.room && s.whole && _rooms[i].w == s.wholeW && (_rooms[i].seen || _rooms[i].h == s.wholeH) && (_rooms[i].w & ~15) == s.picW)
++			room = i;
++	if (room < 0 || !open(room))
++		return;
++	// Told is only where in the room's own picture each spot comes from. As the colours are numbers of
++	// its palette, every change of the light and every moving colour goes on beside it. The last columns
++	// lie over the frame that some rooms have.
++	const Room &r = _rooms[room];
++	const int in = kInside, wide = _reach - in, reach = MIN(border, wide), pw = _reach * 2;
++	for (int y = 0; y < h; y++) {
++		const int32 *row = &_pixels[CLIP(r.seen ? y : y + s.scrollY, 0, r.h - 1) * pw];
++		for (int side = 0; side < 2; side++)
++			for (int i = -in; i < border; i++) {
++				const int at = (y * w + (side ? x1 + i : x0 - 1 - i)) * 4;
++				if (i < 0 && rgba[at + 3] && row[side ? _reach + in + i : wide - 1 - i] != kLive) {
++					// Actors end at the frame as well. Take the column before it.
++					const int from = (y * w + (side ? x1 - in - 1 : x0 + in)) * 4;
++					memcpy(rgba + at, rgba + from, 4);
++					continue;
++				}
++				rgba[at + 3] = 0;
++				if (i >= wide) {
++					memset(rgba + at, 0, 3);
++					memset(back + at, 0, 3);
++					continue;
++				}
++				int32 spot = row[side ? _reach + in + i : wide - 1 - i];
++				if (spot <= kRound) {
++					// A round thing that is an actor and does not fit in: its other half, turned round.
++					spot = kRound - spot;
++					const int edge = (y * w + (side ? x1 - in - 1 : x0 + in)) * 4, from = (y * w + x0 + spot % r.w) * 4;
++					if (rgba[from + 3] && rgba[edge + 3]) {
++						memcpy(rgba + at, rgba + (rgba[from + 3] == rgba[edge + 3] ? from : edge), 4);
++						// Its light has to go on evenly: compare a few rows around at the join.
++						const int join = spot % r.w + (side ? i : -i);
++						int sum = 0, count = 0;
++						for (int k = MAX(0, y - 9); k <= MIN(h - 1, y + 9); k++)
++							for (int c = 1; c < 5; c++) {
++								const byte *e = rgba + (k * w + (side ? x1 - in - c : x0 + in - 1 + c)) * 4, *m = rgba + (k * w + x0 + CLIP(join + (side ? -c : c), 0, r.w - 1)) * 4;
++								if (e[3] == rgba[edge + 3] && m[3] == e[3]) {
++									sum += e[0] + e[1] + e[2] - m[0] - m[1] - m[2];
++									count += 3;
++								}
++							}
++						const int more = count ? sum / count * MAX(0, 44 - i) / 44 : 0;
++						for (int c = 0; c < 3; c++)
++							rgba[at + c] = CLIP(rgba[at + c] + more, 0, 255);
++						continue;
++					}
++				}
++				if (spot == kLive) {
++					// Moving water that is an actor: the last stretch of it once more, so that it goes on moving. The cliff above it is turned round.
++					const int n = y < 34 ? i + in + 1 : 28 - (i + in) % 28, from = (y * w + (side ? x1 - in - n : x0 + in - 1 + n)) * 4;
++					memcpy(rgba + at, rgba + from, 4);
++					memcpy(back + at, back + from, 4);
++					continue;
++				}
++				if (r.seen && spot >= 0) {
++					// Objects cover this room. What they show counts, not what is below them.
++					memcpy(rgba + at, back + (spot / r.w * w + x0 + spot % r.w) * 4, 3);
++					memcpy(back + at, rgba + at, 3);
++					continue;
++				}
++				const byte *c = palette + (spot < 0 ? -1 - spot : s.whole[spot]) * 3;
++				memcpy(rgba + at, c, 3);
++				memcpy(back + at, c, 3);
++			}
++	}
++	s.picX -= reach;
++	s.picW += reach * 2;
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_sides.h b/backends/graphics/opengl/remaster_sides.h
+new file mode 100644
+index 00000000..29c992af
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_sides.h
+@@ -0,0 +1,38 @@
++/* Dig Remaster - picture beside the rooms that are narrower than the display.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_SIDES_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_SIDES_H
++
++#include "common/array.h"
++#include "graphics/remaster.h"
++
++namespace OpenGL {
++
++/**
++ * What is beside the narrow rooms, 64 columns on both sides. sides.dat holds no picture: it says from which
++ * spot of the room each new spot is taken, so that the room itself, from the disc of the player, is needed.
++ */
++class RemasterSides {
++public:
++	/** Fill the borders of a frame. @p state is told that the picture is wider now. */
++	void apply(byte *rgba, byte *back, int w, int h, const byte *palette, Remaster::State &state);
++
++private:
++	struct Room {
++		int id, w, h;
++		bool seen;                       ///< Take the spots from the display, not from the picture in the room
++		uint32 offset, size;
++	};
++	static const int kInside = 2, kLive = -1000, kRound = -100000;
++	bool load();
++	bool open(int id);
++
++	Common::Array<Room> _rooms;
++	Common::Array<int32> _pixels;        ///< Left and right part of the room _open, side by side: a spot of its picture, or -1 - a colour
++	int _open = -1, _reach = 0;
++	bool _tried = false;
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/openglsdl/openglsdl-graphics.cpp b/backends/graphics/openglsdl/openglsdl-graphics.cpp
 index bddc209b..3495e9d2 100644
 --- a/backends/graphics/openglsdl/openglsdl-graphics.cpp
@@ -28021,10 +28299,10 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..ee3b9e6e 100644
+index 02a21d2f..d1c98220 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,13 @@ ifdef USE_OPENGL
+@@ -196,6 +196,14 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
@@ -28033,6 +28311,7 @@ index 02a21d2f..ee3b9e6e 100644
 +	graphics/opengl/remaster_hud.o \
 +	graphics/opengl/remaster_scene.o \
 +	graphics/opengl/remaster_light.o \
++	graphics/opengl/remaster_sides.o \
 +	graphics/opengl/remaster_motion.o \
 +	graphics/opengl/remaster_model.o \
  	graphics/opengl/renderer3d.o \
@@ -29059,7 +29338,7 @@ index 7f288d7b..81d1263a 100644
  	const int _direction;
  };
 diff --git a/engines/scumm/gfx.cpp b/engines/scumm/gfx.cpp
-index bf85f13c..2605126d 100644
+index bf85f13c..a58d1ff4 100644
 --- a/engines/scumm/gfx.cpp
 +++ b/engines/scumm/gfx.cpp
 @@ -20,6 +20,7 @@
@@ -29136,16 +29415,29 @@ index bf85f13c..2605126d 100644
  	if ((_vm->_game.features & GF_SMALL_HEADER) || _vm->_game.version == 8) {
  		smap_ptr = ptr;
  	} else {
-@@ -2435,6 +2458,8 @@ void Gdi::drawBitmap(const byte *ptr, VirtScreen *vs, int x, const int y, const
+@@ -2435,6 +2458,21 @@ void Gdi::drawBitmap(const byte *ptr, VirtScreen *vs, int x, const int y, const
  		}
  #endif
  	}
 +	if (_vm->_rmWide && _vm->rmPlusStaged() && !(flag & dbObjectMode))
 +		_vm->rmPlusPaint(vs, firstStrip, y, height, strips);
++}
++
++void Gdi::rmDecode(const byte *room, VirtScreen *vs, byte *dst, int w, int h) {
++	const byte *smap = _vm->findResource(MKTAG('S','M','A','P'), room);
++	if (!smap)
++		return;
++	const int pitch = vs->pitch;
++	vs->pitch = w;
++	_vertStripNextInc = h * w - 1;
++	_objectMode = false;
++	for (int i = 0; i < w / 8; i++)
++		drawStrip(dst + i * 8, vs, i, 0, w, h, i, smap);
++	vs->pitch = pitch;
  }
  
  bool Gdi::drawStrip(byte *dstPtr, VirtScreen *vs, int x, int y, const int width, const int height,
-@@ -4396,6 +4421,13 @@ void ScummEngine::fadeIn(int effect) {
+@@ -4396,6 +4434,13 @@ void ScummEngine::fadeIn(int effect) {
  	towns_waitForScroll(0);
  	updatePalette();
  
@@ -29159,7 +29451,7 @@ index bf85f13c..2605126d 100644
  	switch (effect) {
  	case 0:
  		// seems to do nothing
-@@ -4449,6 +4481,9 @@ void ScummEngine::fadeOut(int effect) {
+@@ -4449,6 +4494,9 @@ void ScummEngine::fadeOut(int effect) {
  
  	towns_waitForScroll(0);
  
@@ -29169,6 +29461,19 @@ index bf85f13c..2605126d 100644
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
  	vs->setDirtyRange(0, 0);
  	if (_game.version < 7)
+diff --git a/engines/scumm/gfx.h b/engines/scumm/gfx.h
+index c4ba35ce..9c1a7804 100644
+--- a/engines/scumm/gfx.h
++++ b/engines/scumm/gfx.h
+@@ -372,6 +372,8 @@ public:
+ #endif
+ 
+ 	byte *getMaskBuffer(int x, int y, int z);
++	/** The whole picture of a room, without objects. */
++	void rmDecode(const byte *room, VirtScreen *vs, byte *dst, int w, int h);
+ 	void disableZBuffer() { _zbufferDisabled = true; }
+ 	void enableZBuffer() { _zbufferDisabled = false; }
+ 
 diff --git a/engines/scumm/imuse_digi/dimuse_dispatch.cpp b/engines/scumm/imuse_digi/dimuse_dispatch.cpp
 index ab57dd9d..296f01f2 100644
 --- a/engines/scumm/imuse_digi/dimuse_dispatch.cpp
@@ -29681,10 +29986,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..5c632082
+index 00000000..7e0f6c57
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,603 @@
+@@ -0,0 +1,622 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -29797,6 +30102,19 @@ index 00000000..5c632082
 +	const VirtScreen &vs = _virtscr[kMainVirtScreen];
 +
 +	rs.room = rmPlusRoomId();
++	rs.whole = nullptr;
++	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 424) && _roomHeight >= 200 && _roomHeight <= 600) {
++		if (_rmWholeRoom != _roomResource) {
++			_rmWholeRoom = _roomResource;
++			_rmWhole.resize(_roomWidth * _roomHeight);
++			const byte *room = getResourceAddress(rtRoom, _roomResource);
++			if (room)
++				_gdi->rmDecode(room + _IM00_offs, &_virtscr[kMainVirtScreen], _rmWhole.begin(), _roomWidth, _roomHeight);
++		}
++		rs.whole = _rmWhole.begin();
++		rs.wholeW = _roomWidth;
++		rs.wholeH = _roomHeight;
++	}
 +	rs.scrollX = vs.xstart - _rmBorder;
 +	rs.scrollY = _screenTop;
 +	rs.numActors = 0;
@@ -30084,6 +30402,10 @@ index 00000000..5c632082
 +	case kScummActionRmPrevHotspot:
 +		if (!rmInControl())
 +			break;
++		if (rs.hard && !rs.padActive) {
++			msg = "Hard mode: look for yourself";
++			break;
++		}
 +		rmCollectHotspots();
 +		if (rs.numHotspots) {
 +			_rmHotspot += action == kScummActionRmNextHotspot ? 1 : -1;
@@ -30116,7 +30438,9 @@ index 00000000..5c632082
 +		rmPanel(Remaster::kPanelHelp);
 +		break;
 +	case kScummActionRmHint:
-+		if (rmInControl())
++		if (rs.hard)
++			msg = "Hard mode: no hints";
++		else if (rmInControl())
 +			rmMenu(false, 1);
 +		break;
 +	case kScummActionRmSight:
@@ -30229,7 +30553,7 @@ index 00000000..5c632082
 +	rmPlusTick();
 +	Remaster::State &rs = Remaster::g_state;
 +	rs.interactive = rmInControl();
-+	rs.showHotspots = rs.interactive && _actionMap[kScummActionRmHighlight];
++	rs.showHotspots = rs.interactive && _actionMap[kScummActionRmHighlight] && !rs.hard;
 +	rs.hover[0] = 0;
 +	if (!rs.interactive)
 +		return;
@@ -30237,7 +30561,7 @@ index 00000000..5c632082
 +	if (rs.showHotspots)
 +		rmCollectHotspots();
 +
-+	if (rs.labels || rs.padActive) {
++	if ((rs.labels && !rs.hard) || rs.padActive) {
 +		const int vx = _mouse.x + _virtscr[kMainVirtScreen].xstart, vy = _mouse.y + _screenTop;
 +		int obj = getActorFromPos(vx, vy);
 +		if (obj <= 0 || obj == VAR(VAR_EGO))
@@ -30676,10 +31000,10 @@ index 00000000..b3879fdc
 +		  "Form the bridge again, cross it, touch the crystal form in the middle and step through the portal." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..66773bf9
+index 00000000..7626f03a
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,815 @@
+@@ -0,0 +1,817 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -30716,6 +31040,7 @@ index 00000000..66773bf9
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
 +	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by true pixel art.", kActToggle, kScreenPicture },
 +	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle, kScreenPicture },
++	{ "Painted sides", "remaster_sides", "On", "Off", "Narrow rooms go on to the edge of the display. What is there was painted by a network, on the model of the room.", kActToggle, kScreenPicture },
 +	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle, kScreenPicture },
 +	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen, kScreenPicture },
 +	{ "Music", "music_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
@@ -30727,6 +31052,7 @@ index 00000000..66773bf9
 +	{ "Text speed", "talkspeed", nullptr, nullptr, "How long subtitles stay when there is no voice.", kActSpeed, kScreenSound },
 +	{ "Large subtitles", "remaster_big_subtitles", "On", "Off", "Subtitles in a clear, large font at the bottom of the screen.", kActToggle, kScreenSound },
 +	{ "Names under the cursor", "remaster_labels", "On", "Off", "Hold Tab to see everything in the room at once.", kActToggle, kScreenOptions },
++	{ "Hard mode", "remaster_hard", "On", "Off", "No hints and no marks. What wants to be found only shows itself when you stand near it.", kActToggle, kScreenOptions },
 +	{ "Gamepad vibration", "remaster_vibration", "On", "Off", "Feel it when the ground shakes.", kActToggle, kScreenOptions },
 +	{ "Use the graphics card", "remaster_gpu", "On", "Off", "Computes the finer picture. Takes effect at the next start.", kActToggle, kScreenPicture }
 +};
@@ -30896,7 +31222,7 @@ index 00000000..66773bf9
 +			m.items.push_back(item("Save Game", kActScreen, kScreenSave, canSaveGameStateCurrently()));
 +			m.items.push_back(item("Load Game", kActScreen, kScreenLoad, canLoadGameStateCurrently()));
 +		}
-+		if (!m.title)
++		if (!m.title && !Remaster::g_state.hard)
 +			m.items.push_back(item("Hint", kActScreen, kScreenHint));
 +		if (!m.title && rmPlusOn())
 +			m.items.push_back(item("Memories", kActScreen, kScreenMemories));
@@ -31497,10 +31823,10 @@ index 00000000..66773bf9
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..87ee75fa
+index 00000000..3a190ccc
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,1235 @@
+@@ -0,0 +1,1247 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
@@ -32237,7 +32563,19 @@ index 00000000..87ee75fa
 +	int id[kPlusLights], x[kPlusLights], y[kPlusLights];
 +	const int n = rs.video ? 0 : rmPlusLights(id, x, y);
 +	rs.numGlints = n;
-+	for (int i = 0; i < n; i++) {
++	if (rs.hard && !rmPlusStaged()) {
++		// Only what is near shows itself.
++		const Actor *ego = derefActorSafe(VAR(VAR_EGO), "rmPlusTick");
++		int near = 0;
++		for (int i = 0; i < n; i++)
++			if (ego && ABS(ego->getPos().x - x[i]) < 60 && ABS(ego->getPos().y - y[i]) < 80) {
++				x[near] = x[i];
++				y[near] = y[i];
++				id[near++] = id[i];
++			}
++		rs.numGlints = near;
++	}
++	for (int i = 0; i < rs.numGlints; i++) {
 +		rs.glints[i].x = x[i] - _virtscr[kMainVirtScreen].xstart + _rmBorder;
 +		rs.glints[i].y = y[i] - _screenTop;
 +		rs.glints[i].kind = id[i] >= 100 && !(id[i] >= kSpotLamp && id[i] <= kSpotEcho + 9);
@@ -33323,7 +33661,7 @@ index d1baa70b..6a90f83d 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..2e139351 100644
+index 356a3602..0aa1d39c 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -33374,7 +33712,7 @@ index 356a3602..2e139351 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1401,94 @@ public:
+@@ -1374,6 +1401,96 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -33383,6 +33721,8 @@ index 356a3602..2e139351 100644
 +	// screen coordinates stay in the original 0..319 space, which sits _rmMargin pixels
 +	// inside the picture; the picture sits _rmBorder pixels inside the backend screen.
 +	bool _rmWide = false;
++	Common::Array<byte> _rmWhole;        ///< Whole picture of the room, see remaster_sides.h
++	int _rmWholeRoom = -1;
 +	int _rmMaxWidth = 320, _rmMargin = 0, _rmBorder = 0, _rmSavedWidth = 0;
 +	void rmSetWidth(int w);
 +	void rmSetRoomWidth();
@@ -33851,10 +34191,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..23c0bf89
+index 00000000..fc9b25ca
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,98 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -33888,6 +34228,10 @@ index 00000000..23c0bf89
 +	g_state.smoothActors = ConfMan.getBool("remaster_actors_60");
 +	ConfMan.registerDefault("remaster_language", "en");
 +	g_state.language = ConfMan.get("remaster_language") == "pl" ? kPolish : kEnglish;
++	ConfMan.registerDefault("remaster_sides", true);
++	g_state.sides = ConfMan.getBool("remaster_sides");
++	ConfMan.registerDefault("remaster_hard", false);
++	g_state.hard = ConfMan.getBool("remaster_hard");
 +	ConfMan.registerDefault("remaster_fill", false);
 +	g_state.fill = ConfMan.getBool("remaster_fill");
 +	ConfMan.registerDefault("remaster_labels", false);
@@ -33951,10 +34295,10 @@ index 00000000..23c0bf89
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..b0a68d8e
+index 00000000..f0f8950f
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,200 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -34072,6 +34416,10 @@ index 00000000..b0a68d8e
 +	bool hd, effects, audio, labels, bigSubtitles, fill, videoFill;
 +	bool space3d;                    ///< Voices come from where the speaker stands, and echo in caves
 +	float echo;                      ///< 0..1, how much this place echoes
++	bool hard;                       ///< No hints, no marks
++	bool sides;                      ///< Something is painted beside narrow rooms
++	const byte *whole;               ///< Whole picture of a room that is narrower than the display and of the ring corridor, or null
++	int wholeW, wholeH;
 +	bool living;                     ///< Clouds, plants, stars and mist move
 +	bool smoothActors;               ///< Pictures between two of an animation
 +	bool videoSmooth;                ///< Movies move at the rate of the display
