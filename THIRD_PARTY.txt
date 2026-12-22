@@ -7,6 +7,7 @@ glslang (part of ncnn). BSD and others, Copyright (C) 3Dlabs Inc., Google, Lunar
 SDL 2.30.9. zlib licence, Copyright (C) Sam Lantinga. https://libsdl.org
 FreeType 2.13.3. FreeType License. Portions of this software are copyright (C) 2024 The FreeType Project (www.freetype.org). All rights reserved.
 libpng 1.6.44, zlib 1.3.1. libpng / zlib licences.
+Title menu artwork (menu.dat): original pictures made for this project with ElevenLabs image and video generation.
 Noto and Liberation fonts in fonts.dat. SIL Open Font License 1.1.
 
 ==============================================================================

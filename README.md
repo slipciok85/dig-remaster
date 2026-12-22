@@ -1,84 +1,97 @@
-<p align="center"><img src="docs/icon.png" width="140" alt=""></p>
+<p align="center"><img src="docs/menu.webp" width="100%" alt="The animated title menu of the remaster"></p>
 
-# The Dig Remaster
+<h1 align="center">The Dig Remaster</h1>
 
-Nieoficjalny, fanowski remaster gry **The Dig** (LucasArts, 1995) na **Windows 10/11** i **Linux**.
-Nowoczesny pixel art, prawdziwy widescreen, dynamiczne światło, 60 kl./s, zremasterowany dźwięk i sterowanie jak w dzisiejszych przygodówkach.
+<p align="center">
+An unofficial fan remaster of the 1995 LucasArts adventure for Windows 11 and Linux.<br>
+Modern pixel art, true widescreen, dynamic light, 60 fps, remastered sound, full gamepad support.
+</p>
 
-**Potrzebujesz własnej kopii gry (wersja CD).** Repozytorium i paczki nie zawierają jej plików.
+<p align="center">
+<a href="../../releases/latest"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
+<a href="../../releases/latest"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
+<a href="#controls">Controls</a> &nbsp;·&nbsp;
+<a href="#build-it-yourself">Build it yourself</a>
+</p>
 
-*[English below](#english)*
+> [!IMPORTANT]
+> You need your own copy of the game (CD version). Neither this repository nor the downloads contain its files.
 
-![Lokacja w remasterze](docs/lokacja.jpg)
+## Then and now
 
-## Pobieranie
+<img src="docs/comparison.jpg" width="100%" alt="The same place in the original and in the remaster">
 
-Gotowe wersje są w zakładce [Releases](../../releases/latest):
+<p align="center">Left: 1995. Right: the remaster.</p>
 
-| System | Plik |
+Press **F9** in the game to switch between the two at any time.
+
+## What is new
+
+**Picture**
+- Pixel art on a grid twice as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look and the untouched original are there as well.
+- True 16:9. Wide places show more of the scene, nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
+- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
+- Glow, shafts of light, shadows that follow the light of the room, dust in the air.
+- The camera and the characters glide at 60 fps. Hand drawn animation keeps its original timing.
+
+**Sound**
+- Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
+
+**Play**
+- Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
+- Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
+- Quick save, autosave, saved games with pictures, a log of everything that was said, large subtitles.
+
+<table>
+<tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
+<tr><td><img src="docs/garden.jpg" alt="Garden"></td><td><img src="docs/wreck.jpg" alt="Wreck"></td></tr>
+<tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td></tr>
+<tr><td><img src="docs/pause.jpg" alt="Pause menu"></td><td><img src="docs/options.jpg" alt="Options"></td></tr>
+</table>
+
+## Play
+
+1. Download the package for your system from [Releases](../../releases/latest) and unpack it into an ordinary folder, not into Program Files.
+2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
+3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
+
+| | Needs |
 |---|---|
-| Windows 10 / 11 (64-bit) | `DigRemaster-windows.zip` |
-| Linux (64-bit, glibc 2.38+) | `DigRemaster-linux.tar.gz` |
+| **Windows** | Windows 10 or 11, 64-bit. SmartScreen may warn, because the program is not signed: *More info*, *Run anyway*. |
+| **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
+| **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-1. Rozpakuj paczkę do zwykłego folderu (nie do Program Files).
-2. Połóż obok programu obraz swojej płyty: `.bin`, `.iso` albo `.zip`, także podzielony (`.zip.001`, `.002`, ...).
-3. Uruchom `DigRemaster`. Za pierwszym razem program sam rozpakuje grę.
+## Controls
 
-## Co się zmieniło
-
-Po lewej oryginał, po prawej remaster (przełącznik F9 w grze):
-
-![Porównanie](docs/porownanie.jpg)
-
-- **Pixel art na nowo.** Dwa razy gęstsza siatka pikseli, pełna paleta kolorów, bez ditheringu. Pracuje nad tym mała sieć neuronowa w czasie gry, na Twoim komputerze. Do wyboru też wygląd malarski i oryginał.
-- **Prawdziwe 16:9.** Szerokie lokacje pokazują więcej planszy, nic nie jest rozciągnięte. Obsługa 1080p, 1440p, 4K, 16:10 i 21:9.
-- **Filmy na cały ekran.** Kadr dobrany osobno do każdego ze 196 ujęć. W opcjach można wrócić do 4:3.
-- **Światło, cienie, cząsteczki.** Poświata, smugi światła, cienie postaci zależne od otoczenia, kurz w powietrzu.
-- **60 kl./s.** Płynna kamera i ruch postaci. Rysowane animacje zachowują oryginalne tempo.
-- **Dźwięk.** Mastering 48 kHz w czasie rzeczywistym: góra pasma, bas, przestrzeń stereo.
-- **Wygoda.** Podświetlanie obiektów, bieg, chodzenie z klawiatury i pada, szybki zapis, autozapis, dziennik rozmów, przewijanie, duże napisy.
-
-![Podświetlanie obiektów](docs/podswietlanie.jpg)
-![Film na pełnym ekranie](docs/film.jpg)
-![Kryształ](docs/krysztal.jpg)
-![Krajobraz](docs/krajobraz.jpg)
-![Ogród](docs/ogrod.jpg)
-
-## Sterowanie
-
-| Klawiatura i mysz | Pad | Działanie |
+| Keyboard and mouse | Gamepad (Xbox) | |
 |---|---|---|
-| lewy / prawy przycisk | A / X | idź, użyj / ekwipunek |
-| dwuklik, Shift | LT | bieg |
-| WASD, strzałki | D-pad | chodzenie bezpośrednie |
-| Tab (trzymaj) | Y | pokaż wszystko, czego można użyć |
-| Q / E | LB / RB | kursor na poprzedni / następny obiekt |
-| . | B | pomiń kwestię |
-| Esc | Back | pomiń scenę |
-| F (trzymaj) | RT | przewijanie |
-| L | R3 | dziennik rozmów |
-| F5 | Start | menu, zapis, opcje |
-| F6 / F7 | | szybki zapis / wczytanie |
-| F1 | L3 | pełna lista klawiszy |
+| Left / right button | **A** / **X** | Walk, use / inventory |
+| WASD, arrows | Left stick, D-pad | Walk directly |
+| Double click, Shift | Stick all the way, **LT** | Run |
+| Mouse | Right stick | Move the cursor |
+| Tab (hold) | **Y** | Show everything you can use |
+| Q / E | **LB** / **RB** | Cursor to the previous / next object |
+| . | **B** | Skip one line of dialogue |
+| Esc | **Back** | Skip the scene |
+| F (hold) | **RT** | Fast forward |
+| L | **R3** | Dialogue log |
+| F5 | **Start** | Menu, save, load, options |
+| F6 / F7 | | Quick save / quick load |
+| F1 | **L3** | All controls |
 
-## Budowanie
+PlayStation gamepads show their own button names in the game.
+
+## Build it yourself
 
 ```
 scripts/build.sh linux
 scripts/build.sh windows
 ```
 
-Skrypt (Ubuntu 24.04) pobiera ScummVM 2026.4.0 i biblioteki, nakłada `patches/` i składa paczkę w `dist/`.
+On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies `patches/` and leaves the result in `dist/`.
 
-## Prawa
+## Credits and rights
 
-The Dig © 1995 LucasArts. Projekt nie jest związany z Lucasfilm ani Disneyem. Zrzuty ekranu służą tylko do pokazania działania programu.
-Kod: GPLv3, na bazie [ScummVM](https://www.scummvm.org). Sieć: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD), uruchamiana przez [ncnn](https://github.com/Tencent/ncnn). Pozostałe licencje: `THIRD_PARTY.txt`.
+The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
----
-
-## English
-
-An unofficial fan remaster of **The Dig** (LucasArts, 1995) for **Windows 10/11** and **Linux**: modern pixel art, true widescreen, dynamic light, 60 fps motion, remastered sound and present-day controls. It is a modified [ScummVM](https://www.scummvm.org).
-
-**You need your own copy of the game (CD version).** No game files are included. Unpack a [release](../../releases/latest), put your disc image (`.bin`, `.iso`, `.zip` or split `.zip.001`) beside the program and start `DigRemaster`. The interface follows the language of your system. Press F1 in the game for all controls; movies can be switched back to 4:3 under F5, Options, Game.
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Title landscape: made for this project with ElevenLabs image and video generation. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
