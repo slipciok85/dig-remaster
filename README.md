@@ -33,7 +33,7 @@ Press **F9** in the game to switch between the two at any time.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
 - Reflections: the shore stands upside down in the water, and wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
-- True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, composed anew out of their own brushwork. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
+- True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, painted on by a network in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
@@ -91,7 +91,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.1, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.2, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -128,4 +128,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).

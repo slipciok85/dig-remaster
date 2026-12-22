@@ -35,6 +35,40 @@ def clone(pal,ix,src,ref,tx=1.0,reach=40):
     "right side out of a piece of the room (h x B numbers), fitted in tone to the edge; ref: columns beside the edge"
     a=pal[src].astype(np.float32); e=cv2.GaussianBlur(pal[ref].astype(np.float32).mean(1,keepdims=True),(1,41),0)-cv2.GaussianBlur(a[:,:8].mean(1,keepdims=True),(1,41),0)
     return near(pal,(a+e*np.exp(-np.arange(B)/reach)[None,:,None]).clip(0,255),ix)
+def local(pal,ix,rgb,reach=130,easy=2.5):
+    "colours by number: first of all those that the room uses nearby at this height, so that changes of its light stay together"
+    h,n=rgb.shape[:2]; pic=pal[ix]*0; num=np.where(ix>=0,pal.pic.ravel()[np.maximum(ix>>10,0)*pal.pic.shape[1]+(ix&1023)*(ix>=0)],0); b=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-.47
+    out=np.zeros((h,n),np.int32); allc=np.unique(pal.pic)
+    v=rgb.astype(np.float32)+np.tile(b,(h//4+1,n//4+1))[:h,:n,None].astype(np.float32)*np.clip(rgb.mean(-1,keepdims=True)*.05,1,6)
+    for y in range(0,h,4):
+        c=np.bincount(num[max(0,y-28):y+32,-reach:].ravel(),minlength=256); use=np.flatnonzero(c>=4); q=v[y:y+4].reshape(-1,1,3)
+        d1=((q-pal.pal[use][None])**2).sum(-1); d2=((q-pal.pal[allc][None])**2).sum(-1); t=np.where(d1.min(1)<=d2.min(1)*easy+90,use[d1.argmin(1)],allc[d2.argmin(1)]); out[y:y+4]=t.reshape(-1,n)
+    return -1-out
+def align(edge,y,R=9,fade=26):
+    "shift the painted rows near the join up or down so that every line of the room meets its own continuation"
+    h=y.shape[0]; e=edge.astype(np.float32); f=y.astype(np.float32); D=np.arange(-R,R+1)
+    # the room's last columns, continued along their own slant, against the first painted ones
+    m=e[:,-2:].mean(1); g=f[:,:2].mean(1); m=m-cv2.blur(m[:,None],(1,61))[:,0]; g=g-cv2.blur(g[:,None],(1,61))[:,0]
+    C=np.zeros((h,len(D)),np.float32)
+    for i,d in enumerate(D):
+        q=np.abs(m-g[np.clip(np.arange(h)+d,0,h-1)]).sum(1); C[:,i]=cv2.blur(q[:,None],(1,5))[:,0]+.35*abs(d)
+    S=6.*np.abs(D[:,None]-D[None]).astype(np.float32); A=C.copy(); B_=np.zeros_like(C,int)
+    for t in range(1,h):
+        q=A[t-1][None]+S; B_[t]=q.argmin(1); A[t]+=q.min(1)
+    p_=np.zeros(h,int); p_[-1]=A[-1].argmin()
+    for t in range(h-1,0,-1): p_[t-1]=B_[t][p_[t]]
+    d=cv2.GaussianBlur(D[p_].astype(np.float32)[:,None],(1,9),0)[:,0]; n=y.shape[1]; w=np.exp(-(np.arange(n)/fade)**2)
+    X=np.tile(np.arange(n,dtype=np.float32),(h,1)); Y=np.arange(h,dtype=np.float32)[:,None]+d[:,None]*w[None]
+    return cv2.remap(f,X,Y.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+def join(pal,ix,y,reach=30):
+    "lines first, then the tone: a broad part that fades slowly and a fine one right at the join"
+    e0=pal[ix[:,-6-IN:-IN]].astype(np.float32); y=align(e0,y); n=np.arange(y.shape[1])
+    d=cv2.GaussianBlur((e0.mean(1)-y[:,:6].mean(1))[:,None],(1,31),0); y=y+np.clip(d,-28,28)*np.exp(-n/reach)[None,:,None]
+    d=cv2.GaussianBlur((e0[:,-2:].mean(1)-y[:,:2].mean(1))[:,None],(1,5),0); y=y+np.clip(d,-60,60)*np.exp(-n/5.)[None,:,None]
+    return y.clip(0,255)
+def seam(pal,ix,codes):
+    "how much stronger the step at the join is than between other columns nearby"
+    v=np.concatenate([pal[ix[:,-14-IN:-IN]],pal[codes[:,:14]]],1).astype(np.float32); v=cv2.blur(v,(1,3)); g=np.abs(np.diff(v,axis=1)).mean((0,2)); return float(g[13]/(np.median(np.r_[g[4:12],g[15:23]])+1.2)),float(g[13])
 def picture(pal,ix,l,r): return pal[np.concatenate([l[:,:B-IN],l[:,B-IN:],ix[:,IN:-IN],r[:,:IN],r[:,IN:]],1)]
 if __name__=='__main__':
     import fix

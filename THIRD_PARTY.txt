@@ -1512,10 +1512,13 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-LaMa (only used as a tool while making data/sides.dat, not part of the program)
+LaMa and DreamShaper (tools for data/sides.dat, not part of the program)
 ==============================================================================
 Resolution-robust Large Mask Inpainting with Fourier Convolutions
 Copyright 2021 Samsung Research. Apache License 2.0,
 https://github.com/advimman/lama
-data/sides.dat holds no picture. It says from which spot of a room each new spot
-beside it is taken, so it is of no use without the player's own disc.
+
+DreamShaper 8 inpainting (Stable Diffusion 1.5), CreativeML OpenRAIL-M,
+https://huggingface.co/Lykon/dreamshaper-8-inpainting, with LCM-LoRA, OpenRAIL++,
+https://huggingface.co/latent-consistency/lcm-lora-sdv1-5. Used the same way.
+data/sides.dat holds only what these painted beside the rooms, never the rooms.

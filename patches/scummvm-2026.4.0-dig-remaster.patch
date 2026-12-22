@@ -1474,10 +1474,10 @@ index 00000000..7f9b95a1
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..5557dad9
+index 00000000..153b4e49
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,661 @@
+@@ -0,0 +1,668 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1834,12 +1834,19 @@ index 00000000..5557dad9
 +			const int i = y * w + x;
 +			if (shore[i] < 1)
 +				continue;
-+			int sum = 0, count = 0;
-+			for (int k = MAX(0, x - 7); k <= MIN(w - 1, x + 7); k++)
-+				if (shore[y * w + k] > 0 && ABS(shore[y * w + k] - shore[i]) < 14) {
++			int sum = 0, count = 0, clear = 12;
++			for (int k = MAX(0, x - 12); k <= MIN(w - 1, x + 12); k++) {
++				if (shore[y * w + k] < 1)
++					continue;
++				if (ABS(shore[y * w + k] - shore[i]) >= 14)
++					clear = MIN(clear, ABS(k - x));
++				else if (ABS(k - x) <= 7) {
 +					sum += shore[y * w + k];
 +					count++;
 +				}
++			}
++			// Where the shore jumps, two reflections meet. Let both of them fade out there.
++			_surf[i * 4] = 166 + 89 * clear / 12;
 +			_surf[i * 4 + 1] = CLIP(y - sum / count + 1, 1, 118);
 +		}
 +	// Normals, from slopes over a few pixels.
@@ -25482,7 +25489,7 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..6357987f
+index 00000000..6213f883
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
 @@ -0,0 +1,1651 @@
@@ -25884,7 +25891,7 @@ index 00000000..6357987f
 +				float amp = surf.g > 0.5 ? 0.0 : 0.35 + 0.65 * smoothstep(60.0, 190.0, r.y);
 +				vec2 q = look + vec2(amp * (sin(r.y * 1.25 + time * 1.9) + 0.8 * sin(r.y * 0.6 - time * 1.2 + r.x * 0.045)), 0.0);
 +				if (surf.g > 0.5) q.x += 0.5 * sin(r.y * 0.35 - time * 6.0 + r.x * 0.4);
-+				if (texture2D(texSurf, (q + scroll) / roomSize).r > 0.9) look = q;
++				if (texture2D(texSurf, (q + scroll) / roomSize).r > 0.6) look = q;
 +			}
 +		}
 +		if (lifeOn > 0.5 && front < 0.999) life = lifeAt(sceneP + scroll);
@@ -25911,7 +25918,7 @@ index 00000000..6357987f
 +			vec2 q = look + vec2((0.7 + 0.035 * away) * sin(sceneP.y * 1.1 + time * 2.1 + 0.6 * sin(sceneP.x * 0.09)), 0.8 * sin(sceneP.y * 0.7 - time * 1.4) - 2.0 * away);
 +			if (q.y > 0.5) {
 +				vec3 up = styled(q, 1.0);
-+				col = mix(col, up * vec3(0.84, 0.92, 1.0), 0.40 * exp(-away / 55.0) * smoothstep(0.5, 9.0, q.y));
++				col = mix(col, up * vec3(0.84, 0.92, 1.0), 0.40 * smoothstep(0.65, 1.0, surf.r) * exp(-away / 55.0) * smoothstep(0.5, 9.0, q.y));
 +			}
 +		}
 +		if (((surf.r > 0.6 && surf.g < 0.5) || surf.b > 0.6) && front < 0.999) {
@@ -27906,10 +27913,10 @@ index 00000000..9cde13c0
 +#endif
 diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
 new file mode 100644
-index 00000000..e5f7f16f
+index 00000000..91173531
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_sides.cpp
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,199 @@
 +/* Dig Remaster - picture beside the rooms that are narrower than the display.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_sides.h"
@@ -28026,17 +28033,21 @@ index 00000000..e5f7f16f
 +			room = i;
 +	if (room < 0 || !open(room))
 +		return;
-+	// Told is only where in the room's own picture each spot comes from. As the colours are numbers of
-+	// its palette, every change of the light and every moving colour goes on beside it. The last columns
++	// The colours are numbers of the room's own palette, so every change of the light and every moving colour goes on beside it. The last columns
 +	// lie over the frame that some rooms have.
 +	const Room &r = _rooms[room];
 +	const int in = kInside, wide = _reach - in, reach = MIN(border, wide), pw = _reach * 2;
++	bool people[256] = { false };
++	for (int i = 0; i < s.numActors; i++)
++		if (s.actors[i].pixels < 3000)
++			people[(Remaster::kMaskActorFirst + i * Remaster::kMaskActorStep) & 255] = true;
++	auto person = [&people](byte mask) { return people[mask]; };
 +	for (int y = 0; y < h; y++) {
 +		const int32 *row = &_pixels[CLIP(r.seen ? y : y + s.scrollY, 0, r.h - 1) * pw];
 +		for (int side = 0; side < 2; side++)
 +			for (int i = -in; i < border; i++) {
 +				const int at = (y * w + (side ? x1 + i : x0 - 1 - i)) * 4;
-+				if (i < 0 && rgba[at + 3] && row[side ? _reach + in + i : wide - 1 - i] != kLive) {
++				if (i < 0 && rgba[at + 3] && row[side ? _reach + in + i : wide - 1 - i] > kLive) {
 +					// Actors end at the frame as well. Take the column before it.
 +					const int from = (y * w + (side ? x1 - in - 1 : x0 + in)) * 4;
 +					memcpy(rgba + at, rgba + from, 4);
@@ -28050,27 +28061,37 @@ index 00000000..e5f7f16f
 +				}
 +				int32 spot = row[side ? _reach + in + i : wide - 1 - i];
 +				if (spot <= kRound) {
-+					// A round thing that is an actor and does not fit in: its other half, turned round.
++					// The great sphere does not fit into its room, and it is alive. Near the join it goes on as
++					// what lies before it, further out as its own other half with the shade of its rim.
 +					spot = kRound - spot;
-+					const int edge = (y * w + (side ? x1 - in - 1 : x0 + in)) * 4, from = (y * w + x0 + spot % r.w) * 4;
-+					if (rgba[from + 3] && rgba[edge + 3]) {
-+						memcpy(rgba + at, rgba + (rgba[from + 3] == rgba[edge + 3] ? from : edge), 4);
-+						// Its light has to go on evenly: compare a few rows around at the join.
-+						const int join = spot % r.w + (side ? i : -i);
-+						int sum = 0, count = 0;
-+						for (int k = MAX(0, y - 9); k <= MIN(h - 1, y + 9); k++)
-+							for (int c = 1; c < 5; c++) {
-+								const byte *e = rgba + (k * w + (side ? x1 - in - c : x0 + in - 1 + c)) * 4, *m = rgba + (k * w + x0 + CLIP(join + (side ? -c : c), 0, r.w - 1)) * 4;
-+								if (e[3] == rgba[edge + 3] && m[3] == e[3]) {
-+									sum += e[0] + e[1] + e[2] - m[0] - m[1] - m[2];
-+									count += 3;
-+								}
-+							}
-+						const int more = count ? sum / count * MAX(0, 44 - i) / 44 : 0;
-+						for (int c = 0; c < 3; c++)
-+							rgba[at + c] = CLIP(rgba[at + c] + more, 0, 255);
-+						continue;
++					const int step = i + in;
++					const float up = (y - 90) / 95.0f, rim = kSphereX + 119 * sqrtf(MAX(0.0f, 1 - up * up)) - (r.w - in - 1), len = MIN(34.0f, rim * 0.95f);
++					float t = len > 1 ? CLIP(step / len, 0.0f, 1.0f) : 1.0f;
++					t = t * t * (3 - 2 * t);
++					// The sphere and the cave behind it are two things: only what is well inside of the rim goes on
++					// like this. The rim itself and the ground are the other half and nothing else.
++					const float dx = (r.w - in - 1 + step - kSphereX) / 119, dy = (y - 90) / 91.0f;
++					float inside = CLIP((1 - sqrtf(dx * dx + dy * dy)) / 0.09f, 0.0f, 1.0f);
++					inside = inside * inside * (3 - 2 * inside);
++					const bool ground = y > 159 - 0.69f * step;
++					const float lean = ground ? 0 : y < 90 ? -1.3f * CLIP((62 - y) / 30.0f, 0.0f, 1.0f) : 1.38f * CLIP((y - 105) / 38.0f, 0.0f, 1.0f);
++					// Follow the rim, so that what is taken never lies outside of the sphere.
++					const int sy = CLIP(ground ? MAX(y, 161 + (int)(0.69f * step)) : y + (int)(lean * step), 0, h - 1);
++					float near = CLIP(1 - step / (!ground ? 15.0f : y < 161 + 0.69f * step ? 4.0f : 24.0f), 0.0f, 1.0f);
++					near = near * near * (3 - 2 * near);
++					t = 1 - MAX(ground ? 0.0f : (1 - t) * inside, near);
++					const int a = (sy * w + (side ? x1 - 2 * in - 1 - i : x0 + 2 * in + i)) * 4, b = (y * w + x0 + spot % r.w) * 4;
++					// Nobody who stands in front of it is mirrored.
++					const byte *fromA = person(rgba[a + 3]) ? back : rgba, *fromB = person(rgba[b + 3]) ? back : rgba;
++					for (int c = 0; c < 3; c++) {
++						rgba[at + c] = (byte)(fromA[a + c] + (fromB[b + c] - fromA[a + c]) * t + 0.5f);
++						back[at + c] = (byte)(back[a + c] + (back[b + c] - back[a + c]) * t + 0.5f);
 +					}
++					byte mask = rgba[(t < 0.5f ? a : b) + 3];
++					if (person(mask))
++						mask = rgba[(t < 0.5f ? b : a) + 3];
++					rgba[at + 3] = person(mask) ? 0 : mask;
++					continue;
 +				}
 +				if (spot == kLive) {
 +					// Moving water that is an actor: the last stretch of it once more, so that it goes on moving. The cliff above it is turned round.
@@ -28097,10 +28118,10 @@ index 00000000..e5f7f16f
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_sides.h b/backends/graphics/opengl/remaster_sides.h
 new file mode 100644
-index 00000000..29c992af
+index 00000000..2a772cfa
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_sides.h
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,39 @@
 +/* Dig Remaster - picture beside the rooms that are narrower than the display.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_SIDES_H
@@ -28112,8 +28133,8 @@ index 00000000..29c992af
 +namespace OpenGL {
 +
 +/**
-+ * What is beside the narrow rooms, 64 columns on both sides. sides.dat holds no picture: it says from which
-+ * spot of the room each new spot is taken, so that the room itself, from the disc of the player, is needed.
++ * What is beside the narrow rooms, 64 columns on both sides. Each spot of sides.dat is a colour
++ * of the room's own palette, or a spot of the room from which it is taken.
 + */
 +class RemasterSides {
 +public:
@@ -28127,6 +28148,7 @@ index 00000000..29c992af
 +		uint32 offset, size;
 +	};
 +	static const int kInside = 2, kLive = -1000, kRound = -100000;
++	static constexpr float kSphereX = 239.5f; ///< Middle of the sphere in its room
 +	bool load();
 +	bool open(int id);
 +

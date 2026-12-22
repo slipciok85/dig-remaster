@@ -55,7 +55,13 @@ def ledge(ix,r,y0,y1,n):
         t=min(1,c/12); a=int(y0+e[c]*t); b=int(min(ix.shape[0],y1+e[::-1][c]*t)) if y1<ix.shape[0] else y1; r[a:b,c]=ix[a:b,x[c]]
     return r
 SEED={}
+# how far into the room colours may be taken from, and how easily others may be used
+NEAR={35:(30,99),51:(30,99),59:(30,99),69:(30,99),76:(30,99),84:(40,99),'84r':(16,99),43:(60,99),79:(60,99),64:(50,99),82:(60,99),109:(60,99),5:(60,99)}
+PICK=dict(l.split() for l in open('pick.txt') if l.strip() and l[0]!='#')
+def painted(k,s,pal,ix):
+    q=PICK.get(f'{k}{s}'); y=cv2.imread(f'gen/{k}{s}_{q}.png')[:,:,::-1]; return p.local(pal,ix,p.join(pal,ix,y),*NEAR.get(f'{k}{s}',NEAR.get(k,(130,2.5))))
 def left(k,pal,ix):
+    if PICK.get(f'{k}l','old')!='old': return painted(k,'l',pal,ix)
     if k==52: r=p.half(pal,ix); r[30:]=glass(pal,ix[30:]); return r
     if k==106: return np.full((ix.shape[0],p.B),ix[100,-6],np.int32)
     s,n=SEED.get((k,'l'),(1,1)); r=p.half(pal,ix,seed=s,noise=n)
@@ -69,9 +75,10 @@ def left(k,pal,ix):
             v=ix[max(y-1,74):max(y,75)+1,-9:-p.IN].ravel(); on=np.flatnonzero(sea[y]&(rg.random(p.B)<min(1,(y-68)/8))); r[y,on]=rg.choice(v,len(on))
     return r
 def right(k,pal,ix):
+    if PICK.get(f'{k}r','old')!='old': return painted(k,'r',pal,ix)
     if k==106: return np.full((ix.shape[0],p.B),ix[100,-6],np.int32)
     if k==101: return np.full((ix.shape[0],p.B),p.LIVE,np.int32)         # an animated sea lies here: the game mirrors it while it moves
-    if k==78: h,w=ix.shape; x=np.clip(2*231-(w-p.IN+np.arange(p.B)),0,w-1); return p.ROUND-ix[:,x]
+    if k==78: h,w=ix.shape; x=np.clip(479-(w-p.IN+np.arange(p.B)),0,w-1); return p.ROUND-ix[:,x]
     s,n=SEED.get((k,'r'),(1,1)); r=p.half(pal,ix,seed=s,noise=n)
     if k==38: r=ledge(ix,r,94,200,40)
     if k==77: r=sheet(pal,ix,r,(0,200),[(294,316,0,200)])
