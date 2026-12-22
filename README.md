@@ -30,7 +30,7 @@ Press **F9** in the game to switch between the two at any time.
 **Picture**
 - Pixel art on a grid twice as fine, in full colour and without dithering. A small neural network does this on your computer while you play. A painted look and the untouched original are there as well.
 - True 16:9. Wide places show more of the scene, nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
-- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
+- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away: Options, Movie format.
 - Glow, shafts of light, shadows that follow the light of the room, dust in the air.
 - The camera and the characters glide at 60 fps. Hand drawn animation keeps its original timing.
 
@@ -74,7 +74,7 @@ Version 1.0, tested with the USA rerelease. It has not been played from start to
 | Tab (hold) | **Y** | Show everything you can use |
 | Q / E | **LB** / **RB** | Cursor to the previous / next object |
 | . | **B** | Skip one line of dialogue |
-| Esc | **Back** | Skip the scene |
+| Esc | **Back** | Skip the scene, otherwise the menu |
 | F (hold) | **RT** | Fast forward |
 | L | **R3** | Dialogue log |
 | F5 | **Start** | Menu, save, load, options |

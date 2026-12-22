@@ -512,7 +512,7 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..f943791c
+index 00000000..51449c6d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
 @@ -0,0 +1,799 @@
@@ -557,13 +557,13 @@ index 00000000..f943791c
 +	{ "Tab (hold)", "Y", "Show everything you can use" },
 +	{ "Q / E", "LB / RB", "Cursor to previous / next object" },
 +	{ ".", "B", "Skip one line of dialogue" },
-+	{ "Esc", "Back", "Skip the scene" },
++	{ "Esc", "Back", "Skip the scene, otherwise menu" },
 +	{ "F (hold)", "RT", "Fast forward" },
 +	{ "L", "R3", "Dialogue log" },
 +	{ "F5", "Start", "Menu, save and load" },
 +	{ "F1", "L3", "This page" },
 +	{ "F6 / F7", "", "Quick save / quick load" },
-+	{ "F2", "", "Full screen or 4:3 (movies, narrow places)" },
++	{ "F2", "", "Movies 16:9 or 4:3, narrow places" },
 +	{ "F8 / F12", "", "Large subtitles / names under the cursor" },
 +	{ "F9 / F10", "", "Graphics style / lighting, shadows, particles" },
 +	{ "F11", "", "Remastered sound" },
@@ -23922,10 +23922,10 @@ index 00000000..08933460
 +BinaryOp add 2 1 ps up out 0=0
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..22bd0888
+index 00000000..285d6d8d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,452 @@
+@@ -0,0 +1,510 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "remaster_nn.h"
 +
@@ -23961,6 +23961,7 @@ index 00000000..22bd0888
 +
 +struct Tile {
 +	std::vector<uint8_t> px; // kTileW*4 x kTileH*4 RGBA
++	std::vector<uint8_t> src; // what it was made from, with the padding around it
 +};
 +typedef std::shared_ptr<Tile> TilePtr;
 +
@@ -23975,12 +23976,15 @@ index 00000000..22bd0888
 +	int x, y; // top left in the frame, may be negative
 +	bool shown;
 +	uint64_t shownKey;
++	int place;           // position in the room, see g_latest
++	const Tile *shownTile;
 +};
 +
 +struct Job {
 +	uint64_t key;
 +	int x, y;
 +	FramePtr frame;
++	int place;
 +};
 +
 +static std::mutex g_mutex;
@@ -23995,6 +23999,9 @@ index 00000000..22bd0888
 +static std::unordered_map<uint64_t, std::pair<TilePtr, std::list<uint64_t>::iterator> > g_cache;
 +
 +static std::vector<Slot> g_slots;
++// The last finished tile of every place in the room, even if the picture has moved on since.
++// Whatever did not change there is still good, only the rest has to wait for the network.
++static std::unordered_map<int, TilePtr> g_latest;
 +static FramePtr g_frame;
 +static int g_busyFrames = 0;
 +static bool g_deferred = false, g_layoutChanged = true;
@@ -24053,8 +24060,32 @@ index 00000000..22bd0888
 +	return true;
 +}
 +
-+static TilePtr cut(const std::vector<uint8_t> &src, int srcW, int x, int y) {
++static const int kSrcW = kTileW + 2 * kPad, kSrcH = kTileH + 2 * kPad;
++
++/** Mark the pixels of a tile (1) that differ from what @p t was made from, or lie next to such. */
++static int staleMap(const Frame &f, int x, int y, const Tile &t, uint8_t *map) {
++	static const int kNear = 2;
++	std::vector<uint8_t> now;
++	grab(f, x - kPad, y - kPad, kSrcW, kSrcH, now);
++	const uint32_t *a = (const uint32_t *)now.data(), *b = (const uint32_t *)t.src.data();
++	memset(map, 0, kTileW * kTileH);
++	for (int j = kPad - kNear; j < kPad + kTileH + kNear; j++)
++		for (int i = kPad - kNear; i < kPad + kTileW + kNear; i++) {
++			if (a[j * kSrcW + i] == b[j * kSrcW + i])
++				continue;
++			for (int v = std::max(0, j - kPad - kNear); v <= std::min(kTileH - 1, j - kPad + kNear); v++)
++				for (int u = std::max(0, i - kPad - kNear); u <= std::min(kTileW - 1, i - kPad + kNear); u++)
++					map[v * kTileW + u] = 1;
++		}
++	int n = 0;
++	for (int i = 0; i < kTileW * kTileH; i++)
++		n += map[i];
++	return n;
++}
++
++static TilePtr cut(const std::vector<uint8_t> &src, int srcW, int x, int y, const Job &job) {
 +	TilePtr t(new Tile);
++	grab(*job.frame, job.x - kPad, job.y - kPad, kSrcW, kSrcH, t->src);
 +	t->px.resize(kTileW * kS * kTileH * kS * 4);
 +	for (int j = 0; j < kTileH * kS; j++)
 +		memcpy(&t->px[j * kTileW * kS * 4], &src[((y * kS + j) * srcW * kS + x * kS) * 4], kTileW * kS * 4);
@@ -24077,9 +24108,10 @@ index 00000000..22bd0888
 +		grab(*job.frame, job.x - kPad, job.y - kPad, w, h, in);
 +		if (!infer(*g_net, in.data(), w, h, out))
 +			continue;
-+		TilePtr t = cut(out, w, kPad, kPad);
++		TilePtr t = cut(out, w, kPad, kPad, job);
 +		std::lock_guard<std::mutex> lock(g_mutex);
 +		cachePut(job.key, t);
++		g_latest[job.place] = t;
 +	}
 +}
 +
@@ -24112,16 +24144,17 @@ index 00000000..22bd0888
 +		for (const Job &j : jobs) {
 +			TilePtr t;
 +			if (whole) {
-+				t = cut(out, w, j.x - x0 + kPad, j.y - y0 + kPad);
++				t = cut(out, w, j.x - x0 + kPad, j.y - y0 + kPad, j);
 +			} else {
 +				const int tw = kTileW + 2 * kPad, th = kTileH + 2 * kPad;
 +				grab(*j.frame, j.x - kPad, j.y - kPad, tw, th, in);
 +				if (!infer(*g_net, in.data(), tw, th, out))
 +					continue;
-+				t = cut(out, tw, kPad, kPad);
++				t = cut(out, tw, kPad, kPad, j);
 +			}
 +			std::lock_guard<std::mutex> lock(g_mutex);
 +			cachePut(j.key, t);
++			g_latest[j.place] = t;
 +		}
 +	}
 +}
@@ -24239,6 +24272,7 @@ index 00000000..22bd0888
 +	g_cache.clear();
 +	g_lru.clear();
 +	g_slots.clear();
++	g_latest.clear();
 +	g_frame.reset();
 +	g_running = false;
 +}
@@ -24262,16 +24296,19 @@ index 00000000..22bd0888
 +
 +static void queueMissing() {
 +	g_jobs.clear();
-+	// Middle of the picture first, that is where the player looks.
-+	std::vector<Job> jobs;
-+	for (const Slot &s : g_slots)
-+		if (!g_cache.count(s.key))
-+			jobs.push_back(Job{ s.key, s.x, s.y, g_frame });
++	// Where most has changed first, then the middle of the picture, that is where the player looks.
++	std::vector<std::pair<int, Job> > jobs;
 +	const int cx = g_frame->w / 2 - kTileW / 2, cy = g_frame->h / 2 - kTileH / 2;
-+	std::sort(jobs.begin(), jobs.end(), [=](const Job &a, const Job &b) {
-+		return abs(a.x - cx) + abs(a.y - cy) < abs(b.x - cx) + abs(b.y - cy);
-+	});
-+	g_jobs.assign(jobs.begin(), jobs.end());
++	uint8_t map[kTileW * kTileH];
++	for (const Slot &s : g_slots)
++		if (!g_cache.count(s.key)) {
++			auto it = g_latest.find(s.place);
++			const int stale = it == g_latest.end() ? kTileW * kTileH : staleMap(*g_frame, s.x, s.y, *it->second, map);
++			jobs.push_back(std::make_pair(-(stale / 128) * 1000 + abs(s.x - cx) + abs(s.y - cy), Job{ s.key, s.x, s.y, g_frame, s.place }));
++		}
++	std::sort(jobs.begin(), jobs.end(), [](const std::pair<int, Job> &a, const std::pair<int, Job> &b) { return a.first < b.first; });
++	for (const std::pair<int, Job> &j : jobs)
++		g_jobs.push_back(j.second);
 +	g_wake.notify_all();
 +}
 +
@@ -24291,7 +24328,7 @@ index 00000000..22bd0888
 +	std::vector<Slot> slots;
 +	for (int y = -floorMod(oy, kTileH); y < h; y += kTileH)
 +		for (int x = -floorMod(ox, kTileW); x < w; x += kTileW)
-+			slots.push_back(Slot{ hashTile(*f, x, y), x, y, false, 0 });
++			slots.push_back(Slot{ hashTile(*f, x, y), x, y, false, 0, (y + oy + 4096) * 65536 + x + ox + 4096, nullptr });
 +
 +	std::lock_guard<std::mutex> lock(g_mutex);
 +	const bool sameLayout = slots.size() == g_slots.size() && !slots.empty() && slots[0].x == g_slots[0].x && slots[0].y == g_slots[0].y;
@@ -24299,6 +24336,7 @@ index 00000000..22bd0888
 +		for (size_t i = 0; i < slots.size(); i++) {
 +			slots[i].shown = g_slots[i].shown;
 +			slots[i].shownKey = g_slots[i].shownKey;
++			slots[i].shownTile = g_slots[i].shownTile;
 +		}
 +	} else {
 +		g_layoutChanged = true;
@@ -24347,23 +24385,43 @@ index 00000000..22bd0888
 +		return false;
 +	const int W = g_frame->w * kS, H = g_frame->h * kS;
 +	bool changed = g_layoutChanged;
++	if (g_latest.size() > 1000)
++		g_latest.clear();
++	uint8_t map[kTileW * kTileH];
 +	for (Slot &s : g_slots) {
 +		TilePtr t = cacheGet(s.key);
 +		const bool have = t != nullptr;
-+		if (!g_layoutChanged && have == s.shown && (!have || s.shownKey == s.key))
++		if (have) {
++			g_latest[s.place] = t;
++		} else {
++			auto it = g_latest.find(s.place);
++			if (it != g_latest.end())
++				t = it->second;
++		}
++		if (!g_layoutChanged && have == s.shown && s.shownKey == s.key && s.shownTile == t.get())
 +			continue;
 +		changed = true;
++		if (t && !have)
++			staleMap(*g_frame, s.x, s.y, *t, map);
 +		const int x0 = std::max(0, s.x * kS), x1 = std::min(W, (s.x + kTileW) * kS);
 +		const int y0 = std::max(0, s.y * kS), y1 = std::min(H, (s.y + kTileH) * kS);
 +		for (int y = y0; y < y1; y++) {
 +			uint8_t *d = out + (y * W + x0) * 4;
-+			if (have)
-+				memcpy(d, &t->px[((y - s.y * kS) * kTileW * kS + x0 - s.x * kS) * 4], (x1 - x0) * 4);
-+			else
++			if (!t) {
 +				memset(d, 0, (x1 - x0) * 4);
++				continue;
++			}
++			memcpy(d, &t->px[((y - s.y * kS) * kTileW * kS + x0 - s.x * kS) * 4], (x1 - x0) * 4);
++			if (!have) {
++				const uint8_t *m = map + (y / kS - s.y) * kTileW - s.x;
++				for (int x = x0 / kS; x < x1 / kS; x++)
++					if (m[x])
++						memset(d + (x * kS - x0) * 4, 0, kS * 4);
++			}
 +		}
 +		s.shown = have;
 +		s.shownKey = s.key;
++		s.shownTile = t.get();
 +	}
 +	g_layoutChanged = false;
 +	return changed;
@@ -24423,7 +24481,7 @@ index 00000000..280c5ad6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..25d2a787
+index 00000000..cf3dfd48
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
 @@ -0,0 +1,949 @@
@@ -24546,7 +24604,7 @@ index 00000000..25d2a787
 +	vec3 h2 = low(c - vec2(s.x, 0.0)).rgb, v2 = low(c - vec2(0.0, s.y)).rgb;
 +	vec3 base = (alike(h, v) && !alike(h, v2) && !alike(v, h2)) ? 0.5 * (h + v) : e;
 +	if (hd.a < 0.999)
-+		return mix(base, edgeScale(p), 0.35);
++		return mix(base, edgeScale(p), 0.80); // as soft at its outlines as the finished picture beside it
 +	// Average of the 2x2 network pixels in this cell, then sharpened against its neighbours.
 +	vec2 o = 0.5 / frameSize;
 +	vec4 n4 = 0.25 * (texture2D(texHD, st + vec2(o.x, 0.0)) + texture2D(texHD, st - vec2(o.x, 0.0))
@@ -25297,8 +25355,8 @@ index 00000000..25d2a787
 +	glUniform1f(_uni[uHdOn], live.hd ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uFxOn], (live.effects && _cur.state.effects) ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uVideoOn], _cur.state.video ? 1.0f : 0.0f);
-+	// No dust in the vacuum around the shuttle, nor in the night sky.
-+	const bool space = _cur.state.room <= 8 || _cur.state.room == 15;
++	// No dust in the vacuum around the shuttle, in the night sky, nor on the hand held computer.
++	const bool space = _cur.state.room <= 8 || _cur.state.room == 15 || _cur.state.room == 79;
 +	glUniform1f(_uni[uRoomSeed], space ? -1.0f : (_cur.state.room % 97) * 0.37f);
 +	glUniform2f(_uni[uPixelGrid], pixel ? 1.0f : 0.0f, gridLeft);
 +
@@ -26152,6 +26210,30 @@ index bddc209b..cb3c4410 100644
  	static uint32 lastUpdateTime = 0;
  
  	if (_forceFrameUpdate) {
+diff --git a/backends/graphics/sdl/sdl-graphics.cpp b/backends/graphics/sdl/sdl-graphics.cpp
+index b3d25e7f..eb129c6f 100644
+--- a/backends/graphics/sdl/sdl-graphics.cpp
++++ b/backends/graphics/sdl/sdl-graphics.cpp
+@@ -20,6 +20,7 @@
+  */
+ 
+ #include "backends/graphics/sdl/sdl-graphics.h"
++#include "graphics/remaster.h"
+ #include "backends/platform/sdl/sdl-sys.h"
+ #include "backends/platform/sdl/sdl.h"
+ #include "backends/events/sdl/sdl-events.h"
+@@ -328,7 +329,10 @@ void SdlGraphicsManager::setSystemMousePosition(const int x, const int y) {
+ }
+ 
+ void SdlGraphicsManager::notifyActiveAreaChanged() {
+-	_window->setMouseRect(_activeArea.drawRect);
++	if (Remaster::g_state.active && !_overlayInGUI) // its picture covers the window and moves about
++		_window->setMouseRect(Common::Rect(_windowWidth, _windowHeight));
++	else
++		_window->setMouseRect(_activeArea.drawRect);
+ }
+ 
+ void SdlGraphicsManager::handleResizeImpl(const int width, const int height) {
 diff --git a/backends/graphics/windowed.h b/backends/graphics/windowed.h
 index 7a7cddd3..0a2be30a 100644
 --- a/backends/graphics/windowed.h
@@ -156288,7 +156370,7 @@ index bf85f13c..64e8bda8 100644
  	vs->setDirtyRange(0, 0);
  	if (_game.version < 7)
 diff --git a/engines/scumm/input.cpp b/engines/scumm/input.cpp
-index 3525910f..01895827 100644
+index 3525910f..1df2cfd3 100644
 --- a/engines/scumm/input.cpp
 +++ b/engines/scumm/input.cpp
 @@ -28,6 +28,7 @@
@@ -156340,6 +156422,21 @@ index 3525910f..01895827 100644
  		_mouse.y = event.mouse.y;
  
  		if (_renderMode == Common::kRenderHercA || _renderMode == Common::kRenderHercG) {
+@@ -575,10 +587,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
+ 	// a version dialog, unless VAR_VERSION_KEY is set to 0. However, the COMI
+ 	// version string is hard coded in the engine, hence we don't invoke
+ 	// versionDialog for it. Dig/FT version strings are partly hard coded, too.
+-	if (!isUsingOriginalGUI() && _game.id != GID_CMI && 0 != VAR(VAR_VERSION_KEY) &&
++	if (!_rmWide && !isUsingOriginalGUI() && _game.id != GID_CMI && 0 != VAR(VAR_VERSION_KEY) &&
+ 	    lastKeyHit.keycode == Common::KEYCODE_v && lastKeyHit.hasFlags(Common::KBD_CTRL)) {
+ 		versionDialog();
+ 
++	} else if (_rmWide && !_smushActive && lastKeyHit.keycode == Common::KEYCODE_ESCAPE && (rmInControl() || !vm.cutScenePtr[vm.cutSceneStackPointer])) {
++		openMainMenuDialog(); // there is no scene to skip
++
+ 	} else if (cutsceneExitKeyEnabled && lastKeyHit.keycode == Common::KEYCODE_ESCAPE) {
+ 		// Skip cutscene (or active SMUSH video).
+ 		if (_smushActive) {
 diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
 index d6bf12f6..59a1956d 100644
 --- a/engines/scumm/metaengine.cpp
@@ -156496,10 +156593,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..9553f22d
+index 00000000..80b7a3e6
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,530 @@
+@@ -0,0 +1,540 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -156513,6 +156610,16 @@ index 00000000..9553f22d
 +#include "scumm/string_v7.h"
 +
 +namespace Scumm {
++
++/** Names of things start with a capital letter and without the space that some have in front. */
++static void rmTidyName(char *name) {
++	const char *from = name;
++	while (*from == ' ')
++		from++;
++	memmove(name, from, strlen(from) + 1);
++	if (*name >= 'a' && *name <= 'z')
++		*name -= 'a' - 'A';
++}
 +
 +void ScummEngine::rmSetWidth(int w) {
 +	const int oldBorder = _rmBorder;
@@ -156746,7 +156853,7 @@ index 00000000..9553f22d
 +			break;
 +		byte text[64];
 +		convertMessageToString(name, text, sizeof(text));
-+		text[0] = toupper(text[0]);
++		rmTidyName((char *)text);
 +		bool twice = false;
 +		for (int k = 0; k < rs.numHotspots; k++)
 +			twice |= !strcmp(rs.hotspots[k].name, (const char *)text) && ABS(rs.hotspots[k].x - cx) < 40 && ABS(rs.hotspots[k].y - cy) < 40;
@@ -156996,7 +157103,7 @@ index 00000000..9553f22d
 +		const byte *name = obj > 0 ? getObjOrActorName(obj) : nullptr;
 +		if (name && name[0] && name[0] != '@') {
 +			convertMessageToString(name, (byte *)rs.hover, sizeof(rs.hover));
-+			rs.hover[0] = toupper(rs.hover[0]);
++			rmTidyName(rs.hover);
 +			rs.hoverX = _mouse.x + _rmBorder;
 +			rs.hoverY = _mouse.y;
 +		}
@@ -157032,7 +157139,7 @@ index 00000000..9553f22d
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..85eca079
+index 00000000..fec44e53
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
 @@ -0,0 +1,675 @@
@@ -157065,8 +157172,8 @@ index 00000000..85eca079
 +struct OptionLine { const char *text, *key, *on, *off, *hint; int action; };
 +static const OptionLine kOptions[] = {
 +	{ "Graphics", nullptr, nullptr, nullptr, "Modern pixel art, a painted look, or the untouched picture from 1995.", kActStyle },
++	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted },
 +	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps and crystals, shadows under the crew, dust in the air.", kActToggle },
-+	{ "Movies", "remaster_video_original", "Full widescreen", "Original 4:3", "Widescreen movies are framed by hand, shot by shot.", kActToggleInverted },
 +	{ "Narrow places", "remaster_fill", "Fill the screen", "Whole picture", "A few rooms are not wide enough for your display.", kActToggle },
 +	{ "Full screen", nullptr, "On", "Off", "Alt + Enter does the same.", kActFullscreen },
 +	{ "Music", "music_volume", nullptr, nullptr, "", kActVolume },
@@ -158154,7 +158261,7 @@ index ebb998ec..d58570ef 100644
  	// Seemed to use blastText for the messages
  	byte buf[500];
 diff --git a/engines/scumm/string_v7.cpp b/engines/scumm/string_v7.cpp
-index 9088be07..5f393f04 100644
+index 9088be07..d10cbdbc 100644
 --- a/engines/scumm/string_v7.cpp
 +++ b/engines/scumm/string_v7.cpp
 @@ -28,6 +28,7 @@
@@ -158165,16 +158272,28 @@ index 9088be07..5f393f04 100644
  
  namespace Scumm {
  
-@@ -437,7 +438,7 @@ void ScummEngine_v7::enqueueText(const byte *text, int x, int y, byte color, byt
+@@ -436,8 +437,19 @@ void ScummEngine_v7::enqueueText(const byte *text, int x, int y, byte color, byt
+ 		return;
  	}
  
++	if (_rmWide) {
++		// Names of things and places start with a capital letter. Skip codes for font and colour.
++		byte *c = bt.text;
++		while (*c == '^' && (c[1] == 'f' || c[1] == 'c' || c[1] == 'l'))
++			for (c += 2; *c >= '0' && *c <= '9'; c++) {}
++		while (*c == ' ')
++			c++;
++		if (*c >= 'a' && *c <= 'z')
++			*c -= 'a' - 'A';
++	}
++
  	_blastTextQueuePos++;
 -	bt.xpos = x;
 +	bt.xpos = x + _rmMargin;
  	bt.ypos = y;
  	bt.color = color;
  	bt.charset = charset;
-@@ -453,7 +454,7 @@ void ScummEngine_v7::drawTextImmediately(const byte *text, Common::Rect *clipRec
+@@ -453,7 +465,7 @@ void ScummEngine_v7::drawTextImmediately(const byte *text, Common::Rect *clipRec
  	// drawn on the screen without having to enqueueing it.
  	byte msg[256];
  	Common::Rect rect = clipRect ? *clipRect : _defaultTextClipRect;
@@ -158183,7 +158302,7 @@ index 9088be07..5f393f04 100644
  	TextStyleFlags effFlags = flags;
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
  
-@@ -488,9 +489,11 @@ void ScummEngine_v7::drawBlastTexts() {
+@@ -488,9 +500,11 @@ void ScummEngine_v7::drawBlastTexts() {
  
  			// This is for the "narrow" paragraph wrapping type that the older interpreters (e. g. FT, DIG English) do.
  			if (!_newTextRenderStyle) {
@@ -158197,7 +158316,7 @@ index 9088be07..5f393f04 100644
  				if (bt.flags & kStyleAlignCenter) {
  					if (maxWidth > bt.xpos)
  						maxWidth = bt.xpos;
-@@ -605,12 +608,24 @@ void ScummEngine_v7::showMessageDialog(const byte *msg) {
+@@ -605,12 +619,24 @@ void ScummEngine_v7::showMessageDialog(const byte *msg) {
  #pragma mark -
  
  void ScummEngine_v7::processSubtitleQueue() {
@@ -158222,7 +158341,7 @@ index 9088be07..5f393f04 100644
  		if (usingOldSystem) {
  			if (st->center || VAR(VAR_VOICE_MODE)) {
  				enqueueText(st->text, st->xpos, st->ypos, st->color, st->charset, (TextStyleFlags)0, (st->actorSpeechMsg || ConfMan.getBool("speech_mute") || VAR(VAR_VOICE_MODE) == 2), true);
-@@ -626,6 +641,8 @@ void ScummEngine_v7::processSubtitleQueue() {
+@@ -626,6 +652,8 @@ void ScummEngine_v7::processSubtitleQueue() {
  
  void ScummEngine_v7::addSubtitleToQueue(const byte *text, const Common::Point &pos, byte color, byte charset, bool center, bool wrap) {
  	if (text[0] && strcmp((const char *)text, " ") != 0) {
@@ -158231,7 +158350,7 @@ index 9088be07..5f393f04 100644
  		assert(_subtitleQueuePos < ARRAYSIZE(_subtitleQueue));
  		SubtitleText *st = &_subtitleQueue[_subtitleQueuePos];
  		int i = 0;
-@@ -670,7 +687,7 @@ void ScummEngine_v7::displayDialog() {
+@@ -670,7 +698,7 @@ void ScummEngine_v7::displayDialog() {
  	StringTab saveStr = _string[0];
  	if (a && _string[0].overhead) {
  		int s;
