@@ -1,0 +1,470 @@
+1850|Koparka zero-G i łopata są do osobnego użytku.
+1851|Łopata jest tu bezużyteczna.
+1852|łopata
+1853|Zwykła latarka z przydziału.
+1854|Latarki nie da się podłączyć do Pen Ultimate.
+1855|Twoja latarka nadal świeci mocno.
+1856|Zwykła latarka NASA.
+1857|Tych dwóch świateł nie zaprojektowano do wspólnej pracy.
+1858|Latarka nie pokazuje niczego na tej płycie.
+1859|latarka
+1860|ładunek jądrowy
+1861|Wygląda na jakiś obcy statek.
+1862|Wiecie, co to znaczy?
+1863|wrak
+1864|Ciekawe, jakie miał źródło zasilania?
+1865|silnik
+1866|Ta obca technologia jest beznadziejnie zniszczona.
+1867|Fantastyczne! Patrzcie!
+1868|Kolejny dowód obcego życia.
+1869|Myślicie, że ktoś albo coś tu jeszcze żyje?
+1870|KTOŚ musiał tu być.
+1871|Miejmy nadzieję, że są pokojowo nastawieni...
+1872|...albo że ich już nie ma.
+1873|Te silniki są ogromne.
+1874|Ale nie ma śladów żadnego spalania.
+1875|Żadnego przypalenia ani utlenienia.
+1876|Konstrukcja tego statku^
+1877|^nie pasuje do wielkich geometrycznych budowli, które widzieliśmy dotąd.
+1878|Czyli ten statek nie pochodzi stąd?
+1879|Moim zdaniem nie.
+1880|Może utknęli tu tak jak my.
+1881|To możliwe.
+1882|To cienki kabel.
+1883|Ten przewód nie jest z metalu.
+1884|Przezroczysty światłowód.
+1885|Pewnie krzemowy.
+1886|Założę się, że przesyłał dane.
+1887|Może się jeszcze przydać.
+1888|Myślę, że się przyda. Ale ty go noś.
+1889|Na pewno jest mocny i giętki.
+1890|Nie chcę tego zakopywać.
+1891|Nie ma gdzie przymocować przewodu.
+1892|przewód
+1893|Jakieś urządzenie.
+1894|Nie mam pojęcia, do czego może służyć.
+1895|To jakieś urządzenie namierzające.
+1896|Kiedy wrócimy, inżynierowie będą mieli używanie, próbując dojść, jak to działało.
+1897|Wygląda na część wyposażenia statku.
+1898|Obca technologia, w dodatku poręczna.
+1899|Wskazuje prosto na bransoletę.
+1900|urządzenie
+1901|Pudło. Kufer.
+1902|Skrzynia skarbów!
+1903|To skrzynia.
+1904|To skrzynia z jakimś urządzeniem w środku.
+1905|Skrzynia jest pusta.
+1906|Skarbu nie widzę. Ale COŚ tu jest.
+1907|Jest zamknięta.
+1908|I tak widzę, że to jakaś skrzynia.
+1909|Wolę mieć ten przewód przy sobie.
+1910|Nie chcę uszkodzić skrzyni.
+1911|Nie chcę tego tu trzymać.
+1912|skrzynia
+1913|na zewnątrz
+1914|Ciekawe, do czego był podłączony ten przewód?
+1915|wiszący przewód
+1916|To pręt.
+1917|Grawerowany.
+1918|Pięć figur geometrycznych.
+1919|Czy ktoś widział, czy był tu, ZANIM pojawiło się to coś?
+1920|Oczywiście, że tak. Myślisz, że pole elektryczne może przenieść stały przedmiot?
+1921|Nie wiem, jak mogliśmy go nie zauważyć, gdy weszliśmy. Jest piękny.
+1922|Nie potrafię ustalić, z czego jest zrobiony.
+1923|Nie ma powodu używać tu latarki.
+1924|Nie chcę zakopać tego grawerunku.
+1925|Chyba służą do tego samego, ale do siebie nie pasują.
+1926|Te dwie rzeczy chyba do siebie nie pasują.
+1927|grawerowany pręt
+1928|Czy z wnętrza ich statku da się wywnioskować, jak wyglądali?
+1929|Tyle tu rdzy.
+1930|Korozja.
+1931|Może zwierzęta coś poprzenosiły.
+1932|Trudno stwierdzić, na co patrzymy.
+1933|Pozwól mi spojrzeć. Staraj się niczego nie ruszać.
+1934|Ten przewód może się później przydać.
+1935|Spróbuję go ściągnąć.
+1936|A nie powinieneś najpierw wyłączyć bezpieczników?
+1937|To był żart, Low.
+1938|A. No tak. Ha.
+1939|Odsuńcie się, na wypadek gdyby coś spadło nam na głowy.
+1940|Spójrzcie! Jakie to piękne!
+1941|Zmienia kształty. Matematyczne ciągi coraz bardziej złożonych wielościanów.
+1942|Następnym razem, gdy zaproponuję ciągnięcie za przewód...
+1943|Nie, nie, cieszę się, że to zrobiłeś!
+1944|Co to mogło być?
+1945|Nie przypadkowe wyładowanie elektryczne.
+1946|Może to rodzaj wyświetlacza komputera.
+1947|Może obcym pilotom tego statku mówił coś ważnego, ale mnie nie mówi zupełnie nic.
+1948|Jest sygnał, ale nie mogę go dobrze odczytać.
+1949|Nie wskazuje żadnego kierunku.
+1950|Wskazuje na mnie.
+1951|To musi być dokładnie tutaj.
+1952|Tutaj wskazuje lokalizator.
+1953|No proszę, jaka przydatna maszyna. Wskazuje na bransoletę.
+1954|Wskazuje za mnie.
+1955|Wskazuje na lewo ode mnie.
+1956|Wskazuje przede mnie.
+1957|Wskazuje w prawo.
+1958|To mniej więcej w tamtym kierunku.
+1959|Chyba wskazuje na ten kopczyk.
+1960|Wskazuje mniej więcej tamten kierunek.
+1961|Coś na mnie patrzy.
+1962|oczy
+1963|Cokolwiek to było za stworzenie, na Ziemi chyba nie mamy nic podobnego.
+1964|Wygląda na to, że coś tu zakopano.
+1965|Zęby są bardzo ostre.
+1966|Fragment czaszki obcego stworzenia.
+1967|Zęby są teraz trochę tępsze.
+1968|Nie ma tu już nic do wykopania.
+1969|Od kryształu zęby drgają.
+1970|kość szczęki
+1971|To nie zadziała. Nie zmarnuję kolejnego.
+1972|grób
+1973|To jakieś miejsce pochówku.
+1974|Jest lekki, ale wydaje się mocny jak stal.
+1975|Ten czubek jest dość ostry.
+1976|Szkoda, że musieliśmy to zabrać.
+1977|Dobrze to widzę.
+1978|Może ta bransoleta należała kiedyś do tego stworzenia, ale teraz jest moja.
+1979|Nie chcę tego zniszczyć.
+1980|kły
+1981|Wyglądają na jakieś kły.
+1982|Wygląda jak wielki kieł słonia, tylko z ostrym czubkiem.
+1983|Kłusownicy polujący na kość słoniową pękliby z zazdrości.
+1984|kieł
+1985|Nie tylko rośliny, ale i zwierzęta!
+1986|Nie jestem archeologiem, ale to mi wygląda na kości.
+1987|Ale nie leżą tam, gdzie zwierzę padło.
+1988|Ktoś je tu ułożył.
+1989|Znaczniki.
+1990|Grób?
+1991|Tak bym zgadywał.
+1992|A teraz dom dla tych szczuropodobnych stworów.
+1993|Co, tak po prostu zaczniesz kopać?
+1994|Łopatą?
+1995|Zniszczysz stanowisko.
+1996|Nie uprawiam teraz archeologii, Brink.
+1997|Szukam czegoś, co pomoże nam wrócić do domu.
+1998|Twoje imię będzie żyło wiecznie^
+1999|^jako durnego bohatera kosmosu, który zniszczył^
+2000|^bezcenne dane na pierwszym obcym stanowisku archeologicznym.
+2001|Lepsze to, niż gdyby żyło wiecznie^
+2002|^jako imię dowódcy wyprawy, która zaginęła bez wieści.
+2003|A teraz zejdź z drogi, Brink, jeśli nie chcesz pomóc.
+2004|To może trochę potrwać.
+2005|kości
+2006|Wspaniałe osiągnięcie, komandorze.
+2007|Mamy teraz stertę bezwartościowej ziemi i kości.
+2008|Niekoniecznie. Nigdy nie wiadomo, kiedy przyda się obca kość.
+2009|Czy to była czaszka istoty rozumnej?
+2010|Domowego zwierzaka?
+2011|Albo zwierzęcia jucznego?
+2012|Nie wiem, ale jestem prawie pewien, że nie żyje.
+2013|To dziwnie ukształtowana szczęka. Zęby nadal wyglądają na mocne.
+2014|Chyba brakuje zbyt wielu kości, żeby to się udało.
+2015|Kanion.
+2016|Wygląda jak bransoleta.
+2017|Chętnie bym ją nosił, ale jest za mała na mój nadgarstek.
+2018|To bardzo delikatna rzecz. Może być nie tylko ozdobna, ale i przydatna.
+2019|Nie ma powodu ich ze sobą wiązać.
+2020|To zbyt piękne, żeby niszczyć.
+2021|Chyba współpracują, ale nie da się ich połączyć.
+2022|bransoleta
+2023|Sama ziemia.
+2024|mały kopczyk
+2025|ziemna pochylnia
+2026|Myślicie, że moglibyśmy wejść po tym zboczu?
+2027|Nic z tego. Nie prowadzi na samą górę.
+2028|Te ryty na ścianie. To pismo czy ozdoba?
+2029|Pytasz NAS?
+2030|dziura
+2031|Skoro urządzenie wskazuje na ten kopczyk, podejrzewam, że coś tu zakopano.
+2032|Jakie to naukowe, komandorze.
+2033|Kolejna przypadkowa dziura wyryta przez naszego nieustraszonego wodza.
+2034|Instynkt cię zawodzi, komandorze.
+2035|Ta dziura, którą tu wyryłeś, jest zupełnie bezużyteczna.
+2036|A może nie.
+2037|Chyba widziałem, jak coś błyszczy.
+2038|Wytwór obcych.
+2039|wodospad
+2040|Oto część, której szukamy.
+2041|To musi być część do maszyny Oka.
+2042|Nie chcę tego. To tylko kolejny wytwór obcych.
+2043|Brink, to ważne.
+2044|Te dwie maszyny ze sobą nie współpracują.
+2045|Te przedmioty chyba na siebie nie działają.
+2046|Nie chcę tego zepsuć.
+2047|Część Oka nie reaguje na bransoletę.
+2048|Nie da się tego przymocować do kła.
+2049|Części Oka nie da się włożyć do źródła światła.
+2050|Te rzeczy chyba razem nie działają.
+2051|część Oka
+2052|Chciałbym wiedzieć, co się stanie, gdy włożę tę część na miejsce.
+2053|Jeden koniec podłączyłem do panelu.
+2054|Ziemia zasypała dół drzwi.
+2055|To ciemne przejście.
+2056|Drzwi cicho buczą.
+2057|Drzwi są szczelnie zamknięte.
+2058|zamknięte drzwi
+2059|Jeśli znajdę płyty, które to uruchomią, może nas stąd wydostanę.
+2060|Przypomina mi panel sterowania z asteroidy.
+2061|Może jeśli znajdę właściwe metalowe płyty i dobrze je ułożę, tak jak wtedy...
+2062|wnęka
+2063|Przez tę kolumnę płynie ogromna ilość energii.
+2064|Ktoś długo żłobił te gładkie rowki na powierzchni kolumny.
+2065|Ciekawe po co.
+2066|kolumna
+2067|Cztery ciemne kryształy w rzędzie. To wygląda na mocno skorodowane.
+2068|Chciałbym zajrzeć do środka i zobaczyć, ile zniszczyła korozja.
+2069|Taa, w środku jest jedna wielka rdza.
+2070|Część połączeń jest zerwana. Ale nie ma tu zasilania.
+2071|Rząd czterech jasnych kryształów.
+2072|Nie chcę uszkodzić mechanizmu.
+2073|Nie ma do czego tego podłączyć.
+2074|Podłączyłem to tam, gdzie chyba powinno dochodzić zasilanie.
+2075|panel
+2076|Zamknięte. Na amen. A nie znam magicznego słowa.
+2077|Rząd ciemnych kryształów. Jakieś sterowanie?
+2078|czerwony panel
+2079|Kolejny grawerowany kijek.
+2080|Co to jest, różdżka? Batuta? Pałka?
+2081|Może jakaś kieszonkowa gra komputerowa?
+2082|Z moim szczęściem to granat.
+2083|Ma ciekawe oznaczenia.
+2084|Nie wiem dokładnie, co to jest.
+2085|Światło nie działa na ten grawerunek.
+2086|Przywiązanie do tego przewodu nic nie da.
+2087|Tych przedmiotów używa się chyba osobno.
+2088|fioletowy grawerowany pręt
+2089|Bywałeś irytujący, ale na pewno nie zasłużyłeś na śmierć.
+2090|ciało Brinka
+2091|Gdy ten głaz spadł ze stropu, musiał rozbić przewód energetyczny pod podłogą.
+2092|Kable rozruchowe zawsze podłącza się najpierw do rozładowanego akumulatora.
+2093|iskry
+2094|Ciemno tam.
+2095|Właśnie od takich miejsc mama zawsze kazała mi się trzymać z daleka.
+2096|Drzwi, wszędzie drzwi.
+2097|Ciekawe, za którymi jest płatna toaleta.
+2098|Chyba nie chcę wyważać tych drzwi.
+2099|Ale zdaje się, że buczą.
+2100|Część maszyn w tym miejscu musi nadal działać.
+2101|Drzwi wciąż buczą.
+2102|Zupełnie jak te w asteroidzie.
+2103|Nie wiem, z czego jest ta płyta.
+2104|Część maszyny chyba nie pasuje do płyty.
+2105|Niskie wibracje.
+2106|Coś sprawia, że te drzwi buczą.
+2107|Żadnych oznak bioluminescencji.
+2108|Te rośliny pewnie czerpią z jakiegoś podziemnego źródła prądu.
+2109|Nie chcę tego uszkodzić.
+2110|Jest żywa i zdrowa.
+2111|Nie będę wysadzał roślin.
+2112|świecąca roślina
+2113|Korzenie przebiły kamienną ścianę.
+2114|Jak dziwnie świecą te rośliny.
+2115|Nie chcę tego uszkodzić.
+2116|To górna droga.
+2117|pochylnia
+2118|Kto wie, czy to w ogóle zadziała?
+2119|Nawet jeśli to te same kryształy, które na pokazie w muzeum wskrzesiły obcego, nie są przeznaczone dla ludzi.
+2120|Ale warto spróbować.
+2121|To strzał w ciemno, ale raz kozie śmierć...
+2122|Brink. Nic ci nie jest?
+2123|Czuję się... Czuję się świetnie.
+2124|Co się stało?
+2125|Pamiętam, że kopałem.
+2126|A potem osunęła się pode mną ziemia...
+2127|Brink, nie żyłeś od kilku godzin.
+2128|Wy, Amerykanie. Zawsze przesadzacie.
+2129|Zapewniam cię, Brink. Żadnego pulsu.
+2130|Żadnego oddechu.
+2131|Trup.
+2132|Ale w muzeum znalazłem parę kryształów życia, a tamtejszy pokaz podsunął mi, jak ich użyć.
+2133|Gdzie jest kryształ? Muszę go zobaczyć.
+2134|Nie byłem pewien, czy zadziała na człowieka.
+2135|Nasze komórki muszą być bardzo podobnie zbudowane.
+2136|Boston, on mnie nie tylko ożywił. On dał mi...
+2137|ŻYCIE.
+2138|Czuję się... silniejszy, pełniejszy energii, bardziej ŻYWY niż kiedykolwiek.
+2139|Maggie! Słyszysz mnie?
+2140|Tak, słyszę.
+2141|Oby to było ważne.
+2142|Myślę, że tak.
+2143|Brink już nie jest martwy, Maggie.
+2144|Masz naprawdę chore poczucie humoru.
+2145|Do widzenia.
+2146|Nie, czekaj! Mówię poważnie.
+2147|Śmiertelnie poważnie.
+2148|Brink? Nie mogę w to uwierzyć!
+2149|To przez kryształ, który znalazłem w muzeum.
+2150|Pokaz przedstawiał, jak kogoś ożywia.
+2151|Więc spróbowałem.
+2152|Kryształ, który leczy MARTWYCH.
+2153|Jeśli kiedyś wrócimy do domu, to zmieni świat.
+2154|Zmieni wszystko.
+2155|Nie chodzi tylko o to, że znów żyję, Maggie.
+2156|Czuję się doskonale.
+2157|Jakbym aż do dziś nie wiedział, co to znaczy zdrowie.
+2158|Tym bardziej musimy znaleźć drogę do domu.
+2159|Dla mnie to zawsze było dość ważne.
+2160|Szukaj dalej, Boston. Ja wracam do pracy nad językiem.
+2161|Jasne, Maggie.
+2162|kryształ życia
+2163|Myślisz, że ten przewód przewodzi prąd?
+2164|Pytanie brzmi raczej, czy ma izolację.
+2165|Pewnie nie zaszkodzi...
+2166|Roślina jakby pobrała energię z mojego ciała i rozdzieliła ją między wszystkie rośliny.
+2167|Muszą mieć wspólny system korzeniowy.
+2168|Zobaczmy, czy da się podważyć pokrywę.
+2169|Udało się.
+2170|Zobaczmy, czy da się coś pociągnąć z tego pękniętego przewodu w podłodze.
+2171|O ile przy okazji nie porazi mnie prąd.
+2172|Powinienem był zostać elektrykiem.
+2173|Mam wolny koniec przewodu.
+2174|Ciągle mam wrażenie, że to JAKIŚ klucz...
+2175|Ale czy to klucz do tego zamka?
+2176|A jeśli tak, to jak działa?
+2177|I dlaczego mówię do siebie?
+2178|Ile jeszcze, zanim zupełnie oszaleję?
+2179|Lepiej obejrzę grawerunek, żeby poznać szyfr, o ile to właściwy klucz do tych drzwi.
+2180|Może szyfr jest dobry, ale coś jest nie tak z panelem.
+2181|Może nie ma zasilania.
+2182|Dlaczego to nie zadziałało?
+2183|Spróbuję powiększyć dziurę.
+2184|Może coś jest pod spodem.
+2185|Taa, może coś w tej dziurze mieszka.
+2186|Przemówili eksperci.
+2187|Ziemia jest tu miękka.
+2188|Sypka.
+2189|Chyba było tu kiedyś wejście, a wiatr przez lata zasypał je piaskiem i ziemią.
+2190|Pokaż, niech spojrzę.
+2191|Tak, zgadza się, pewnie masz rację.
+2192|To znaczy, że grunt jest zdradliwy.
+2193|Pod spodem może być pusto.
+2194|Komandorze, pora chyba, żeby kopał archeolog.
+2195|Znam się na nawianej ziemi.
+2196|Łopata jest twoja, Brink.
+2197|Grunt jest dość niestabilny.
+2198|Ciągle zapadały mi się stopy.
+2199|Całe życie uczyłem się ostrożności.
+2200|A nie szarżowania z dymiącymi pistoletami.
+2201|Nareszcie moje wykształcenie na coś się przyda.
+2202|Damy radę tam zejść?
+2203|Jak tam głęboko?
+2204|Gruz chyba utworzył pochylnię.
+2205|Tu jest. Nie rusza się.
+2206|Brink.
+2207|Boston, on nie żyje.
+2208|To ja powinienem był kopać.
+2209|Wtedy to ty byś nie żył.
+2210|To ja odpowiadałem za...
+2211|Brink i ja to nie dzieci ani tresowane małpy!
+2212|Jesteśmy odpowiedzialnymi dorosłymi.
+2213|Mogło trafić na każdego z nas i w żaden sposób nie mogłeś temu zapobiec.
+2214|Ale ja... stracić Brinka, a jesteśmy tu dopiero...
+2215|Słuchaj. Ty nie zapewnisz bezpieczeństwa mnie, a ja tobie.
+2216|Nie ma więc szczególnego powodu, żebyśmy trzymali się razem.
+2217|Mamy większe szanse wrócić na Ziemię, jeśli będziemy badać to miejsce osobno.
+2218|Nie podoba mi się pomysł rozdzielania się!
+2219|Bo razem jesteśmy BEZPIECZNIEJSI?
+2220|Spytaj o to Brinka.
+2221|Bo bez ciebie mogę nie zrozumieć tego, co zobaczę.
+2222|Jeśli znajdziesz coś ciekawego, komunikatory nadal działają.
+2223|A na razie adios, ciao, sayonara, auf wiedersehen.
+2224|Maggie, oddzielenie oficera od jego oddziału jest wbrew wszelkim regułom działań wojskowych.
+2225|Boston, to nie są działania wojskowe!
+2226|I nie MASZ żadnego oddziału!
+2227|Jesteśmy tylko ty i ja, i oboje wiemy o tej sytuacji dokładnie tyle samo, czyli nic, zero, null.
+2228|Jeśli nagle stanie przed nami armia, znowu dowodzisz.
+2229|A do tego czasu adios, ciao, sayonara, auf wiedersehen.
+2230|Nikt cię nie lubi, kiedy się tak wymądrzasz!
+2231|Tak, już w dzieciństwie z testów psychologicznych wychodziło mi, że źle współpracuję z innymi.
+2232|A więc tak smakuje porażka.
+2233|Kolejny grawerunek.
+2234|Choć wydają się delikatne, chyba są ważne.
+2235|Zatrzymaj to. Nie chcę się obładowywać.
+2236|Te przedmioty pochodzą chyba z zupełnie innych światów.
+2237|Przywiązanie przewodu mogłoby uszkodzić grawerunek.
+2238|pomarańczowy grawerowany pręt
+2239|Wygląda zupełnie jak jedna z płyt z asteroidy, które nas w to wpakowały.
+2240|jaskinia
+2241|Ładny widok.
+2242|woda
+2243|Prowadzi do podwodnej kopuły.
+2244|Ściana odtwarza się i idealnie uszczelnia.
+2245|Całość musi służyć jako śluza.
+2246|Są o wiele za solidne, żebym je wyważył.
+2247|Między tymi pomieszczeniami jest hermetyczne uszczelnienie.
+2248|drzwi śluzy
+2249|Nie dosięgnę.
+2250|To panel sterowania.
+2251|przycisk
+2252|Maggie.
+2253|Podejdź do drzwi od tej strony.
+2254|śluza
+2255|Kolejne przyrządy.
+2256|Wygląda jak panel sterowania, ale chyba nie działa.
+2257|świecący panel
+2258|Podmorski tunel prowadzi do podstawy pobliskiej wyspy.
+2259|okno
+2260|Po dnie morza biegnie kryształowa rura.
+2261|Widzę tunel łączący się z wyspą, z której właśnie przyszedłem.
+2262|Stąd widać cały system podwodnych tuneli.
+2263|Widzę wiele podmorskich tuneli. Wszystkie prowadzą z dużej środkowej wyspy na mniejsze.
+2264|Wygląda jak centrum dowodzenia.
+2265|węzeł
+2266|To ta fajna mała latarka z sali zasilania.
+2267|Czy to jest przenośne?
+2268|Chyba daje dużo światła.
+2269|Zdaje się, że trzyma się lekko. Łopata chyba niepotrzebna.
+2270|Mógłbym zrobić zwarcie.
+2271|niebieski kryształ
+2272|panel sterowania
+2273|Nic się nie stało.
+2274|trójkątny przycisk
+2275|To gniazdo, w którym znalazłem niebieski kryształ.
+2276|To tu chyba nie pasuje.
+2277|puste gniazdo
+2278|To luźna płyta.
+2279|To świecący niebieski kryształ.
+2280|Trzyma się lekko. Łopata chyba niepotrzebna.
+2281|Mógłbym coś zewrzeć.
+2282|luźna płyta
+2283|Soczewka jest na miejscu i chyba odbija promień energii.
+2284|Brakuje soczewki.
+2285|Nie sięgnę tam.
+2286|Widzę soczewkę, daleko na dole.
+2287|Działa normalnie.
+2288|krawędź
+2289|soczewka
+2290|Gorące i świecące.
+2291|Jeśli to nie źródło zasilania, to może stoję na skraju piekła.
+2292|Gorąco tu.
+2293|A tam na dole się świeci.
+2294|Dziesięć do jednego, że to źródło zasilania tego miejsca.
+2295|Muszę tylko znaleźć włącznik światła.
+2296|Albo wtyczkę.
+2297|Albo skrzynkę z bezpiecznikami.
+2298|Albo to, od czego to wszystko działa.
+2299|Przydałaby się instrukcja obsługi.
+2300|Może mapa.
+2301|I kanapka.
+2302|I dobra szafa grająca z zimnym piwem.
+2303|Albo po prostu statek gwiezdny do domu.
+2304|<wzdycha> Weź się w garść, Boston.
+2305|tabliczka
+2306|Przywoływanie kolejki.
+2307|wezwanie kolejki
+2308|Tych drzwi nic nie otworzy.
+2309|zniszczone drzwi
+2310|Te drzwi zaklinowało chyba trzęsienie ziemi.
+2311|Wyważyliśmy drzwi.
+2312|Potrzebuję pomocy, żeby podważyć te drzwi.
+2313|osłabione drzwi
+2314|Dojazdy na Ziemi nigdy nie były takie fajne.
+2315|Chyba nie ma zasilania.
+2316|kolejka
+2317|Brink, pomożesz mi z tym?
+2318|Używasz kła obcego stwora jako łomu?
+2319|Masz lepszy pomysł?

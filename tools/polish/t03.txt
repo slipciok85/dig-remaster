@@ -1,0 +1,360 @@
+680|Umieść ładunek Alfa w kwadrancie 2.
+681|Obie atomówki są na miejscu i uzbrojone.
+682|Chyba uwinęliśmy się dość szybko.
+683|Wracajcie, uczcimy to ucztą z tubki.
+684|Dopiero co przyleciałem z asteroidy i strasznie bolą mnie skrzydła.
+685|Dlaczego nie uzbroiłeś atomówek, kiedy byłeś na dole?
+686|Nie mów, że zapomniałeś, Boston.
+687|Boston? Jak mógłbym zapomnieć? Tak mam na imię, Cora.
+688|Oczywiście, że uzbroję ładunki.
+689|Po co inaczej daliby mi ten poręczny kluczyk?
+690|Z ładunkami wszystko w porządku, Cora?
+691|Są gotowe przypiąć Attili ogon.
+692|Tylko dobrze je przymocuj, Boston.
+693|Pięknie to stąd wygląda, Cora.
+694|To może uzbroisz ładunki, skoro już tam jesteś?
+695|Czy jesteś zbyt zajęty podziwianiem gwiazd?
+696|Jak to wygląda, Cora?
+697|Zwiedzasz okolicę, zanim dotrzesz do celu, Boston?
+698|Co z ładunkami, Cora?
+699|Całkiem dobrze, tylko przyrządy pokazują, że co najmniej jeden nie jest jeszcze uzbrojony.
+700|Będzie lepiej, Boston, gdy oba podłożysz i uzbroisz.
+701|W miejscu celu powierzchnia jest dość nierówna.
+702|No, wreszcie opłaciły się te wszystkie pieniądze, które NASA wydała na koparkę zero-G.
+703|Zrobione.
+704|Miejsce oczyszczone.
+705|Poproszę o oklaski, Cora.
+706|Przykro mi, mam zajęte ręce.
+707|Podłóż ładunek, a kłaniać się będziesz potem.
+708|Wygląda na to, że dokładnie w miejscu celu leży wielki głaz.
+709|Za duży dla koparki zero-G?
+710|Och, dałaby radę... w jakiś tydzień.
+711|Zastanówmy się, co jeszcze ze Świnki może się przydać.
+712|A łopata? Da się ją gdzieś wsunąć i podważyć jak łomem?
+713|Niech mówią, co chcą, Cora, jesteś genialna.
+714|Skąd mają pewność, że po eksplozjach powierzchnia nie będzie radioaktywna?
+715|W teorii bez atmosfery i przy tak słabej grawitacji większość materiału radioaktywnego wyleci w kosmos, a w bezpiecznych kwadrantach nie osiądzie prawie nic.
+716|Ale czy ta teoria jest słuszna?
+717|Hej, to ty nosisz ten uroczy kombinezon.
+718|Powiesz mi, jak będzie po wszystkim.
+719|Jeśli moja trumna będzie świecić, to znaczy, że się pomylili.
+720|Nie martw się, Boston.
+721|Moja dziecinka monitoruje powierzchnię.
+722|Będziemy wiedzieć, czy jest bezpiecznie, zanim tam wrócisz.
+723|Oby dobrze obliczyli, gdzie umieścić ładunki.
+724|Zdecydowali o tym ci wszyscy geniusze z Houston.
+725|Nie nam pytać o powody. Nam wysadzać i w nogi.
+726|Taki kawał drogi, żeby podłożyć dwie małe atomówki na wielkiej skale.
+727|Kolejny dowód, że rząd trwoni fortunę na głupoty w rodzaju ratowania świata.
+728|Wracaj.
+729|Widzisz to na ekranie komunikatora?
+730|Jakaś inskrypcja?
+731|Znalazłem to w muzeum. Umiesz to odczytać?
+732|To inne symbole niż te, które znajduję w tutejszej bazie danych.
+733|Chyba nie miał tego odczytać nikt obcy.
+734|Szkoda, że nie umiesz odczytać tej inskrypcji.
+735|Ciągle mam wrażenie, że to naprawdę ważne.
+736|Daj mi najpierw rozpracować ich język.
+737|Zajmę się twoimi inskrypcjami, kiedy będę mogła.
+738|Znalazłaś sposób na przetłumaczenie...
+739|Przetłumacz to!
+740|Wyciągnij mnie stąd!
+741|Skoro umiesz już czytać napisy w bibliotece, rozumiesz coś z tego?
+742|Wcześniej nawet nie wyglądało mi to na ten sam język,
+743|ale teraz widzę związek między tym pismem a tym, co czytałam w bibliotece.
+744|Co tu jest napisane?
+745|Mowa chyba o ważnej... RZECZY... nie wiem jakiej... która została ukryta.
+746|Jest wskazówka, gdzie?
+747|Po drugiej stronie otworu.
+748|Aby nikt nie mógł wejść.
+749|A dalej, jak, hm, odsunąć tę 'Część Wejścia'.
+750|Cokolwiek to znaczy.
+751|Dość to niejasne.
+752|Są rzeczy, których Mężczyzna nie ma pojąć.
+753|Tak, ale z tą nawet Kobieta ma kłopot.
+754|Dobra robota z tą tabliczką, Maggie.
+755|Dzięki. Niezły z nas zespół.
+756|Co nie znaczy, że znowu chcę zostać rozbitkiem.
+757|Mam tę inskrypcję z muzeum.
+758|To chyba działka Maggie.
+759|Nie zawracaj mi głowy takimi rzeczami.
+760|Z całą swoją nową genialnością, Brink, rozumiesz coś z tego?
+761|Nie mam czasu analizować każdego bezwartościowego śmiecia, który podniesiesz i nosisz przy sobie, komandorze Low.
+762|Dlaczego tę inskrypcję zapisano innym pismem?
+763|Nie ja ją napisałem.
+764|Nie napisałbym jej.
+765|Potrafię ją odczytać, ale sens nie jest jasny.
+766|Mówi o czymś ukrytym.
+767|To było pierwsze osiągnięcie na drodze do mojego największego błędu, który zgubił mój lud.
+768|Ta inskrypcja pomogła nam znaleźć ukrytą wyspę i jedną z metalowych płyt sterujących.
+769|Przeklnijcie więc tego, kto ją napisał, tego, kto ją znalazł, i tego, kto ją odczytał.
+770|Mówi ci to coś?
+771|Jeśli nie chcesz, żebym to miał, odłożę to do muzeum i po sprawie.
+772|Co to BYŁA za zjawa?
+773|Nie wiem, ale 'zjawa' to chyba dobre słowo.
+774|Pojęcia nie mam, ale zauważyłeś, że coś jakby upuściła?
+775|Zakładając, że to coś było świadome, co próbowało nam powiedzieć?
+776|Komandor Low idzie na ustępstwo.
+777|Skoro to tak doniosła chwila, powiem ci, że warto chyba obejrzeć miejsce, które wskazywało.
+778|Masz jakiś pomysł co do naszego przyjaznego ducha?
+779|Myślisz, że CHCIAŁ, żeby komuś z nas coś się stało?
+780|Skąd mam wiedzieć, Boston? Ale chyba chciał nam pokazać, jak się tu dostać.
+781|Upadek i śmierć Brinka to był wypadek.
+782|Czy ten duch jest istotą świadomą, czy jakimś holograficznym przewodnikiem, zaprowadził nas do innej części kompleksu, prawda?
+783|Tak, ale czy to dobrze, czy źle?
+784|Lepsze to niż siedzieć na słońcu i marzyć o basenie.
+785|Jak myślisz, gdzie spotkamy następnego ducha?
+786|Jeśli to tylko pozostałość po hologramach, to może widzieliśmy już ostatniego.
+787|Ale jeśli to istota rozumna, może nadal patrzeć. Oceniać nas.
+788|Mogłem włożyć coś odświętnego.
+789|Czyli co, podkoszulek bez dziur?
+790|Nie ma wątpliwości, Maggie. Te duchy próbują nas prowadzić.
+791|No to niech któryś przyjdzie TUTAJ i pomoże mi tłumaczyć te inskrypcje.
+792|Myślisz, że ucieczka Brinka miała coś wspólnego z duchami?
+793|Może czuje z nimi szczególną więź, skoro sam był martwy.
+794|Coraz lepiej rozumiem te...
+795|A może najpierw zrozumiesz, że chcę na wolność?!
+796|Gdzie są te duchy, kiedy naprawdę ich potrzeba?
+797|Pojawiają się tylko wtedy, gdy uznają, że to one potrzebują NAS.
+798|Aaach! Tyle do zbadania i ani jednego przyrządu!
+799|Co sądzisz o ostatnim 'duchu'?
+800|Maggie może mieć rację, że jest świadomy, ale nie należy osądzać zbyt pochopnie.
+801|Ten duch, który doprowadził nas do dziury, w którą wpadłeś... widziałem drugiego w iglicy z muzeum.
+802|Przewodnik po muzeum.
+803|Czymkolwiek są te duchy, chyba próbują nas do czegoś doprowadzić.
+804|Ale czy prowadzą nas tam, dokąd MY chcemy?
+805|Nie wiem, co teraz robisz, Brink, ale te duchy czegoś od nas chciały, a MY musimy wrócić do domu. Ty nie robisz ani jednego, ani drugiego.
+806|To, co robię, jest ważniejsze.
+807|Ale niczego nie osiągnę, jeśli ciągle ktoś mi przeszkadza.
+808|Czym są duchy, które widzieliśmy?
+809|Czy one żyją?
+810|Cały mój lud odszedł do Szóstej Czasoprzestrzeni, gdzie trzy wymiary czasu łączą się z trzema wymiarami przestrzeni.
+811|Jest nieopisanie piękna, ale nie mogą tam niczego zbudować ani stworzyć. Tylko istnieją, bez końca, z pustym życiem i sercem tęskniącym za tym twardym, kamiennym światem.
+812|Więc te duchy to twój lud?
+813|Ich więź z tym światem jest tak słaba.
+814|Potrafią zakłócić energię w powietrzu.
+815|Potrafią stać się widzialni na kilka chwil.
+816|Ale niczego tu nie zbudują.
+817|Będą żyć wiecznie, ale to nie jest ŻYCIE.
+818|Czy twój lud nie może wrócić?
+819|Trzeba ogromnej siły woli, by opuścić tamto miejsce i wrócić tutaj.
+820|Wszyscy próbowali.
+821|Wszystkim się nie udało.
+822|A teraz nie ma ich już zbyt długo.
+823|Ich ciała nie pamiętają, jak żyć tu, w Czwartej Czasoprzestrzeni.
+824|Dlaczego duchy przyprowadziły nas do ciebie?
+825|Niektórzy naiwnie liczą, że jeśli pomogę wam znów otworzyć przejście, WY znajdziecie siłę, by poprowadzić ich do domu i pozwolić im odtworzyć tu ciała.
+826|Ale jestem pewien, że stałoby się tylko jedno: wy też przepadlibyście w Szóstej Czasoprzestrzeni.
+827|Czym są te duchy, które co jakiś czas dawały nam wskazówki?
+828|Proszę, nie baw się z nami dłużej.
+829|Gdzie jest brakująca część?
+830|Nie pojmujecie, co się zacznie, jeśli uruchomicie Oko.
+831|Nie zniesiecie ceny, którą zapłacicie.
+832|Tak! Ostrzegłeś nas.
+833|A teraz gdzie jest ta część?
+834|Idźcie z tą wiadomością do mapy i zobaczcie, co wam pokaże.
+835|Powiedziałem dość.
+836|Czuję się dokładnie tak, jak mnie nazwał.
+837|Zdrajca. Kłamca.
+838|Miałeś do czynienia z szaleńcem.
+839|Jego też próbowałeś ratować.
+840|Myślisz, że powinniśmy wypróbować tę część w Oku?
+841|To pewnie nasza jedyna szansa na powrót do domu.
+842|Nie mamy wyboru, musimy jakoś zdobyć od Brinka więcej kryształów życia.
+843|Mam wrażenie, że wynalazca nie chciał, żebyśmy to zrobili.
+844|Oczywiście, że powinniśmy.
+845|Kryjówka nie była zbyt wyszukana.
+846|Może ma jeszcze jakiegoś asa w rękawie.
+847|To znaczy, gdyby miał rękawy.
+848|Ale i tak musimy spróbować.
+849|Też masz wrażenie, że on naprawdę nie chce, żebyśmy naprawili jego maszynę?
+850|Po prostu znajdźmy brakującą część.
+851|Wiesz może, gdzie jest ta część?
+852|Nie, a on nie chciał mi powiedzieć.
+853|Może ustąpi, jeśli spytam go jeszcze raz.
+854|Chyba wiem, jakiej części brakuje w twojej maszynie.
+855|Skąd niby możesz to wiedzieć!
+856|Nie jesteś naukowcem, tylko nadętym ołowianym żołnierzykiem.
+857|Myślę, że to ta sama część, której potrzebował generator Oka.
+858|Myślę, że to klucz do CAŁEJ tej technologii.
+859|Obcy wynalazca ukrył ją, bo bez niej^
+860|^nie zadziała żadna z maszyn, które uważa za groźne.
+861|Dlaczego twórca kryształów życia miałby uważać je za groźne?
+862|Bo po kryształach człowiek czuje się TAK dobrze, że przejmują władzę nad jego życiem.
+863|Obchodzi cię już tylko to, jak zdobyć następne.
+864|Mówił, że to jego drugi najgorszy błąd.
+865|A najgorszy?
+866|Oko.
+867|Czyli ty i Maggie ciągle mówicie, że to JA oszalałem^
+868|^a sami chcecie popełnić jeszcze GORSZY błąd!
+869|Proponuję układ, Brink.
+870|Tak, taki jak poprzednio.
+871|Ja dotrzymuję słowa, a ty się wycofujesz.
+872|Nie wycofałem się, chciałem najpierw z tobą porozmawiać!
+873|Żadnych układów z kłamcami i złodziejami!
+874|Brink, potrzebujesz tego, co mam, żeby twoja maszyna działała.
+875|A JEŚLI zadziała, będziesz mieć mnóstwo kryształów życia, prawda?
+876|Mógłbyś się nimi z nami podzielić i nic by cię to nie kosztowało, prawda?
+877|Jeśli masz brakującą część, to tak.
+878|Oto moja propozycja.
+879|Twoja maszyna, moja część.
+880|Kryształy życia pół na pół.
+881|Wiem, że chcesz mnie oszukać.
+882|Nawet nie podejdziemy do maszyny, gdy będzie działać.
+883|Ty podzielisz kryształy życia.
+884|To co mnie powstrzyma przed zatrzymaniem wszystkich?
+885|To, że JESTEM wyszkolonym żołnierzem, Brink.
+886|I jeśli naprawdę postanowię z tobą walczyć, nie obchodzi mnie, jaki jesteś silny i zdrowy.
+887|Przegrasz.
+888|A wtedy zabiorę WSZYSTKIE.
+889|Jasne?
+890|Przynieś brakującą część i włóż ją do mojej maszyny.
+891|Nawet kłamcy i złodzieje mogą się dogadać, jeśli bardzo uważnie się obserwują.
+892|Pamiętaj o naszym układzie, Brink.
+893|Ja naprawiam maszynę, ty dajesz mi połowę kryształów życia.
+894|Ale to ja je dzielę.
+895|Doskonale pamiętam.
+896|Jest taka część, która chyba uruchomi Oko.
+897|Nie obchodzą mnie błahostki, którymi się zajmujesz.
+898|Mapa pokazuje tajne pomieszczenia pod grobowcem, który znalazłem.
+899|Skoro mapa je pokazuje, to chyba nie miały być tajne, co?
+900|Chyba masz rację.
+901|MUSI być do nich jakieś wejście.
+902|A propos, czy w swoich badaniach...
+903|Nie.
+904|Nie. A teraz proszę, wyciągnij mnie stąd.
+905|Nigdy bym się niczego nie dowiedział w sali z mapą, gdyby nie te wszystkie porozrzucane grawerowane klucze.
+906|Prawie jakby zostawiono je dla nas.
+907|Tylko istoty rozumne potrafiłyby odkryć, jak ich użyć.
+908|Maggie, nic milszego jeszcze mi nie powiedziałaś.
+909|Miałam na myśli każdą istotę mądrzejszą od, powiedzmy, pawiana.
+910|Oj, bo się zarumienię.
+911|W sali z mapą znalazłem ślady tajnego przejścia pod grobowcem, który odkryłem.
+912|Jestem pod ogromnym wrażeniem.
+913|Zostaw mnie w spokoju, komandorze.
+914|Powinieneś pójść do sali z mapą, Brink.
+915|Może wyczytasz z niej coś, czego ja nie widzę.
+916|Oczywiście, że tak, komandorze Low.
+917|Ale takie informacje teraz mnie nie interesują.
+918|Mapa pokazuje przejście pod grobowcem, który znalazłem.
+919|Musi tam być coś ważnego.
+920|Mapa pomogła nam cię znaleźć.
+921|Czy to ty ją stworzyłeś?
+922|Stworzyli ją ci, którzy teraz pragną tylko odnaleźć samych siebie.
+923|Dlaczego tak starannie cię chroniono?
+924|Ciekawe, czy to ktoś ważny z rasy, która chyba zniknęła.
+925|Możliwe.
+926|Tak wystawny pochówek musi coś znaczyć.
+927|Maggie, właśnie coś do mnie dotarło.
+928|To chyba ta sama istota, którą widziałem na obrazach w muzeum.
+929|Kiedy ją chowano.
+930|Nie żebym odróżniał jednego obcego od drugiego.
+931|Ale był tam obraz pogrzebu obcego.
+932|To mógł być ten.
+933|A obraz tego, kto stworzył całą tę technologię?
+934|To może być ten sam gość.
+935|Wszyscy mogą być tym gościem z piramidy.
+936|Co sądzisz o tej istocie w piramidzie?
+937|Mam wrażenie, że całe to miejsce istnieje po to, żebyśmy ją znaleźli.
+938|Jeśli ta osoba naprawdę wszystko to wynalazła, chcę z nim porozmawiać.
+939|Albo z nią. Albo z tym czymś.
+940|I zanim zrobisz coś pochopnego, pamiętaj, że o ile wiemy, wszyscy INNI z jego gatunku nie żyją.
+941|Mam spróbować go ożywić?
+942|Boston, ty decydujesz.
+943|To zależy od ciebie.
+944|Po prostu nie wiem.
+945|Coś mi przyszło do głowy i możesz mi być potrzebna...
+946|Czy możemy NAJPIERW pomóc mnie?!
+947|Kiedy wołałem cię przed porwaniem, próbowałem powiedzieć, że się udało.
+948|Ożywiłem obcego.
+949|Był zły? Zadowolony?
+950|Nie zabił mnie, jeśli o to pytasz.
+951|Mówił do mnie, ale nic nie zrozumiałem.
+952|Maggie, musimy znaleźć sposób, by porozumieć się z obcym wynalazcą.
+953|Wiem, Boston.
+954|Tylko on może odpowiedzieć na nasze pytania.
+955|I tylko on wie na pewno, jak odesłać nas do domu!
+956|To żywa encyklopedia.
+957|Ma mnóstwo informacji, których możemy potrzebować.
+958|Założę się, że mógłby opowiedzieć o wielu sprawach.
+959|Mam nadzieję, że nie będziemy musieli znów rozmawiać z obcym.
+960|Czuję, że za każdym razem, gdy go budzimy, cierpi coraz bardziej.
+961|Brink, w kryształowym grobowcu jest zamknięty martwy obcy.
+962|W kulturze, która umie wskrzeszać zmarłych, pewnie jest dobry powód, by kogoś pochować, zamiast go ożywić.
+963|A teraz zostaw mnie w spokoju.
+964|Ożywiłem obcego zamkniętego w kryształowej piramidzie.
+965|To idź zawracać głowę jemu zamiast mnie.
+966|Obcy, który to wszystko wynalazł, ostrzegł nas przed niebezpieczeństwem: przed kryształami życia i uruchomieniem Oka.
+967|Bo nie chce, żebyśmy to mieli!
+968|Chce zachować wszystko dla siebie!
+969|Kim jesteś, czcigodny?
+970|Tym, który przynosi nieszczęście.
+971|Proszę, powiedz mi, kim jesteś.
+972|Jestem czyniącym, który odczynia, stwórcą, który unicestwia.
+973|A chętnie byłbym niszczycielem, który ocala, groźnym, który chroni.
+974|Mów jasno.
+975|Powiedz nam, kim jesteś.
+976|Niegdyś sławiono mnie jako największy umysł, jaki wydał mój lud.
+977|Próbowałem dać im potęgę i szczęście.
+978|Dałem im moc opuszczenia tego świata i swoich ciał, by istnieli jako czysty umysł, wiecznie doskonały.
+979|Ale nie umiałem dać im mocy powrotu do porzuconych ciał i niszczejącego świata.
+980|Są zagubieni i nie mogą wrócić!
+981|Czy masz imię?
+982|Miałem imię, gdy żyłem.
+983|Teraz, gdy umieram raz za razem, po co mi imię?
+984|Moje ciało jest tak stare, że kryształy ledwie mają nade mną moc.
+985|Powstaję na kilka minut i znów padam.
+986|Wkrótce przestanę powstawać.
+987|Dopiero wtedy skończy się mój ból.
+988|Nie chcę, by przetrwało po mnie imię ani wspomnienie.
+989|Kim jesteś?
+990|Nie uwierzysz, co znalazłem, Maggie.
+991|Właśnie włączyłem coś, co wygląda jak most ze światła.
+992|Most ze ŚWIATŁA?
+993|Dokąd prowadzi?
+994|Jeszcze nie wiem, jakoś nie mogę się zmusić, żeby na nim stanąć.
+995|Rozumiem.
+996|Środkową wyspę i pięć otaczających ją skalnych iglic łączą nie tylko podwodne kolejki.
+997|Są też świetlne mosty z iglic do niesamowicie przejrzystego kryształu nad środkową wyspą.
+998|Wiem, to nie ma sensu, ale tak jest.
+999|Ich technologia tak bardzo nas wyprzedza, że już chyba nic mnie nie zaskoczy.
+1000|Skoro umieją robić mosty ze światła, ciekawe, czy robią z niego coś JESZCZE.
+1001|Na przykład... jasne piwo?
+1002|Raczej latarnię morską.
+1003|Lekkie letnie ubrania.
+1004|Lekkomyślność.
+1005|Lekki krok.
+1006|Lekki sos do sałatek.
+1007|Lekką rękę.
+1008|Olśnienie.
+1009|Lekkie serce.
+1010|Maggie... co do tych mostów. Co ty...
+1011|Czy możemy porozmawiać o tym PÓŹNIEJ?!
+1012|Po prostu mnie stąd wyciągnij!
+1013|Działa już kilka świetlnych mostów.
+1014|Zbiegają się nad środkową wyspą.
+1015|To niesamowita technologia.
+1016|Człowiek zastanawia się, dokąd odeszli ci, którzy to wszystko stworzyli.
+1017|Nie mogłem uwierzyć, gdy zrozumiałem, że ci obcy robili mosty ze światła!
+1018|A ja nie mogę uwierzyć, że zdobyłeś się na ten pierwszy krok.
+1019|Ciekawe, dokąd prowadzi świetlny most?
+1020|Jest tylko jeden sposób, by się przekonać, komandorze.
+1021|Te świetlne mosty łączą iglice. To znacznie szybsze niż kolejka.
+1022|Tak się cieszę twoim szczęściem.
+1023|Te świetlne mosty są naprawdę wspaniałe.
+1024|To ty je wynalazłeś?
+1025|Fajnie się tak ślizgać po świetle.
+1026|Więc jeśli są twoje, to dobra robota!
+1027|Jak mi idzie podlizywanie się?
+1028|Świetlne mosty są wspaniałe.
+1029|Nigdy nam się nie śniło, że można chodzić po świetle.
+1030|O tak. Miło nas zaskoczyło, jak wygodne okazały się te świetlne pasma.
+1031|Gdybyśmy wiedzieli, nie budowalibyśmy kolejek.
+1032|Skoro zaskoczyło was, że światła mogą być mostami, to po co je stworzyliście?
+1033|Gdy wszystkie mosty będą gotowe, oko przejrzy.
+1034|Mówiąc 'oko przejrzy', nie masz na myśli NASZYCH oczu, prawda?
+1035|Oko, które widzi trzy wymiary czasu i trzy wymiary przestrzeni, ukaże wam niewyobrażalne piękno, lecz czy po ujrzeniu Szóstej Czasoprzestrzeni zobaczycie jeszcze kiedyś Czwartą?
+1036|Oko może być otwarte, lecz umysł nie ma siły, by widzieć.
+1037|Nyok na judsta zto
+1038|Glhagh tu sia nayieea umd
+1039|Lahum stchiadnak tresto luum

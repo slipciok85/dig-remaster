@@ -1,0 +1,430 @@
+1420|klucz uzbrajający
+1421|kwadrant 1
+1422|kwadrant 2
+1423|kwadrant 3
+1424|kwadrant 4
+1425|szczelina
+1426|Droga do domu.
+1427|wahadłowiec
+1428|Borden
+1429|Miles
+1430|Tu Low. Wychodźcie, dzieciaki.
+1431|Woda w sam raz.
+1432|Tu Robbins. Odłączam się.
+1433|Witaj w cudownym świecie kosmosu.
+1434|Nie wpadnij na nic.
+1435|Będę uważać, komandorze.
+1436|Tu Brink. Odłączam się.
+1437|Cześć, Brink.
+1438|Witaj tam, gdzie geologia spotyka się z astronomią.
+1439|Pewien profesor powiedział mi kiedyś: 'astronomowie to geolodzy z czystymi rękami i zezem'.
+1440|Zacytujesz to w jakimś czasopiśmie, Robbins?
+1441|Teraz jestem tylko członkiem zespołu lądującego, komandorze Low.
+1442|Wracajmy do wahadłowca.
+1443|Wracajmy do wahadłowca i obejrzyjmy ognisty taniec Attili.
+1444|To było naprawdę coś.
+1445|Miejsce, którego nie dotknął żaden człowiek.
+1446|A my mamy je wysadzić w diabły.
+1447|Ruszajmy. Low, bez odbioru.
+1448|Low do zespołu lądującego.
+1449|Wracamy do wahadłowca.
+1450|Sprawdźmy warunki na powierzchni.
+1451|Prognoza: czyste niebo, bez wiatru, bez deszczu, bez powietrza.
+1452|Wracajmy na powierzchnię.
+1453|Mam nadzieję, że tym razem skończymy.
+1454|Jeszcze jedna wizyta u Attili, zespole lądujący.
+1455|Aż mi szkoda, że to zlecenie się kończy.
+1456|Bo będziesz za mną tęsknić?
+1457|Bo zniknie nieskażone piękno Attili.
+1458|Z powrotem na asteroidę, moi nieustraszeni pionierzy kosmosu!
+1459|Jesteśmy tuż za tobą, kapitanie komandorze, sir!
+1460|Czy załoga opuściła obszar?
+1461|Załoga bezpieczna.
+1462|Możesz zaczynać.
+1463|Zabieram Świnkę na powierzchnię.
+1464|Za mną.
+1465|Bądź dobry dla mojej dziecinki, Boston, słyszysz?
+1466|Niedługo wrócimy, Cora.
+1467|Nie tęsknij za bardzo.
+1468|Wygląda dobrze, szefie.
+1469|Wracajcie do środka na fajerwerki.
+1470|Potwierdźcie, że wszyscy są w środku.
+1471|Wszyscy są, Cora.
+1472|drzwi
+1473|Wygląda jak jedna z płyt sterujących, które znaleźliśmy na Attili.
+1474|To kolejna z płyt, których użyliśmy w asteroidzie, albo identyczna.
+1475|Jest jak jedna z płyt, które nas tu przeniosły.
+1476|Ta płyta nie odbija światła.
+1477|Płyta jest za twarda, łopata nawet jej nie zarysuje.
+1478|Nie widzę związku między kłem a tą płytą.
+1479|Źródła światła nie da się przymocować do płyty.
+1480|Coś musi trzymać te płyty razem.
+1481|Ta stara kość jest ostra, ale nic nie zrobi tej płycie.
+1482|Ta część chyba nie pasuje do płyty.
+1483|Berło nie działa na płytę.
+1484|płyta
+1485|Co było tak ważne, że zostawili nam dokładną instrukcję, jak się tu dostać?
+1486|Może tamta metalowa płyta.
+1487|kosmos
+1488|Świnka jest chyba gotowa do monitorowania eksplozji.
+1489|To Świnka.
+1490|latająca świnka
+1491|Ładunek jest podłożony i uzbrojony.
+1492|To ładunek wybuchowy Alfa.
+1493|Tu należy umieścić ładunek Alfa.
+1494|Grunt jest zbyt nierówny, by przymocować ładunek.
+1495|Umieszczam ładunek drugi w miejscu celu.
+1496|Nie! Nie, szefie!
+1497|To ładunek ALFA ma trafić do kwadrantu drugiego.
+1498|Słyszę cię, Ken, słyszę.
+1499|Ćwiczyliśmy to sto razy, a ja i tak to zawaliłem.
+1500|Dlatego nadal nas potrzebujesz, bohaterze.
+1501|To byłby katastrofalny błąd, komandorze Low.
+1502|Ty też nie zauważyłeś pomyłki, Brink.
+1503|Nie sądziłem, że muszę kontrolować dowódcę misji.
+1504|Wszyscy kontrolują wszystkich, Brink.
+1505|Ale spokojnie, Robbins na pewno napisze o mojej głupiej pomyłce cały artykuł.
+1506|To nasza wspólna pomyłka.
+1507|Ja też jej nie zauważyłam, komandorze.
+1508|I wykryto ją na czas.
+1509|To znaczy, że system działa.
+1510|Dzięki, Robbins.
+1511|Patrzcie, dzieciaki, jakie ładne czerwone światełko.
+1512|Powiedziałbym, że ten ładunek jest uzbrojony.
+1513|Ta asteroida ma już parę świateł do lądowania.
+1514|Gotowe, można podawać.
+1515|Kto pisze ci teksty, komandorze?
+1516|Wszystko biorę z gazet, Robbins.
+1517|Już to zrobiłem.
+1518|To już zrobione.
+1519|Miejsce celu jest gotowe na ładunek.
+1520|W słabej grawitacji nie da się kopać łopatą, bo nie ma się o co zaprzeć.
+1521|Poza tym mamy narzędzie stworzone właśnie do tego.
+1522|powierzchnia celu
+1523|Zobaczmy, czy uda się wygładzić cerę starego Attili.
+1524|ziemia
+1525|Teraz jest gładziuuuutko.
+1526|Wahadłowiec, tu Low.
+1527|Umieszczamy ładunek w kwadrancie 2.
+1528|Przyjęłam.
+1529|Potrzebuję tu jeszcze jednej pary rąk, Brink.
+1530|Pomożesz mi z tym, Brink?
+1531|Już idę, komandorze Low.
+1532|ładunek wybuchowy Alfa
+1533|Świetna robota, Brink.
+1534|Ken, ładunek podłożony.
+1535|Przyrządy potwierdzają. Jestem z was taki dumny, chłopcy.
+1536|To ładunek wybuchowy Beta.
+1537|Tu należy umieścić ładunek Beta.
+1538|Umieszczam ładunek pierwszy w miejscu celu.
+1539|To ładunek BETA ma trafić do kwadrantu trzeciego.
+1540|Nie trzeba. Atomówka jest już na miejscu.
+1541|Nie trzeba. Cel jest gotowy na ładunek.
+1542|powierzchnia
+1543|Dokładnie tam, gdzie mam podłożyć ładunek, leży wielki kamień.
+1544|Wiecie co, dzieciaki?
+1545|Koparka zero-G poradzi sobie z tym głazem mniej więcej tak jak łyżeczka z wydmą.
+1546|Lepiej wymyślmy coś innego.
+1547|Lepiej zapytaj, co proponuje kontrola misji.
+1548|Kontrola misji?
+1549|Nie zadzwonię do Houston, dopóki nie będę pewien, że sami nic nie zrobimy.
+1550|Pomyśl chwilę.
+1551|Nie będę zajeżdżał koparki zero-G na takiej ilości skały.
+1552|głaz
+1553|Umieszczam ładunek na powierzchni asteroidy w kwadrancie 3.
+1554|Oczywiście, komandorze.
+1555|ładunek wybuchowy Beta
+1556|Cora, Ken, wbijam łopatę pod głaz i podważę go maksymalnym ciągiem w dół.
+1557|Czy to może się udać?
+1558|Trochę brakuje mi danych o wytrzymałości trzonka łopaty w stanie nieważkości przy maksymalnym ciągu.
+1559|Innymi słowy... kto wie? Może się uda.
+1560|Szefie, uważaj.
+1561|Jeśli trzonek pęknie, ciąg wbije cię prosto w Attilę.
+1562|Jak to mówią: czy kamień uderzy w szkło, czy szkło w kamień, kamieniowi nic nie będzie.
+1563|Dzięki za wsparcie, Ken.
+1564|Brink, jeśli to się uda, głaz poleci prosto na ciebie.
+1565|Lepiej odleć na bok.
+1566|Dziękuję za ostrzeżenie.
+1567|Chyba się udało.
+1568|I co, cieszysz się, że dopilnowałam, żeby w skrzyni była łopata?
+1569|Mam zasadę: jeśli dasz radę to podnieść, zabierz ze sobą, bo nigdy nie wiadomo, kiedy się przyda.
+1570|Mam taką samą, Cora, ale myślałem, że dotyczy tylko kobiet w barach.
+1571|Jeśli dasz radę ją poderwać...
+1572|Ostrożnie, Ken. Chyba nie chcesz, żeby Maggie zacytowała cię w artykule jako seksistowską świnię.
+1573|Nie jestem tu po to, żeby was szpiegować.
+1574|Wyluzuj, Robbins, tylko żartują.
+1575|Gdyby NAPRAWDĘ mieli cię za szpiega, nie gadaliby swobodnie na otwartym kanale.
+1576|Ostrożnie, dzieciaki.
+1577|Attila jest teraz groźniejszy, niż zanim go oswoiliśmy.
+1578|Zaiste głębokie pierwsze słowa na nowym księżycu Ziemi.
+1579|Nie wygłaszam przemówień, Robbins, tylko dbam, żeby wszyscy przeżyli.
+1580|Komandorze, próbki skał mogę zebrać później.
+1581|Teraz chciałbym zejść pod powierzchnię, do tego tunelu.
+1582|I tak to zrobimy, więc równie dobrze możemy teraz.
+1583|Zgadzasz się, Robbins?
+1584|Ja się piszę.
+1585|Wezwałem Świnkę.
+1586|Wyślemy ją przodem, żeby oświetliła drogę.
+1587|Pamiętajcie, każda skała może być luźna, a każda ściana może się zawalić.
+1588|Proszę, bądźcie wszyscy ostrożni.
+1589|Cora, przyślij nam Świnkę. Będzie nam potrzebne światło.
+1590|Podwyższenie z wgłębieniami.
+1591|cokół
+1592|Długi, ciemny tunel do zewnętrznej komory.
+1593|tunel
+1594|Mały otwór prowadzący do zewnętrznej komory.
+1595|otwór
+1596|Więc asteroida JEST pusta w środku.
+1597|Pora zawiadomić Houston.
+1598|Low do wahadłowca.
+1599|Szum. To pewnie przez tę skałę.
+1600|Jesteśmy odcięci? Może wrócimy na zewnątrz i ich wywołamy?
+1601|Nie, mogą jeszcze parę minut poczekać, a my się tu rozejrzymy.
+1602|Miło wiedzieć, że możemy bezpiecznie wrócić do domu.
+1603|ziemia
+1604|To na pewno nie jest naturalne złoże.
+1605|Ta metalowa płyta musi do czegoś służyć.
+1606|Tym się niczego nie podważy.
+1607|Mógłbym wydrapać na skale swoje imię, ale to byłoby dziecinne.
+1608|metalowa płyta
+1609|Ginie w ciemności.
+1610|Prowadzi do środka asteroidy.
+1611|ciemny tunel
+1612|metaliczna płyta
+1613|Chyba masz rację, Brink.
+1614|Ten kamienny występ nie jest naturalny.
+1615|Tak, ale co tu robi?
+1616|Brink, chciałbym wiedzieć, czym są te dziwne występy.
+1617|Zrobiłem zdjęcia do analizy.
+1618|To mały szyb w skale.
+1619|dziwny występ
+1620|To mały, ciemny otwór.
+1621|mały szyb
+1622|To głęboka dziura w skale.
+1623|szyb
+1624|Widzisz coś niezwykłego, Brink?
+1625|Mogą mnie potem za to krytykować, ale wykopię jeden z tych dziwnych występów.
+1626|To twoja decyzja, komandorze.
+1627|Kolejna metalowa płyta.
+1628|Szkoda, że nie ma żadnego napisu.
+1629|Trzy na trzy, moi drodzy.
+1630|Słyszałem o wiadomości w butelce, ale nigdy w wielkiej skale.
+1631|Czy to już wszystkie?
+1632|Żadna z pozostałych formacji nie wydaje mi się nienaturalna.
+1633|Ale do czego one służą?
+1634|Spójrz na to, Brink. To nie może być naturalne.
+1635|Zdecydowanie nie.
+1636|Metalowa płyta.
+1637|Z pewnością wytwór czyichś rąk.
+1638|Wytwór obcych!
+1639|Ale kto mógł umieścić coś takiego w tunelu w...?
+1640|Tak, tak, to chyba jasne.
+1641|Skądkolwiek przybył Attila, ktoś tam był.
+1642|Czy to może być część jakiejś wiadomości?
+1643|Jak ta, którą NASA umieściła w Voyagerze?
+1644|Jeśli to wiadomość, to jej nie rozumiem.
+1645|Cokolwiek to jest, musimy natychmiast zawiadomić Houston.
+1646|Nie, Robbins.
+1647|Od tej chwili wprowadzam całkowitą tajemnicę.
+1648|Chyba nie mówisz...
+1649|Cały czas powtarzałaś, że chcesz być zwykłym członkiem misji.
+1650|Od początku miałem tajny rozkaz, by szukać na tej skale śladów obcych.
+1651|A skoro je znaleźliśmy, moje instrukcje są jasne.
+1652|Teraz chcę usłyszeć od was obojga: 'Rozumiem, komandorze Low'.
+1653|Rozumiem i zgadzam się, komandorze Low.
+1654|Przedwczesne ogłoszenie nic by nie dało.
+1655|Robbins?
+1656|Rozumiem, komandorze Low.
+1657|Ken.
+1658|Ken, tu Low.
+1659|Słyszę cię, szefie.
+1660|Powiedz Houston, że Attila to prawdziwy Hun.
+1661|Co? To jakiś żart?
+1662|Po prostu im to powiedz, Borden.
+1663|Zaraz potem dostaniecie nowe protokoły łączności.
+1664|Och, super. To jakby tajny szyfr.
+1665|Pomyśl tylko, Cora.
+1666|Jesteś jedyną osobą w Kongresie, która coś o tym wie.
+1667|Houston potwierdza odbiór i nadaje nowe kody.
+1668|Wracamy tu do pracy, Ken.
+1669|Low, bez odbioru.
+1670|Lekko to popchnę.
+1671|Jeśli nie zadziała, komandorze, to mocno.
+1672|Popchnę kolejną.
+1673|Oto numer trzy.
+1674|Oto ostatnia.
+1675|Płyta właśnie wpadła... do środka czegoś.
+1676|Płyta ZNIKNĘŁA?
+1677|Chciałbym mieć pewność, że nie niszczymy wiadomości, którą chcieli nam przekazać.
+1678|Wydaje mi się, że gdyby nie chcieli, żebyśmy popychali te płyty, to nie dałoby się ich popchnąć.
+1679|Też zniknęła.
+1680|No, zrobiliśmy to, cokolwiek to było.
+1681|Maggie
+1682|Robbins
+1683|Brink
+1684|Dalej w tę przepaść już nie zejdę.
+1685|No to raz kozie śmierć.
+1686|Jesteśmy z tobą, komandorze.
+1687|Otwór prowadzi w głąb wyspy.
+1688|otwór
+1689|Tę wyspę sprowadzono z innego wymiaru.
+1690|wyspa
+1691|Migocze.
+1692|Światło, które nie wydaje się prawdziwe.
+1693|Jakby było na samej granicy istnienia.
+1694|Coś mi to przypomina.
+1695|Coś, co wcześniej widziałam.
+1696|A może czytałam.
+1697|Spójrz na to, Maggie.
+1698|Migocze, ale nie wydaje się prawdziwe.
+1699|Światło na samej granicy istnienia.
+1700|O czymś takim musieli chyba gdzieś napisać.
+1701|Pisali tu o każdym innym zjawisku.
+1702|dziwne pole
+1703|Spojrzysz na tę inskrypcję, Maggie?
+1704|Czy jest tam coś, co może pomóc?
+1705|Wcześniej tego nie rozumiałam, ale teraz widzę...
+1706|Boston, to dokładny opis tego dziwnego pola niby-światła.
+1707|To instrukcja!
+1708|Teraz wszystko jest jasne!
+1709|Wystarczy to przekręcić...
+1710|Wszystko jest takie proste, gdy się czyta instrukcję.
+1711|Gdybyśmy nie wiedzieli, pomyślelibyśmy, że ta wyspa jest tu od miliona lat.
+1712|Metalowa płyta unosząca się przy cokole.
+1713|Jedna z metalowych płyt.
+1714|Ta płyta chyba potwierdza twoje podejrzenia co do pochodzenia asteroidy.
+1715|Jeden z pierwszych znanych wytworów obcych w ludzkich rękach.
+1716|Te płyty pewnie do siebie pasują, tylko jak?
+1717|Płytkie wgłębienia w podwyższeniu.
+1718|kwadratowe wgłębienia
+1719|rdzeń
+1720|góra
+1721|dół
+1722|lewo
+1723|prawo
+1724|wyjście
+1725|Wszystkie te promienie skupiają się na środkowej kuli.
+1726|świecąca kula
+1727|Wygląda na duży księżyc krążący wokół nas.
+1728|duży księżyc
+1729|Ta roślina żyje. To znaczy, że da się tu przetrwać.
+1730|Z moim szczęściem to pewnie tutejszy odpowiednik trującego bluszczu.
+1731|Raczej nie będę jej dotykał.
+1732|Wcale nie przypominają świecących roślin, które widziałem wcześniej.
+1733|Chyba zostawię je w spokoju.
+1734|Nie będę wykopywał tej rośliny.
+1735|Dźganie nie pomoże tym roślinom rosnąć.
+1736|roślina
+1737|Duży kanion o stromych zboczach.
+1738|polana
+1739|plecaki odrzutowe
+1740|skafandry
+1741|Promieniuje energią.
+1742|Ciekawe, do czego im to służyło?
+1743|platforma
+1744|dziwne światła
+1745|Do środka prowadzi pochylnia.
+1746|Jest zbyt mała i ciemna, żeby zobaczyć, czy ta dziura dokądś prowadzi.
+1747|Latarka nie pomoże.
+1748|Łopata chyba lepiej się nada.
+1749|Dziura jest chyba dość duża.
+1750|mała dziura
+1751|Mały księżyc krążący wokół nas.
+1752|daleki księżyc
+1753|kanion
+1754|niebo
+1755|Zdaje się, że jest ze światła, ale i tak wygląda mi na most.
+1756|promień światła
+1757|Chyba śmiało możemy uznać, że to nie jest naturalne zjawisko pogodowe.
+1758|A może miraż? Kto głosuje za mirażem?
+1759|To wiedziało, że tu jesteśmy. Próbowało nam coś powiedzieć. Albo pokazać.
+1760|Nie uczłowieczajmy tego zbyt pochopnie.
+1761|Skąd wiemy, jak wygląda tu życie?
+1762|Może to żyje. A może to automatyczny system naprowadzania. Uruchomiliśmy go w tym rozbitym statku i teraz nas prowadzi.
+1763|Czyli to ostatnie tchnienie holograficznego przewodnika?
+1764|Albo władz portu. Może mówi, że jesteśmy aresztowani i mamy iść spokojnie, bo za piętnaście sekund lasery spalą nas na popiół.
+1765|Przestań! Może dla ciebie to zabawne, ale ostatnie, czego mi trzeba, to żeby jakiś psotny chłopak mnie straszył.
+1766|Gdybym chciał cię straszyć, powiedziałbym, że to duch dawno zmarłego obcego.
+1767|A skąd wiesz, że to NIE duch?
+1768|Myślisz, że tu trafiają obcy po śmierci? Jeśli tak, to musi być piekło, bo na pewno nie tak wyobrażam sobie niebo.
+1769|Teraz to ty zaczynasz straszyć MNIE.
+1770|Dokąd idziesz, Low?
+1771|Chciałem poszukać wody.
+1772|Albo jakiegoś wyjścia.
+1773|Uważam, że powinniśmy trzymać się razem.
+1774|Dobrze. Za mną.
+1775|To już nie jest wyprawa kosmiczna, Low.
+1776|To są wykopaliska archeologiczne.
+1777|Dlatego to ja powinienem dowodzić, to oczywiste.
+1778|Dobrze.
+1779|Gdy trzeba będzie coś wykopać, dostaniesz łopatę.
+1780|A na razie naszym pierwszym zadaniem jest przeżyć.
+1781|Drugim: wrócić do domu.
+1782|Musimy współpracować, a ja nadal dowodzę tą misją.
+1783|Nie wiesz więcej niż ja o przetrwaniu w obcym świecie.
+1784|Boston ma rację, Ludger.
+1785|To on zna się na przetrwaniu, a ktoś musi dowodzić.
+1786|To nie pora na głupią walkę o władzę.
+1787|Dobrze. Zgadzam się.
+1788|Na razie.
+1789|To chyba nie jest naturalna formacja geologiczna, co, Brink?
+1790|Spójrzcie, jak ciasno przylegają te kamienie.
+1791|Jak w murach starożytnego Peru.
+1792|Czyli to prymitywne?
+1793|W murach starożytnego Peru nie było nic prymitywnego, komandorze Low.
+1794|świetlny most
+1795|Czuję się, jakby ktoś dwa razy wywrócił mnie na lewą stronę.
+1796|Trochę trudno się teraz poruszać.
+1797|Bo mamy grawitację.
+1798|Taką jak na planecie. Nie jesteśmy już w asteroidzie.
+1799|I ciśnienie się wyrównało. Jest tu atmosfera.
+1800|Da się tym oddychać?
+1801|Skafandry sprawdzają to automatycznie.
+1802|Proszę bardzo.
+1803|Tak, da się oddychać co najmniej tak dobrze jak w Los Angeles.
+1804|Oczywiście zawsze mogą być w powietrzu zarazki.
+1805|Obce drobnoustroje nie powinny nam zagrażać.
+1806|Nie przystosowały się do budowy naszych komórek.
+1807|Zresztą tlenu w skafandrach nie starczy na długo.
+1808|Proponuję je zdjąć i oszczędzić resztę tlenu na powrót.
+1809|O ile JAKIŚ powrót będzie.
+1810|To powietrze dobrze smakuje.
+1811|A to niespodzianka. Attila cały czas był statkiem kosmicznym.
+1812|Statkiem gwiezdnym. Szybszym od światła.
+1813|Nie jesteśmy w naszym układzie słonecznym.
+1814|Żadna planeta oprócz Ziemi nie ma takiej atmosfery, a to nie jest Ziemia.
+1815|Po tylu latach kiepskich seriali i szaleńców z fałszywymi zdjęciami.
+1816|Oto prawdziwy dowód.
+1817|Obce życie ISTNIEJE.
+1818|Low do kokpitu. Odbiór. Low do ładowni. Odbiór.
+1819|Taa, chyba jesteśmy poza zasięgiem.
+1820|DALEKO poza zasięgiem.
+1821|Nie widzę żadnych obcych, którzy by nas witali.
+1822|Może minął milion lat, odkąd wysłali Attilę, i dawno wyginęli.
+1823|Nie wiem jak wy, ale ja nie wziąłem kanapek.
+1824|Ani puszki z napojem.
+1825|Cóż, rozejrzyjmy się i dowiedzmy, ile się da, o tym miejscu.
+1826|Możemy tu trochę zostać.
+1827|Niesamowite! To musiało się stać, gdy włączyłem zasilanie.
+1828|podest
+1829|To ładunek wybuchowy Alfa.
+1830|To specjalny ładunek wybuchowy, który ma pomóc wprowadzić asteroidę na bezpieczną orbitę.
+1831|Mój asystent cyfrowy ledwo rozpoznaje moje pismo.
+1832|Nie będę go podłączał do potężnej bomby.
+1833|Bomba jądrowa, która uratuje świat. Co za ironia.
+1834|Koniecznie umieść go we właściwym miejscu.
+1835|Te ładunki nie działają na baterie do latarki.
+1836|Nie chcę go uzbrajać, zanim nie znajdzie się na właściwym miejscu.
+1837|Koparka zero-G jest trochę zbyt brutalna do ładunków wybuchowych.
+1838|Łopata nie najlepiej pasuje do ładunków wybuchowych.
+1839|Ładunków wybuchowych nie da się ze sobą połączyć.
+1840|To ładunek wybuchowy Beta.
+1841|To jakby młot pneumatyczny, tylko że kosmiczny.
+1842|Ile to kosztowało podatników?
+1843|Znacznie elegantsze od łopaty. I bardziej przydatne w kosmosie.
+1844|Płyta jest już wykopana.
+1845|koparka zero-G
+1846|Regulaminowa saperka NASA. Każdy astronauta powinien ją mieć.
+1847|Nie, dziękuję, ty możesz kopać.
+1848|Jakież prymitywne narzędzie archeologiczne.
+1849|Łopata mogłaby uszkodzić źródło światła.

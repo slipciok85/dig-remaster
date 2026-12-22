@@ -1,0 +1,470 @@
+2320|Jasne.
+2321|Na trzy.
+2322|Raz.
+2323|Dwa.
+2324|Trzy.
+2325|zepsute drzwi
+2326|Drzwi się zaklinowały.
+2327|Teraz wiem, jak się czuł mój chomik.
+2328|Tam jest stacja kolejki.
+2329|w górę
+2330|To pewnie brzeg morza.
+2331|Te kości zachowały się w skale.
+2332|skamielina
+2333|Wygląda jak panel.
+2334|Nie mogę tego otworzyć.
+2335|Czy to może być jakiś panel sterowania?
+2336|To panel sterowania świetlnego mostu.
+2337|dziwne urządzenie
+2338|jasne światło
+2339|w dół
+2340|Kolejny duch.
+2341|Poprzedni pokazał drogę w dół, do węzła.
+2342|Co prawda tak właśnie zginął Brink.
+2343|ścieżka
+2344|Widzę tam na dole jaskinię.
+2345|Chętnie obejrzałbym tę podwodną jaskinię.
+2346|Ale wolę nie sprawdzać, czy to stworzenie gryzie.
+2347|Chcę mieć absolutną pewność, że ten ładunek zabije węgorza.
+2348|Nie chcę zgubić tego w wodzie.
+2349|Rozrzucone kości, jeszcze wilgotne, bo żuł je ten potwór.
+2350|Na razie to chyba zatrzymam.
+2351|luźne kości
+2352|Martwe stworzenie.
+2353|Brakuje ci tylko małego drobiazgu, przyjacielu.
+2354|Może mały obcy ładunek wybuchowy?
+2355|Może dostaniesz od tego niestrawności.
+2356|Chyba nie muszę wiedzieć, dokąd ten gość zmierza.
+2357|martwe stworzenie
+2358|To stworzenie jest piękne.
+2359|Wygląda jak sześcionogi żółw.
+2360|Ciekawe, czy ma wspólnego przodka z tymi na Ziemi.
+2361|Chyba że to zbieg okoliczności i ewolucja równoległa.
+2362|Sześcionogie stworzenie podobne do żółwia.
+2363|Nie chcę go spłoszyć.
+2364|morskie stworzenie
+2365|Ciekawe, czy na Ziemi mają wspólnego przodka.
+2366|Nie mamy czasu na rekreacyjne pływanie, Boston.
+2367|Pomyślałem, że mogłem coś przeoczyć w jaskini, do której wcześniej popłynąłem.
+2368|Pomyślałeś, że fajnie będzie sprawdzić, czy ja też tyle przepłynę pod wodą.
+2369|Dobra. To poczekaj tutaj.
+2370|Teraz chcesz sobie popływać?
+2371|Tak. Zaczekaj tu.
+2372|Skoro można już bezpiecznie pływać, pora zobaczyć, co jest w tej podwodnej jaskini.
+2373|Gdyby była tu Maggie, powiedziałbym JEJ, żeby nie ryzykowała kąpieli z wielkim węgorzem, który może ją uznać za obiad.
+2374|Może więc sam posłucham tej rady i zostanę na suchym lądzie.
+2375|Ciekawe, czy nie ma tam więcej kryształów życia?
+2376|Wody tu nie brakuje.
+2377|Jeśli da się ją pić, to nie umrzemy od razu.
+2378|Zdążymy spokojnie umrzeć z głodu.
+2379|Ohyda.
+2380|Cud natury nie jest ohydny.
+2381|Może brzydko pachnieć, ale na pewno nie jest ohydny.
+2382|Ten pojemnik ma niezłego kopa.
+2383|Bum.
+2384|Jestem prawie pewien, że nadal jest głodny.
+2385|Do niczego mnie to nie prowadzi.
+2386|Jeśli będę go tak karmić, to w końcu eksploduje.
+2387|Cholera.
+2388|Słabo znam anatomię obcych i to widać.
+2389|Cholera, do diabła, cholera.
+2390|Nie wyglądał jak on sam.
+2391|Fuj. Ohydne i cuchnące.
+2392|Czeka mnie długa droga na powierzchnię.
+2393|skeleton-front-door
+2394|komora
+2395|To kamienna tabliczka osadzona w ścianie.
+2396|Nie chcę złamać inskrypcji na pół.
+2397|Dobrze widzę tabliczkę.
+2398|Nie ma gdzie przymocować przewodu.
+2399|Czubek łopaty jest za szeroki, żeby podważyć tabliczkę.
+2400|Nie chcę połamać tabliczki.
+2401|Te przedmioty mają podobne symbole, ale chyba do siebie nie pasują.
+2402|Te płyty nie są chyba zbyt podobne.
+2403|W tabliczce nie ma miejsca na ten kołek.
+2404|Nie pasują do siebie.
+2405|Kolejny grawerunek na patyku.
+2406|Podobny do tego, który już znalazłeś. Też musi pasować do jakiegoś zamka.
+2407|Tak, uroczy zabytek, ale mnie do niczego niepotrzebny.
+2408|czerwony grawerowany pręt
+2409|Kryształ.
+2410|Zielony.
+2411|Wygląda prawie jak żywy.
+2412|Utknął w szczelinie w podłodze.
+2413|Dziwne świecące kryształy.
+2414|świecące kryształy
+2415|iglica muzeum
+2416|ekspozycja
+2417|Tabliczka roztrzaskała się o ziemię.
+2418|roztrzaskana tabliczka
+2419|kolejka do muzeum
+2420|W ścianach jest pełno ekspozycji.
+2421|Tu i ówdzie inskrypcje.
+2422|Wygląda to na jakieś muzeum.
+2423|Symbole na płycie. Wyglądają jak alfabet.
+2424|Te kryształy to antidotum na śmierć, o to chodziło!
+2425|Chyba spodziewali się gości, którzy nie znają ich alfabetu.
+2426|Świecący kształt, jakby oddzielony od skały.
+2427|przełącznik
+2428|Nadal nie działa.
+2429|Trzeba to tylko trochę wyregulować.
+2430|Jeśli nie uda się za pierwszym razem...
+2431|No dobrze, może trzeba wyregulować trochę bardziej.
+2432|Oto soczewka, która formuje światło mostu.
+2433|Wygląda, jakby mogła odbijać albo przepuszczać światło.
+2434|Jakaś soczewka?
+2435|Kolejny zepsuty świetlny most.
+2436|Coś musi być nie tak w środku panelu sterowania.
+2437|To powinno było włączyć kolejny świetlny most, a nie włączyło.
+2438|Pech.
+2439|Gdy maszyny stoją porzucone tak długo, to się rozregulowują.
+2440|Oho. Temu świetlnemu mostowi chyba skończyła się gwarancja.
+2441|To kolejka.
+2442|półka skalna
+2443|kolejka do mapy
+2444|gniazdo
+2445|dół
+2446|iglica z mapą
+2447|Niesamowity system map. I nie trzeba jej nawet składać z powrotem.
+2448|Wygląda to na jakąś kryptę i przejście pod nią.
+2449|Czyli ta krypta JEST większa, niż myślałem.
+2450|A więc TAM jest ta część.
+2451|O ile podał nam dobry szyfr.
+2452|źródło wodospadu
+2453|Przejdźcie na drugą stronę.
+2454|plaża
+2455|Poczekaj tu, a ja sprawdzę szczyt wodospadu.
+2456|Dobrze. Tylko nie za długo.
+2457|Zobaczmy, co jest nad wodospadem.
+2458|Chcę się wspiąć na te skały.
+2459|Wolę poczekać na dole.
+2460|Uważaj, Low, to wygląda niebezpiecznie.
+2461|Chcę zobaczyć, skąd bierze się ta woda.
+2462|Śmiało, idź. Ja tu poczekam.
+2463|Wróciłem.
+2464|Ten głaz nie jest przytwierdzony. Tylko tu balansuje.
+2465|Łopata nie pomoże.
+2466|Kieł nie pomoże.
+2467|głaz
+2468|Ciemny otwór zasłaniają ciężkie metalowe pręty.
+2469|Nie widzę dna.
+2470|Woda wlewa się w ten otwór z ogromną prędkością.
+2471|krata
+2472|W tej chwili gotów jestem spróbować wszystkiego.
+2473|potwór
+2474|Pajęczyna jest na to zbyt mocna.
+2475|Musi być sposób, żeby raz na zawsze pozbyć się tego potwora.
+2476|To droga na zewnątrz.
+2477|Ten typ jest duży i paskudny.
+2478|I okropnie śmierdzi.
+2479|Ten ohydny potwór zagonił Brinka na górę.
+2480|I tak ma już dość zębów!
+2481|Nie chcę ściągać na siebie jego uwagi.
+2482|Wątpię, żeby walenie go łopatą coś dało.
+2483|Po prostu by to zjadł.
+2484|Ciekawe, dlaczego potwór nie zjadł Maggie.
+2485|Na razie.
+2486|Zagradza mi drogę.
+2487|Wygląda jak krata, która coś zamyka.
+2488|Woda, którą odprowadziłem z wodospadu, płynie chyba prosto do tej kraty.
+2489|Boston!
+2490|Dokąd idziesz?
+2491|Tutaj jestem!
+2492|Sprowadź pomoc!
+2493|Nie zostawiaj mnie!
+2494|Gdzie byłeś? Ten potwór mnie uwięził.
+2495|Co ty robiłeś?
+2496|Bawiłeś się w odkrywcę, kiedy potwór gonił biednego Brinka?
+2497|Kombinuję, jak wyrzucić stąd tego potwora.
+2498|Tam jest wodospad, a tutaj prowadzi kanał przeciwpowodziowy.
+2499|Tylko jeszcze nie wiem, jak je połączyć.
+2500|Gdzie byłeś?
+2501|Odprowadziłem część wody z wodospadu.
+2502|Myślałem, że popłynie tędy i zmyje potwora.
+2503|A zamiast tego potwór uwięził na górze Brinka, a ja nadal tkwię tutaj.
+2504|Jeśli tam pójdę, będzie obiad.
+2505|JEGO obiad.
+2506|To miejsce jest straszne jak las za domem mojego dzieciństwa.
+2507|Stworzenia, które tu teraz żyją... znaliście je, czy pojawiły się później?
+2508|Od tamtej pory minęły miliony lat.
+2509|Ci, którzy byli zwierzętami domowymi i towarzyszami, poszli własną drogą ewolucji.
+2510|Stały się tak piękne lub straszne, tak mądre lub głupie, jak im było pisane.
+2511|Potwór, który mnie porwał... jest ich więcej?
+2512|Ten nie powstał w drodze ewolucji.
+2513|Został stworzony.
+2514|I jest ich tyle, ile trzeba.
+2515|Co to BYŁO, to coś, co zabrało członka mojej załogi?
+2516|Masz pojęcie, czym przyciągnęłaś to coś do siebie?
+2517|Nie używam perfum i bóg mi świadkiem, że ten strój nie jest specjalnie ponętny.
+2518|Po prostu tam siedziałam.
+2519|Najwyraźniej to wystarczy.
+2520|Bardzo samotnym mężczyznom na Ziemi zwykle wystarcza.
+2521|A co do potwora: wolałabym prędko nie powtarzać takiej randki.
+2522|Jeśli nie chcemy skończyć jak Maggie, musimy ominąć to coś.
+2523|Plan jest oczywisty: jeden odwraca jego uwagę, a drugi się prześlizguje.
+2524|Może naprawdę LEPIEJ teraz myślisz, Brink.
+2525|Chcesz się skradać czy odwracać uwagę?
+2526|Ja odwrócę uwagę.
+2527|Chodź tu, ty flegmopancerny, śluzopyski, glutomózgi, włochatonogi porywaczu olśniewająco inteligentnych, a przy tym urodziwych Ziemianek!
+2528|Low, ty idioto!
+2529|Czemu tak stoisz?
+2530|Próbuję jeszcze zrozumieć, co powiedziałeś.
+2531|RUSZ TEN SWÓJ GŁUPI TYŁEK, durniu!
+2532|Nadal zajmujesz potwora?
+2533|Raczej ON zajmuje MNIE.
+2534|To idź jej pomóc.
+2535|Muszę znaleźć sposób, żeby raz na zawsze pozbyć się twojego sześcionogiego kawalera, Maggie.
+2536|Tylko spróbuj, zanim on raz na zawsze pozbędzie się MNIE.
+2537|Maggie, wymyślę coś, żeby cię uwolnić.
+2538|Byle szybko. Chyba mu się podobam.
+2539|Maggie, trzymaj się, idę do ciebie.
+2540|Co to jest tam na dole koło ciebie, Maggie?
+2541|To krata, która coś zamyka.
+2542|Co ty robisz, Boston?
+2543|Za nią powinno być duże ciśnienie.
+2544|Zapamiętam, na wypadek gdybym chciała się wykąpać.
+2545|Świetnie sobie poradziłaś z tą kratą, Maggie.
+2546|Niechętnie to przyznaję, ale miałeś dobry pomysł.
+2547|Nie każdy wpadłby na to, żeby zmienić bieg wodospadu.
+2548|Na dole koło Maggie jest krata.
+2549|Jeśli zdołasz zwabić potwora w jej stronę^
+2550|^to gdy Maggie odetka kratę, woda, którą odprowadziłem, uderzy w niego jak z hydrantu.
+2551|To ma być PLAN?
+2552|Masz lepszy?
+2553|Maggie!
+2554|Dasz radę otworzyć kratę?
+2555|Czy ktoś pomyślał, że jeśli woda NAPRAWDĘ tryśnie jak z hydrantu, to JA TU JESTEM?
+2556|Słuszna uwaga, Maggie.
+2557|Trzymaj się mocno.
+2558|Jak mam się mocno trzymać i odtykać kratę?
+2559|Za to ci płacą.
+2560|No to do roboty!
+2561|Po prostu to zrób!
+2562|To w końcu tylko moje życie!
+2563|Chodź, ty ociężały szkielecie zewnętrzny^
+2564|^ty kokonożerny, homarogęby, jaskiniowy, stawonogi zwieraczu pokarmowy!
+2565|Na tych wyspach wszędzie jest woda: wodospady, sadzawki i morze dookoła.
+2566|Kochamy wodę.
+2567|Lecz teraz mój lud żyje na wiecznej pustyni i ani nie pije, ani nie zna pragnienia.
+2568|Gdyby tylko znów mogli poczuć pragnienie i się napić!
+2569|Gdyby mogli zanurzyć się w morzu i usłyszeć huk wodospadu!
+2570|Do czego służą te kraty?
+2571|Sprowadziłeś mnie tu na pogawędkę, komandorze Low?
+2572|Jeśli nie masz nic istotnego do powiedzenia, nie marnuj mojego czasu.
+2573|To ty? Nic ci nie jest?
+2574|Uuuuuuh. Aaaaahhh!
+2575|Jak ma jej nic nie być? Jest zawinięta w pajęczynę.
+2576|Jak ma ci nic nie być, skoro jesteś zawinięta w pajęczynę?
+2577|Brink! Zgłoś się! Gdziekolwiek jesteś, potrzebujemy cię!
+2578|Coś się stało Maggie!
+2579|Maggie, udało ci się.
+2580|Jak moja fryzura?
+2581|Martwisz się o swoją...
+2582|Żartowałam, Boston.
+2583|No wiesz, tak jak wy, silni, prawdziwi mężczyźni, gdy o mało nie zginiecie.
+2584|Maggie jest już bezpieczna.
+2585|Dotrzymałem naszej umowy.
+2586|Więc oddaj mi moje kryształy i pozwól wrócić do pracy.
+2587|Brink, pora, żebyśmy razem popracowali nad...
+2588|Powiedziałem: oddaj!
+2589|Jeszcze jeden krok, Maggie, a pożałujesz, że nie jesteś znów u tego wielkiego homara!
+2590|Dziwny się zrobił.
+2591|I co teraz?
+2592|Mam wrażenie, że te duchy chcą, żebyśmy im pomogli.
+2593|Jakby utknęły i chciały się wydostać.
+2594|Jak to utknęły?
+2595|Z konsol w bibliotece wynikało, że mogły opuścić ten świat i przejść do innego.
+2596|A jeśli chcą wrócić, ale nie mogą?
+2597|Nie wiem. Jak mielibyśmy pomóc? Zakładając, że tego chcą i że nas nie zjedzą, gdy wrócą.
+2598|Nie mam pojęcia. Ja tylko tłumaczę.
+2599|przejście
+2600|To szczątki ogromnego stworzenia.
+2601|zwłoki obcego
+2602|grawerunek Stwórcy
+2603|Maggie, coś znalazłem.
+2604|Głęboko pod grobowcem, za dość paskudnymi strażnikami.
+2605|Martwy obcy zamknięty w kryształowej piramidzie.
+2606|Wygląda na to, że zadali sobie dużo trudu, żeby go ukryć.
+2607|Musiał być dla nich ważny.
+2608|Jakiś król?
+2609|Albo ich przerażał.
+2610|Pamiętaj, że to kraina kryształów życia.
+2611|Martwy nie musi znaczyć NAPRAWDĘ martwy.
+2612|Może nie chcieli, żeby ktoś go znalazł i ożywił.
+2613|Ale to tam chciał nas zaprowadzić duch.
+2614|Kluczem do ostatnich drzwi był ten, który pierwszy duch pokazał nam w rozbitym statku.
+2615|Ale klucza do piramidy NIE masz, prawda?
+2616|Poza tym skąd wiesz, że duch jest naszym przyjacielem?
+2617|Brink zginął, bo kopał tam, gdzie wskazał duch.
+2618|Nie cierpię, gdy brakuje mi informacji.
+2619|Tłumaczę to wszystko tak szybko, jak umiem.
+2620|Jestem już tak blisko, że niemal to czuję.
+2621|Dobrze, pracuj dalej. Odezwij się, jeśli wpadniesz na coś przydatnego.
+2622|Na pewno chcemy odejść?
+2623|Albo jestem bardzo niski.
+2624|Wolałbym przestać myśleć o słowach 'na jeden kęs'.
+2625|Ja na pewno jestem przyjacielski.
+2626|Bądźmy wszyscy przyjaciółmi.
+2627|Teraz albo opłaci się moja nauka języka obcych, albo zginiemy.
+2628|Zginiemy?
+2629|Czy to na pewno dobry pomysł?
+2630|Jeśli niechcący go nie obrażę, nic nam nie będzie.
+2631|Mówi: 'Otwórz usta'. U nich to znaczy 'mów'.
+2632|Ty mów, Maggie, żebyście się nawzajem rozumieli.
+2633|Wiesz, co robisz?
+2634|Świetnie tłumaczysz, Maggie.
+2635|Mówi bardzo wolno i wyraźnie.
+2636|Ale ja też jestem cholernie dobra.
+2637|Lepiej powiem o tym Maggie.
+2638|Czy to może być jakaś komora grobowa?
+2639|Mniejszy księżyc zasłania większy.
+2640|Jakieś urządzenie.
+2641|To pulpit do obsługi mapy.
+2642|Kolejne sterowanie świetlnego mostu.
+2643|Jakieś sterowanie.
+2644|sala z mapą
+2645|Świecący kształt w panelu.
+2646|piramida
+2647|U nas zaraz pokryłoby ją graffiti.
+2648|iglica
+2649|płaskowyż
+2650|Ta skalna płyta wygląda na dopasowaną.
+2651|Nie spadła ot tak z urwiska.
+2652|To wejście.
+2653|Nie ruszę tego gołymi rękami.
+2654|Do połowy przysypały ją ziemia i gruz.
+2655|Pół życia tu spędzam na kopaniu.
+2656|A nigdy nie chciałem być archeologiem.
+2657|kamienna płyta
+2658|Czy pod tą ziemią coś się świeci?
+2659|To soczewka, którą odkopałem.
+2660|Nie chcę uszkodzić tego, co może być pod spodem.
+2661|Wygląda na to, że powinna tu być. Nie wykopię jej, dopóki nie wiem, do czego służy.
+2662|Sądząc po budowie, nie da się tego użyć z tą soczewką.
+2663|To ogromny księżyc.
+2664|Gdyby to było takie proste, nie budowaliby planetarium.
+2665|To nie dosięgnie księżyca.
+2666|plateau-dis-object
+2667|To mały księżyc.
+2668|Mały księżyc zasłania duży.
+2669|plateau-faustus-object
+2670|podstawa iglicy
+2671|mały księżyc
+2672|zaćmienie księżyców
+2673|Ten mniejszy księżyc nie mógł tak bardzo zejść z orbity.
+2674|To większy musiał się przesunąć.
+2675|Ale myślałem, że ma orbitę synchroniczną.
+2676|Co mogło przesunąć księżyc?
+2677|Myślałem, że te księżyce mają orbitę synchroniczną.
+2678|Myślałem, że ten księżyc ma orbitę synchroniczną.
+2679|Zobaczmy, czy tę płytę da się przesunąć.
+2680|Pod ziemią jest coś gładkiego.
+2681|Soczewka!
+2682|Światło musi przez nią przechodzić w dół do...
+2683|Wygląda jak kolejny panel sterowania świetlnego mostu.
+2684|wnętrze jaskini
+2685|grawerunek
+2686|na zewnątrz
+2687|Te nietoperze siedzą na suficie.
+2688|Czym mógłbym dosięgnąć tak wysoko?
+2689|To nie sięgnie.
+2690|Obrzydliwe nietoperze.
+2691|Nienawidzę obrzydliwych nietoperzy.
+2692|nietoperze
+2693|Zadziwiające, że ewolucja na dwóch różnych światach stworzyła tak samo dziwaczne i obrzydliwe nietoperze.
+2694|Fajnie jest straszyć te nietoperze, żeby latały.
+2695|Oczywiście jeśli dalej będę to robić, któryś w końcu napaskudzi mi na głowę.
+2696|Auuu!
+2697|Guano, prosto w oko!
+2698|No dalej, chłopaki, pokażcie się.
+2699|Nie!
+2700|Idźcie sobie!
+2701|Aaaahhhh!
+2702|Zaklinowałem pręt, żeby przytrzymał spust.
+2703|Zaklinowany.
+2704|Nie mogę go wyciągnąć.
+2705|pręt
+2706|Ten kamień to jakiś spust.
+2707|Gdybym tylko miał czym zablokować ten kamień, świetlik zostałby otwarty.
+2708|To powinno go przytrzymać.
+2709|luźny kamień
+2710|Skoro wiem, czego szukam, może uda mi się odsunąć tę płytę.
+2711|Dość wymyślna konstrukcja jak na kryptę.
+2712|Ten stary relikt musiał być z jakiegoś powodu ważny.
+2713|Tak, ale z jakiego?
+2714|Skoro wiem, że coś jest pod tą kryptą, musi być sposób, żeby ruszyć płytę.
+2715|To mi w niczym nie pomoże.
+2716|To mi nie pomoże dostać się pod płytę.
+2717|krypta
+2718|Teraz mamy porządne oświetlenie.
+2719|To z grubsza wykuty otwór w ścianie.
+2720|Do czego to mogło służyć?
+2721|W tym pytaniu zawiera się większość frustracji archeologa.
+2722|Nie chcę tego uszkodzić.
+2723|Ta bransoleta nie ma chyba z tym nic wspólnego.
+2724|Widzę, że w środku jest jakaś energetyczna substancja.
+2725|Z zewnątrz sączy się światło.
+2726|Gdybym tylko lepiej widział.
+2727|okiennica
+2728|Martwi mnie, że ten posąg może być naturalnej wielkości.
+2729|Oby mnie nie wyrzucili za niszczenie wystawy.
+2730|posąg
+2731|iglica z grobowcem
+2732|kolejka do grobowca
+2733|Przez chwilę myślałem, że wskrzesiłem zmarłego.
+2734|Znowu.
+2735|Najwyraźniej chcieli, żeby zmarli też mogli się opalać.
+2736|Hej, ten kamień jest luźny.
+2737|Jaki wygodny sposób na otwarcie świetlika.
+2738|Jak zająć Ziemianina na dłużej?
+2739|grobowiec
+2740|Nieźle zgadłeś, komandorze.
+2741|Świecący kształt, jakby oddzielony od panelu.
+2742|Przycisk wzywania kolejki.
+2743|Czuję się tu jak chomik.
+2744|Prowadzi na zewnątrz.
+2745|punkt widokowy
+2746|plancleartkr-spot
+2747|szczelina
+2748|Poręczny skalno-super-atomowy most z głazu.
+2749|Mnóstwo powietrza.
+2750|most
+2751|Ten głaz jest luźny.
+2752|Za nic nie postawię tego głazu z powrotem.
+2753|Po drugiej stronie wąwozu jest ogromny głaz.
+2754|Z tej strony nie dam rady.
+2755|druga strona
+2756|Łubudu! Łubudu!
+2757|Pierwszy raz zrobiłem falę zupełnie sam.
+2758|Low! Gdzie jesteś?
+2759|Low! Nic ci nie jest?
+2760|To powinna być konkurencja olimpijska.
+2761|Na pewno zdobyłbym przynajmniej brąz.
+2762|Tyle miejsca i basen przed domem.
+2763|Właśnie takiego domu szukałem.
+2764|Jeśli zrobię to jeszcze parę razy, dostanę odznakę za skoki z obłędnej wysokości i ledwie przeżycie?
+2765|Suche ubranie. Ciepły ogień. Łóżko. Drzemka.
+2766|Proszę cię. Muszę dobrze wybrać moment.
+2767|Ziemia wokół otworu jest luźna.
+2768|Lokalizator wskazuje tutaj, ale nic nie widzę.
+2769|Tego właśnie szukam.
+2770|No, oto jego gniazdo. Nikogo nie ma w domu, a ja mam nagrodę.
+2771|Teraz może uda mi się otworzyć drzwi.
+2772|Mam już część, której potrzebuję.
+2773|Nie chcę dźgać czegoś, czego nie widzę.
+2774|Mógłbym uszkodzić część albo stworka.
+2775|Dosięgnę bez dalszego kopania.
+2776|miejsce z lokalizatora
+2777|To część z zamka tamtych drzwi.
+2778|To nic nie da.
+2779|To nie naprawi tej części maszyny.
+2780|To tylko bezużyteczne świecidełko. Zostaw mnie w spokoju.
+2781|Będziesz mi pokazywał wszystko, co znajdziesz na ziemi?
+2782|część maszyny
+2783|To puste gniazdo stworka.
+2784|Nie po tym, ile trudu mnie kosztowało, żeby to znaleźć.
+2785|nora stworka
+2786|Nie chcę bardziej niszczyć tego gniazda.
+2787|Wolę to zostawić w spokoju.
+2788|Już i tak dość namieszałem maluchowi w życiu.
+2789|Skończyłem tu kopać.

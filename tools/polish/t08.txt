@@ -1,0 +1,470 @@
+2790|A gdybym nie zabrał ze sobą łopaty?
+2791|Nie, lepiej o tym nie myśleć.
+2792|Stworkowi wyraźnie się to nie spodobało.
+2793|Uciekł którymś ze swoich tuneli.
+2794|Szczelina w skale się przesunęła.
+2795|Pewnie ma zmiażdżoną rękę.
+2796|To nic nie da.
+2797|To chyba nie wystarczy.
+2798|To nie zadziała.
+2799|A to ma pomóc Brinkowi... jak?
+2800|Ze szczeliny coś świeci, ale nie widzę co.
+2801|Krwawy kikut ręki Brinka nadal tam tkwi.
+2802|Jasne. Już pcham rękę w jakąś szczelinę w skale na obcej planecie.
+2803|Prowadzi z powrotem na zewnątrz.
+2804|To świecący, niebieski pręt.
+2805|Przypomina mi te świecące patyczki z Ziemi.
+2806|To półprzezroczysty niebieski pręt.
+2807|Tych dwóch obcych urządzeń nie stworzono dla siebie.
+2808|Przywiązanie do tego przewodu mogłoby coś uszkodzić.
+2809|Są podobne, ale chyba do siebie nie pasują.
+2810|Są zbliżone, ale najwyraźniej służą do czego innego.
+2811|niebieski pręt
+2812|Tylko ręka ci utknęła w skale? Myślałem, że masz prawdziwe kłopoty, Brink.
+2813|A kiedy to by były prawdziwe kłopoty, komandorze? Gdyby to była TWOJA ręka?
+2814|Ja nie wtykam rąk w szczeliny.
+2815|Sięgałem po kryształ życia. A wtedy skała się przesunęła.
+2816|Nie mam krążenia, krew nie dochodzi do dłoni.
+2817|Nie wyciągniesz mnie, komandorze.
+2818|Nie zostawiaj mnie tu na śmierć. Nawet gdybyś miał mi odciąć rękę.
+2819|Nie dramatyzuj, Brink. Nikt nie będzie ci odcinał ręki.
+2820|Nie obiecuj czegoś, czego możesz nie dotrzymać, Maggie.
+2821|Mówisz poważnie? Przecież tylko utknęła mu ręka!
+2822|Pytanie, czy gangrena zabije go, zanim umrze z pragnienia albo z głodu.
+2823|Odciąłbyś ją?
+2824|Oczywiście, że tak! W wojsku uczą rozpoznawać konieczność i działać!
+2825|Byłoby łatwiej, gdybym miał ją czym odciąć.
+2826|To ją ODGRYŹ!
+2827|Zrobiłbym to, Brink, ale ludzkie zęby nie przegryzą kości.
+2828|Po wszystkim, co nas spotkało, to może być najstraszniejsze.
+2829|Zrób coś, komandorze. Teraz.
+2830|Odpiłujesz mu rękę szczęką?
+2831|Zęby są ostre jak brzytwa.
+2832|A co ze znieczuleniem?
+2833|Zrób to, komandorze!
+2834|Trzymaj się, Brink.
+2835|Nie do wiary, że zniosłeś taki ból i nie zemdlałeś.
+2836|Nic mi nie jest... ale będę potrzebował więcej kryształów.
+2837|Chodź z nami do trójkątnej matrycy.
+2838|Mamy wszystkie metalowe płyty.
+2839|Myślimy, że zabierze nas do domu.
+2840|Nie wiecie, dokąd was zabierze.
+2841|Wolę zbierać kryształy życia!
+2842|A jeśli NAPRAWDĘ zabierze nas do domu, Brink?
+2843|A jeśli nie będziemy mogli po ciebie wrócić?
+2844|Chcesz tu zostać na zawsze?
+2845|Co WTEDY będzie z twoimi badaniami nad kryształami życia?
+2846|Tak, rozumiem, o co ci chodzi.
+2847|Pójdę z wami wypróbować te metalowe płyty.
+2848|Ale jeśli nie wrócimy do domu, przestajecie mi odtąd przeszkadzać.
+2849|Dobrze?
+2850|Zgadzacie się? Umowa stoi?
+2851|Zgoda.
+2852|Dobrze już, dobrze.
+2853|Brink, jak się trzymasz?!
+2854|Wyciągnijcie mnie stąd albo^
+2855|^proszę, wyciągnijcie mnie stąd.
+2856|Mam zmiażdżoną rękę.
+2857|Ale nacisk skał nie pozwala mi się wykrwawić.
+2858|Krótkie, ciemne przejście na zewnątrz.
+2859|Przeklęte drzwi zamknięte na głucho.
+2860|Masz już niezłą kolekcję.
+2861|zielony grawerowany pręt
+2862|Przedstawia planetę i jej księżyce.
+2863|Może to ta planeta.
+2864|Te berła są chyba naelektryzowane.
+2865|To sterowanie planetarium.
+2866|Czy to może być pilot do planetarium?
+2867|Może czymś steruje. Nie wiem.
+2868|Takiego jeszcze nie widziałem.
+2869|Wolę trzymać to z dala od mojego Pen Ultimate.
+2870|Berło nagrzewa obudowę latarki, gdy trzyma się je razem.
+2871|Szorstki przewód mógłby zniszczyć berło.
+2872|Łopata to dość toporne narzędzie do delikatnej technologii.
+2873|Łączenie tych dwóch obcych technologii byłoby chyba niebezpieczne.
+2874|Berło nie działa na tę starą kość.
+2875|Berło chyba nie zasili źródła światła.
+2876|Są podobne, ale chyba do siebie nie pasują.
+2877|złote berło
+2878|bliźniacze berła
+2879|Cokół przeznaczony na berła.
+2880|Ta płyta na ścianie jest ruchoma.
+2881|Oto on, ten sam mały złodziejaszek, i trzyma część, którą właśnie ukradł.
+2882|Ostrzegam cię!
+2883|Lepiej się ze mnie nie śmiej, bo zanim umrę tu z głodu, zjem pieczonego stworka!
+2884|Widzę, co jest na zewnątrz.
+2885|Płyta jest za twarda, kieł nawet jej nie zarysuje.
+2886|dometkr-spot
+2887|Ładne. Co to robi?
+2888|Berło jest chyba naelektryzowane.
+2889|Łopata to dość toporne narzędzie do tak delikatnej technologii.
+2890|srebrne berło
+2891|mapa księżyców
+2892|Ha! Z tej strony sterowanie jeszcze działa.
+2893|Dlaczego te drzwi się zamykają?
+2894|Chyba znowu nie ukradł tej części?
+2895|Jestem tu uwięziony?
+2896|planeta
+2897|To strop kopuły.
+2898|To wizerunek największego księżyca tej planety.
+2899|To za wysoko, nie dosięgnę.
+2900|To wizerunek najmniejszego księżyca tej planety.
+2901|strop
+2902|iglica planetarium
+2903|kolejka do planetarium
+2904|Panel sterowania drzwi.
+2905|W tym panelu drzwi brakuje części.
+2906|Teraz już wiem, co ta mała bestia kradła, gdy tu przyszedłem.
+2907|Brakuje tu części.
+2908|Wygląda jak pokrywa panelu.
+2909|Teraz przy odrobinie szczęścia zadziała.
+2910|Najpierw muszę zdjąć pokrywę.
+2911|Zamknijmy to i zobaczmy, czy działa.
+2912|Zakładanie pokrywy nic nie da, gdy brakuje części.
+2913|Tak jak wszystkie drzwi tutaj: zamknięte na głucho, dopóki nie wymyślę, jak je otworzyć.
+2914|Za tym otworem jest mały, ciemny pokój.
+2915|Zamknięte szczelnie i na głucho.
+2916|Łopata pewnie by pękła, zanim podważyłbym drzwi.
+2917|To mały obcy stworek z elektroniczną obrożą.
+2918|To mały, złapany obcy stworek.
+2919|stworek z bransoletą
+2920|Nie sądzę, żeby maluch umiał czytać.
+2921|I tak jest zbyt żywy.
+2922|stworek
+2923|Cienki metalowy pręt.
+2924|Wygląda jak metalowy pręt.
+2925|Drążek z hakiem balansuje na tej osi.
+2926|Drążek z przymocowanymi żebrami balansuje na tej osi.
+2927|Ta klatka bardzo się chwieje. Spadnie przy byle ruchu.
+2928|klatka
+2929|hak
+2930|pułapka
+2931|Gdybym tylko miał przynętę do tej pułapki. Ale cóż... będę musiał pobawić się w psa pasterskiego.
+2932|Kici, kici, kici.
+2933|No dobra, nie jesteś kotkiem. Opos? Szczur? Bezwłosy miniaturowy wielbłąd? Ha!
+2934|Mały okrągły otwór.
+2935|Trzpień ciasno wchodzi w otwór.
+2936|trzpień
+2937|Pasuje idealnie.
+2938|Mnóstwo bezużytecznych śmieci nazbieranych przez tego złodziejaszka.
+2939|Chodź tu, mała bestio. No chodź.
+2940|Coś się tam w środku rusza!
+2941|Cienka metalowa płytka z przyciskiem.
+2942|To płytka, komandorze.
+2943|pokrywa
+2944|Same niezidentyfikowane śmieci po tym stworku.
+2945|Wygląda na obrobione maszynowo.
+2946|Krótki metalowy kołek.
+2947|Wygląda jak mały walec.
+2948|Ciekawe, co to za metal?
+2949|kołek
+2950|Padlinożercy obgryźli te żebra do czysta, ale zwierzę nie mogło paść dawno, bo klatka piersiowa wciąż się trzyma.
+2951|Te dwie rzeczy do siebie nie pasują.
+2952|Zostało za mało ciała, żeby to je ożywiło.
+2953|Żebra mają stawy. Ciekawe.
+2954|To zwierzę musiało mieć dużą jamę ciała jak na swoje rozmiary.
+2955|klatka piersiowa
+2956|Długi drążek z hakiem na końcu.
+2957|Jakby kostucha zostawiła coś podczas ostatniej wizyty.
+2958|Hak jest pod złym kątem, tak się nie uda.
+2959|drążek
+2960|Sądząc po odgłosach z tej nory, siedzi tam jakiś mały złodziejaszek.
+2961|No, teraz chyba się tam zmieszczę.
+2962|Chociaż nie tak chciałem spędzić wakacje.
+2963|Ostatni raz mieściłem się w takiej norze, gdy miałem cztery lata.
+2964|Tego nie trzeba już odkopywać.
+2965|nora
+2966|Niesamowity widok na wyspy.
+2967|W tej pozycji hak nie utrzyma klatki.
+2968|To tu nie pasuje.
+2969|Biegnij, mały stworku! Bądź wolny! Dokądkolwiek pragnie twoje złodziejskie serduszko!
+2970|Znając moje szczęście, cokolwiek ta mała bestia właśnie ukradła,
+2971|za minutę czy dwie będzie mi strasznie potrzebne.
+2972|Sezamie, otwórz się.
+2973|Przykro mi, przyjacielu, ale twój domek dostanie dużą bramę.
+2974|Chyba już się tam przecisnę.
+2975|Wszystko ma swoje miejsce i wszystko na swoim miejscu.
+2976|Mam cię.
+2977|Jeśli cię wypuszczę, pobiegniesz tam, gdzie chowasz ładne, błyszczące części maszyn.
+2978|Pytanie tylko, jak mam za tobą trafić?
+2979|Świecący kształt osadzony chyba w panelu.
+2980|Tam jest laboratorium.
+2981|Co za cudowny sposób podróżowania.
+2982|Gdzie jest kolejka?!
+2983|Sterowanie musiało się spalić, gdy włączyła się maszyna Oka.
+2984|Świetnie. Utknąłem.
+2985|Te kości stwardniały razem ze skałą.
+2986|Jakiś eksperyment?
+2987|dziwny przedmiot
+2988|obce urządzenie
+2989|Wygląda na to, że te klapy jakoś się otwierają.
+2990|Stąd wychodzi promień maszyny.
+2991|Nie wiem, co zrobić z tym urządzeniem.
+2992|To musi włączać całą maszynę.
+2993|Nie wiem, jak to obsługiwać.
+2994|przyrządy
+2995|Biedna, dobra Maggie.
+2996|To rząd kryształowych urządzeń.
+2997|Chyba niczego tu nie brakuje.
+2998|konsola
+2999|Część maszyny?
+3000|Upominek z przyjęcia?
+3001|Niemal hipnotyzuje.
+3002|laboratorium
+3003|kolejka do katedry
+3004|iglica katedry
+3005|Wygląda na jakąś dużą maszynę.
+3006|Coś takiego widziałem na ekspozycji w muzeum.
+3007|Ta maszyna była największym osiągnięciem wynalazcy.
+3008|Co ona robi?
+3009|Nie mam bladego pojęcia.
+3010|Myślisz, że może nas odesłać do domu?
+3011|Na razie nie robi nic.
+3012|O nie!
+3013|Low!
+3014|Błagałem cię!
+3015|Część pasuje idealnie, ale maszyna nadal nic nie robi.
+3016|Jest tu miejsce w sam raz na kryształy życia, pamiętasz?
+3017|A w ogóle zauważyłeś?
+3018|Myślisz, że do działania potrzebuje kryształu życia?
+3019|Świetnie.
+3020|Brink właśnie ukradł wszystkie.
+3021|Ukradł twoje, ale nie mój.
+3022|Mam jeden.
+3023|Naprawdę?
+3024|Oczywiście, nosiłam go przy sobie.
+3025|Na wypadek, gdybyś zginął.
+3026|To się zdarza.
+3027|Nawet bohaterowie czasem giną.
+3028|Dobrze, daj mi go.
+3029|Włożę go do maszyny, a ty stań przy sterach na górze.
+3030|Ruszyła, ale działała tylko kilka sekund.
+3031|Chyba potrzebuje więcej niż jednego kryształu życia.
+3032|Może dwóch, może trzech, a może trzystu.
+3033|Ma je tylko Brink.
+3034|Pewnie przeczesał już wszystkie wyspy i zebrał, co się dało.
+3035|No to zaczynamy.
+3036|Zacięło się! Muszę to podważyć!
+3037|kryształ
+3038|Gdzie MY byliśmy?
+3039|Potrzebuję waszych kryształów!
+3040|Wszystkich!
+3041|Natychmiast!
+3042|Daj spokój, Brink, ilu kryształów może potrzebować jeden człowiek?
+3043|Nie dla MNIE, durnie!
+3044|Potrzebuję ich do mojej maszyny!
+3045|Dla nauki!
+3046|Do badań!
+3047|Oddajcie mi je!
+3048|Maszyny? O czym ty mówisz?
+3049|DOŚĆ gadania!
+3050|Nie pozwolę, by ktoś stanął między mną a największym osiągnięciem naukowym w dziejach!
+3051|Zostało mi tylko tych kilka kryształów, Brink, ale chętnie się podzielę, jeśli chcesz.
+3052|Niczym się nie podzieliłeś, Low.
+3053|To ja je ZABRAŁEM!
+3054|I dobrze, że ze mną nie walczyłeś.
+3055|Zabiłbym cię, żeby je zdobyć.
+3056|Spróbowałbyś.
+3057|Wy dwoje będziecie tylko przypisem w kronice moich osiągnięć!
+3058|pusta skrytka na kryształy
+3059|Chyba nie uszkodził części maszyny?
+3060|Tak, tu pasuje część, którą znaleźliśmy.
+3061|Chyba brakuje tu jakiejś części.
+3062|Jest tu luka.
+3063|Ta brakująca część to chyba sama w sobie skomplikowane urządzenie.
+3064|luka w maszynie
+3065|To chyba zabiorę ze sobą.
+3066|Pasuje, ale maszyna nadal nie działa.
+3067|Czy obcy nas okłamał?
+3068|Czy maszyna potrzebuje czegoś jeszcze?
+3069|Obcy miał rację.
+3070|To coś już zabiło jedno z nas.
+3071|Ale jest z powrotem na miejscu.
+3072|To tu nie pasuje.
+3073|Ten delikatny przyrząd wymaga konkretnej części.
+3074|Kryształ życia pasowałby tu idealnie.
+3075|W gnieździe jest kryształ.
+3076|gniazdo na kryształ
+3077|Kryształy, za które zginął Brink.
+3078|W tym gnieździe jest już kryształ.
+3079|Nie pasuje.
+3080|Jakiś ptak zbudował gniazdo dokładnie na soczewce.
+3081|Jeden porządny kopniak powinien wystarczyć.
+3082|Tego porzuconego gniazda już nie ma.
+3083|Wygląda na głodnego.
+3084|Nie podejdę do tego.
+3085|Chyba po prostu by to zjadł.
+3086|strażnik
+3087|Wybacz, ptaszku.
+3088|Musisz sobie znaleźć nowy dom.
+3089|Mogłem się domyślić, że wynalazca ma jeszcze jednego asa w rękawie.
+3090|Jeśli tam wyjdę, ten diabelski stwór mnie zje.
+3091|Kształt świeci i jest osadzony w panelu.
+3092|To była ostatnia szansa wynalazcy, żeby mnie powstrzymać.
+3093|WYJDĘ do Szóstej Czasoprzestrzeni, SPROWADZĘ mieszkańców tego świata do domu, a oni ZBUDUJĄ mi statek, który zabierze mnie na Ziemię.
+3094|Kryształowa Forma
+3095|To musi być portal do Szóstej Czasoprzestrzeni.
+3096|portal
+3097|Mój lud znów ma swoje ciała, swoje kości, swoje życie.
+3098|Mamy u ciebie wielki dług, komandorze Low.
+3099|Chcę tylko... teraz, gdy moi przyjaciele nie żyją... wrócić na Ziemię i opowiedzieć, jak zginęli.
+3100|Czemu nie mieliby sami opowiedzieć swojej historii?
+3101|Chciałbym!
+3102|TY znałeś drogę do domu, lecz ja znam wszystkie inne ścieżki czasu i przestrzeni.
+3103|Czekaj! Nie wracaj tam...
+3104|Przyniosłem ci dar.
+3105|Maggie! Brink! Znów żyjecie!
+3106|Byliśmy zagubieni, ale ta istota nas znalazła i sprowadziła z powrotem.
+3107|Nie wiem, czy cieszę się na TWÓJ widok, Boston!
+3108|Złamałeś daną mi obietnicę!
+3109|Przepraszam. Ja tylko... nie chciałem iść dalej bez ciebie.
+3110|Ale wiedziałeś, że to, co przywracają kryształy, nie jest życiem.
+3111|To nie byłam JA.
+3112|Ale TERAZ to ty.
+3113|Tak. No tak, to ja.
+3114|Maggie... myślałem, że straciłem cię na zawsze.
+3115|Czyli naprawdę nie próbowałeś mnie wskrzesić kryształami.
+3116|Nie... Obiecałem ci.
+3117|Poza tym to, co kryształy przywracają ze śmierci... to nie byłabyś TY.
+3118|Dotrzymałeś słowa.
+3119|A mimo to ZNALAZŁEŚ sposób, by przywrócić mnie do życia.
+3120|To nie ja, ale cieszę się, że tu jesteś.
+3121|Nie, to nasz przyjaciel.
+3122|Nie, to twoja zasługa.
+3123|Niegdyś czciliśmy wielkiego wynalazcę, bo otworzył drzwi do niezmiennej wieczności.
+3124|Ale to TY otworzyłeś drogę z powrotem do prawdziwego życia.
+3125|Jestem tylko facetem, który chce wrócić do domu.
+3126|Mój lud już przygotowuje wielki kryształowy statek, który was tam zabierze.
+3127|Ale możemy tu wrócić, prawda?
+3128|Wy i wszyscy, którzy zechcą przybyć.
+3129|Jesteście młodym ludem, silnym, pełnym nadziei i pasji.
+3130|Możemy was wiele nauczyć, a wy macie wiele, czym możecie podzielić się z nami.
+3131|Między naszymi gatunkami już zawsze będzie przyjaźń.
+3132|Mam nadzieję, że masz rację.
+3133|Nie wszyscy ludzie są tacy, hm, MILI jak my.
+3134|Och, wiem.
+3135|Wszystkie młode gatunki są pod tym względem podobne.
+3136|Ale nie martw się.
+3137|Jeśli ktoś z waszych zacznie szukać zaczepki, rozgnieciemy go jak robaka.
+3138|Bardzo pocieszające.
+3139|Statek jest prawie gotowy.
+3140|Wracajcie do domu i opowiedzcie swojemu ludowi, czego tu dokonano.
+3141|Opowiadanie ludziom to zadanie Maggie.
+3142|A twoim było zabrać nas do domu.
+3143|Udało ci się, Boston.
+3144|Dziękuję ci, Boston.
+3145|Wszyscy ci dziękujemy, Bostonie Low.
+3146|z powrotem
+3147|Do zrobienia
+3148|Pomoc
+3149|Łączność
+3150|Ma w sobie grę.
+3151|Lądowanie na asteroidzie
+3152|newton-comm-lite
+3153|Brink. Zgłoś się. Brink.
+3154|Postanowił bawić się w chowanego.
+3155|Nie mam czasu na dziecinne zabawy.
+3156|Brink. Brink, słyszysz mnie?
+3157|Widocznie nie pozwala sobie przeszkadzać.
+3158|Brink. Zgłoś się. Jestem uwięziony!
+3159|Szum. Ten pokój musi tłumić sygnał.
+3160|Brink. Zgłoś się.
+3161|No dalej, Brink, odezwij się!
+3162|Odludek i dziwak.
+3163|Maggie. Zgłoś się. Jestem uwięziony!
+3164|Szum. Skały wokół tego pokoju muszą tłumić sygnał.
+3165|Maggie. Zgłoś się.
+3166|Zgłoś się, Maggie. Gdzie jesteś?
+3167|Mam nadzieję, że znajdę ją na czas.
+3168|Low do wahadłowca. Zgłoś się, Ken.
+3169|Low do wahadłowca. Zgłoś się, Cora.
+3170|Szum. Te skały muszą zakłócać nasze radia.
+3171|Low do Brinka. Zgłoś się, Brink.
+3172|Brink. Zgłoś się, Brink.
+3173|Brink, tu Low. Słyszysz mnie?
+3174|Tu Brink, słyszę cię.
+3175|Słyszę cię, Low. O co chodzi?
+3176|Tu Brink.
+3177|Robbins, tu Low. Słyszysz mnie?
+3178|Robbins. Zgłoś się, Robbins.
+3179|Robbins, tu Low.
+3180|Tu Robbins, słyszę cię.
+3181|Tu Robbins. O co chodzi?
+3182|Tu Robbins.
+3183|Low do Bordena, odbierasz mnie?
+3184|Borden, tu Low. Słyszysz mnie?
+3185|Borden. Zgłoś się, Borden.
+3186|Głośno i wyraźnie, szefie.
+3187|Jestem, szefie.
+3188|A jak myślisz, jak zdałem egzaminy w NASA?
+3189|Tu Borden.
+3190|Low do ładowni. Odbiór.
+3191|Miles. Zgłoś się, Miles.
+3192|Miles, tu Low. Słyszysz mnie?
+3193|Tak, tak, tak, Boston. Słucham.
+3194|Tu Miles.
+3195|Jestem, Boston. Nawijaj.
+3196|Tu Miles.
+3197|Prawie tak fajnie jak w wesołym miasteczku.
+3198|To niesamowite, że te kolejki nadal działają.
+3199|Pojemnik.
+3200|Czy nie widziałem czegoś takiego na obrazie w muzeum?
+3201|Nie, dziękuję. Materiały wybuchowe mnie denerwują.
+3202|Jeśli to jest to, co myślę, powinno dość gwałtownie reagować z wodą.
+3203|Nie będę tego zakopywał.
+3204|Nie ma do czego przywiązać przewodu.
+3205|pojemnik
+3206|Nie zostały żadne kryształy.
+3207|Ciekawe, ile razy Brink musiał obracać, żeby wszystkie stąd wynieść.
+3208|Same dają już dość światła.
+3209|Nie ma tu żadnych kryształów.
+3210|Nie działają razem.
+3211|Przywiązanie do tego przewodu mogłoby coś uszkodzić.
+3212|Nie chcę ich zakopywać. Wolę je mieć pod ręką.
+3213|Nic tu nie ma.
+3214|Kryształy z tym nie działają.
+3215|Nie działają na to berło.
+3216|Trzymaj się od nich z daleka, Low!
+3217|Te kryształy są moje.
+3218|Pomóżmy Maggie, żebym mógł wrócić do badań.
+3219|Dobrze. Dobrze. Chodźmy.
+3220|Może powinienem wziąć jeszcze jeden kryształ życia.
+3221|Na razie mam ich dość.
+3222|Wszystkie zniknęły.
+3223|kryształy życia
+3224|To była najdłuższa wizyta ducha jak dotąd.
+3225|Cały pokaz skupiał się na tej misie.
+3226|Jest pełna kryształów.
+3227|Czy to kryształy życia?
+3228|Takie jak ten, którym mnie ożywiłeś?
+3229|Na to wygląda.
+3230|Więc wszystko jest już zupełnie jasne.
+3231|To dla tych kryształów życia nas tu sprowadzili.
+3232|Odkryli tajemnicę życia i chcą się nią podzielić.
+3233|Nie PATRZYŁEŚ, Brink?
+3234|Nieważne, jakim językiem się mówi, ten duch przybrał kształt czaszki.
+3235|Ostrzegał nas, że te kryształy są niebezpieczne.
+3236|To był symbol śmierci, Low.
+3237|A jeśli są jakieś skutki uboczne?
+3238|Pomyślałeś o tym?
+3239|Skutek uboczny jest taki, że czuję się lepiej niż kiedykolwiek.
+3240|Gdybyś TY użył na sobie kryształu życia, też miałbyś tak jasny umysł jak ja i widziałbyś, że nie ma nic ważniejszego niż zdobycie tych kryształów i ich użycie!
+3241|Brink, myślę, że się mylisz.
+3242|Myślę, że musimy być ostrożni.
+3243|Ci obcy są życzliwi i dobrzy, komandorze.
+3244|Dali nam dar.
+3245|Skoro wszystko jest takie idealne, to gdzie SĄ ci obcy?
+3246|Może przeszli na wyższy poziom istnienia.
+3247|Albo wszyscy nie żyją.
+3248|Widzisz, jak słabo pracuje twój mózg?
+3249|Jak mogliby nie żyć?
+3250|Przecież WYNALEŹLI te kryształy życia!
+3251|Komandorze, żal mi ciebie.
+3252|Nadal pęta cię zwykły umysł i zwykłe lęki.
+3253|Ale czuję się zbyt dobrze, żeby się z tobą kłócić.
+3254|Wierz, w co chcesz.
+3255|Biorę tyle kryształów, ile uniosę.
+3256|Och, ja też kilka wezmę, do badań na Ziemi.
+3257|Po prostu nie będę ich UŻYWAŁ.
+3258|Ale UŻYJESZ, komandorze.
+3259|Hej, Brink.

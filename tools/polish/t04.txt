@@ -1,0 +1,380 @@
+1040|Ztutsil sloek naztla-  aweeertsa na roo mey xan
+1041|Rha zto 
+1042|Ieea klatsek- klatsek sta
+1043|Maszyna w twoim laboratorium... co ona robi?
+1044|Gdzie świecą wszystkie światła, tam otwiera Oko.
+1045|Oko
+1046|Czy 'Oko' to ten kryształ w miejscu, gdzie spotykają się świetlne mosty?
+1047|To ta maszyna stworzyła 'Oko'?
+1048|Oko widzi całą przestrzeń i czas, a dokąd sięga Oko, tam może polecieć umysł.
+1049|Czy to Oko było przejściem do miejsca, do którego odszedł twój lud?
+1050|Drzwiami, które można przekroczyć tylko w jedną stronę.
+1051|Tego nie wiesz!
+1052|Jeśli kogoś dość mocno coś wiąże z rzeczywistością...
+1053|Sądzisz, że jesteś silniejszy niż CAŁY mój lud?
+1054|Nawet oni, najsilniejsza znana rasa, nie oparli się pokusie, zanim było za późno.
+1055|Jeśli sprowadzimy twój lud do tego świata, zbudują statek, który zabierze nas na Ziemię.
+1056|To nasza jedyna szansa. Może się nie uda, ale MUSISZ pozwolić nam spróbować!
+1057|Skoro uważacie, że jesteście silniejsi i mądrzejsi niż mój lud, pozwolę wam zebrać owoc waszej pychy.
+1058|Powiem ci, jak znaleźć część, którą ukryłem, jeśli umiesz zapytać.
+1059|Ale zapłacisz więcej, niż mogłeś sobie wyobrazić.
+1060|Generator nie zadziała, jeśli w centrum nie zbiegnie się wszystkich pięć świetlnych mostów.
+1061|To ty czytałaś księgi obcych.
+1062|Co dokładnie się stanie, gdy włączymy to z odpowiednią liczbą kryształów życia?
+1063|Przeczytanie wszystkiego zajęłoby mi lata, Boston.
+1064|I nie zrozumiałam połowy z tego, co przeczytałam.
+1065|Ale ta maszyna na pewno jest niebezpieczna.
+1066|Obcy ostrzegał, że możemy zapłacić więcej, niż się spodziewamy.
+1067|Może samo włączenie maszyny nas zabije.
+1068|To znaczy, że zastawił w niej pułapkę?
+1069|To znaczy, że maszyna może czerpać nie tylko z kryształów życia.
+1070|Może wyssać życie z tego, kto jej użyje.
+1071|W takim razie to ja ją obsłużę.
+1072|Nie bądź niemądry.
+1073|Może też nie stać się nic.
+1074|Albo może zabić tego, kto NIE stoi przy sterach.
+1075|Chcę ci tylko powiedzieć...
+1076|Żadnych pożegnań.
+1077|Razem wrócimy do domu, Maggie.
+1078|Nie zamierzałam się żegnać.
+1079|Chcę tylko, żebyś mi coś obiecał.
+1080|Widziałaś, jak złamałem każdą obietnicę daną Brinkowi, i chcesz, żebym złożył kolejną tobie?
+1081|W sprawie Brinka nie dało się nic zrobić, Boston.
+1082|Wiem, że mnie dotrzymasz słowa.
+1083|Co mam obiecać?
+1084|Jeśli ja umrę, a ty przeżyjesz, nie używaj na mnie kryształów życia.
+1085|Nie wskrzeszaj mnie.
+1086|Rozumiesz?
+1087|Jesteś pewna?
+1088|Widziałam, czym stał się Brink.
+1089|Nie chcę, żeby to spotkało i mnie.
+1090|To nie byłoby ratowanie Maggie Robbins.
+1091|Stworzyłbyś potwora z moimi wspomnieniami i moją twarzą.
+1092|Nie rób tego. Obiecaj mi.
+1093|Obiecuję, Maggie.
+1094|I wzajemnie, dobrze?
+1095|Dobrze.
+1096|A teraz TY powiedz mi prawdę, Maggie.
+1097|Na pewno nigdzie nie wyczytałaś, że temu, kto stoi przy sterach tej maszyny, stanie się coś złego?
+1098|Boston, wiem tyle samo co ty o tym, co się stanie, gdy to włączę.
+1099|Jeśli kłamiesz, to naprawdę się wścieknę, Maggie.
+1100|Tak, wiem.
+1101|Boję się, że za użycie Oka zapłacimy więcej, niż się umawialiśmy.
+1102|Musimy spróbować włączyć maszynę wynalazcy.
+1103|Tylko tak się dowiemy, co robi.
+1104|No, mamy tę część.
+1105|I co, mamy przeszukać wszystkie wyspy w poszukiwaniu części, o której nawet nie wiemy, jak wygląda?
+1106|Gdzie się podziały te wszystkie pomocne wskazówki?
+1107|Wskazówki dotyczyły rzeczy, które ukryli celowo, dla bezpieczeństwa.
+1108|A jeśli tę brakującą część ukradziono?
+1109|Albo po prostu przerdzewiała?
+1110|Wtedy wszystko byłoby na nic.
+1111|Boston, ktoś wie, do czego służy brakująca część, a może nawet gdzie jest.
+1112|Ja nie wiem.
+1113|Nie mówiłam o tobie.
+1114|Mówiłam o kimś, kogo zamknięto w kryształowej piramidzie.
+1115|Gdy Oko się uruchomi, będzie przejściem do nieskończoności.
+1116|Możemy tam wejść i wyjść gdziekolwiek.
+1117|Dom, Brink.
+1118|O to w tym wszystkim chodzi: wrócić do domu ze wszystkim, co znaleźliśmy.
+1119|Potrzebujemy tylko dość kryształów życia, żeby to ruszyło.
+1120|Nie dam wam żadnych kryształów życia.
+1121|Masz mnie za głupca?
+1122|Wszystko, co mówisz, to kłamstwo.
+1123|Oboje jesteście zwierzętami, ofiarami swoich najniższych instynktów.
+1124|To bezwartościowa zabawka w porównaniu z tym, nad czym pracuję.
+1125|Widziałeś tę wielką maszynę w laboratorium?
+1126|Jak ci idzie wydobywanie danych?
+1127|Wydobywam. Tylko nie rozumiem.
+1128|Ale jesteś raczej pewna, że to ich język.
+1129|Tak jak to twoje muzeum, biblioteka miała chyba służyć wielu różnym gatunkom.
+1130|Możliwe, że ten język zaprojektowano specjalnie tak, by łatwo go było przetłumaczyć.
+1131|Skoro to łatwe, czemu trwa tak długo?
+1132|Łatwe w porównaniu z tłumaczeniem prawdziwie obcego języka, którego nigdy się nie słyszało.
+1133|Daj mi odetchnąć, Boston.
+1134|Chyba rozgryzłam parę symboli, ale muszę to sprawdzić i zobaczyć, czy ma sens.
+1135|Myślę, że może powinniśmy znów połączyć siły.
+1136|Po co? Moim zdaniem odpowiedź, jak wrócić do domu, jest tutaj, na tych ekranach.
+1137|Ty idź zwiedzać jak dotąd, a ja popracuję nad naszym powrotem.
+1138|Kiedy to rozgryzę, zabiorę cię ze sobą za darmo.
+1139|Maggie, w sprawie biblioteki...
+1140|To naprawdę zły moment, Boston!
+1141|Nadal nie mogę uwierzyć, że odczytałaś obcy język.
+1142|Nie mówiłam, że mówię biegle.
+1143|I zaprojektowali go tak, żeby obcy tacy jak ja mogli go odczytać.
+1144|Maggie znalazła bibliotekę, a przynajmniej tak nam się wydaje.
+1145|Umie już czytać w tym języku?
+1146|Pracuje nad tym. Sterowanie biblioteką JUŻ opanowała.
+1147|Cóż, nawet jeśli nie znajdziemy drogi do domu, może przynajmniej dowie się dość, żebyśmy tu przeżyli.
+1148|Maggie dobrze idzie wydobywanie danych.
+1149|No to porozmawiaj o tym z Maggie.
+1150|Maggie już prawie miała mi powiedzieć, co znaczą inskrypcje w bibliotece.
+1151|Rozumiesz, co to znaczy?
+1152|Tak, będziesz mógł wypożyczać z biblioteki fantastykę obcych i miło spędzać czas.
+1153|Naprawdę nie obchodzi cię nic oprócz ciebie, prawda?
+1154|Obchodzi mnie coś znacznie ważniejszego niż WSZYSCY my, marni ludzie.
+1155|Maggie Robbins z mojej załogi uczy się w bibliotece waszego języka.
+1156|Naprawdę chcemy nauczyć się od was wszystkiego, co możliwe.
+1157|Język biblioteki to było wielkie osiągnięcie.
+1158|Był tak jasny i zaskakująco łatwy do nauczenia.
+1159|Im większa myśl, tym prostszy i jaśniejszy język, by ją wyrazić.
+1160|Gdybyśmy mogli przeczytać wszystko w bibliotece, czego byśmy się dowiedzieli?
+1161|Wszystkiego, co kiedykolwiek wiedziałem ja i mój lud.
+1162|I tego, że na końcu byliśmy wciąż tacy sami jak wtedy, gdy nie wiedzieliśmy nic.
+1163|Myślisz, że można wskrzesić zmarłego?
+1164|Duchowo tak. Widziałam wiele takich obrzędów.
+1165|Fizycznie przywrócić do życia? Nie wiem.
+1166|Dlaczego pytasz?
+1167|Och, pewnie nic takiego.
+1168|W tych kryształach jest chyba jakiś fluorescencyjny płyn.
+1169|Jak kryształ może przywrócić zmarłego do życia?
+1170|Nie jestem ekspertem, ale pewna patolog powiedziała mi, że nawet w tak krótkim czasie, w jakim Brink był martwy, komórki ciała ulegają nieodwracalnym uszkodzeniom.
+1171|Zwłaszcza komórki mózgu.
+1172|Chyba niczego nie zapomniał.
+1173|Można się zastanawiać, czy pamięć nie jest gdzie indziej, a mózg tylko ją odczytuje.
+1174|Jak to gdzie indziej?
+1175|Nawet nie W ciele.
+1176|Pomyśl o tym.
+1177|Chciałbym wiedzieć, jak działają te kryształy życia.
+1178|Brink pewnie właśnie używa ich na sobie.
+1179|I ma po nich odlot.
+1180|Mam tylko nadzieję, że się nie zabija.
+1181|Może 'kryształ życia' to niewłaściwa nazwa.
+1182|I czego jeszcze dowiedziałeś się o kryształach?
+1183|Oby to był twój sposób na odwrócenie mojej uwagi, a w tym czasie wymyślasz, jak...
+1184|MNIE STĄD WYCIĄGNĄĆ!!!
+1185|Widząc, co zrobiły z Brinkiem, lepiej się dobrze zastanówmy, zanim zaczniemy je kopiować na Ziemi.
+1186|Nie martw się. Pewnie nigdy tam nie wrócimy.
+1187|A nawet jeśli, wątpię, by ktokolwiek zdołał rozgryźć tę obcą naukę.
+1188|Jak myślisz, jakie są szanse, że naukowcy na Ziemi^
+1189|^rozgryzą te kryształy życia i zrobią następne?
+1190|Muszą i już.
+1191|Nie masz pojęcia, jak to dobrze czuć taką SIŁĘ płynącą przez ciało.
+1192|I nie tylko przez ciało.
+1193|Nigdy nie miałem tak jasnego umysłu.
+1194|Musimy znaleźć więcej tych kryształów. Coraz więcej.
+1195|Martwię się, że te kryształy życia mogą mieć skutki uboczne.
+1196|Jedyny skutek uboczny to zazdrość tych, którzy ich nie używali.
+1197|Użyłeś ich więcej?
+1198|Ich wpływ na zdrowie i inteligencję rośnie z każdym użyciem.
+1199|A ich wpływ na zdrowe zmysły?
+1200|Te kryształy życia to najważniejsza technologia, jaką kiedykolwiek stworzono.
+1201|Są odpowiedzią na wszystko.
+1202|Kryształy życia mają skutki uboczne, Brink.
+1203|Zmieniają osobowość.
+1204|Chyba przez nie wariujesz.
+1205|Tak, biedni, ciemni głupcy, brnący przez błoto gorszych umysłów^
+1206|ONI patrzą na geniusz i nazywają go obłędem!
+1207|Te kryształy życia.
+1208|Mam nadzieję, że nie szkodzi, że trochę je sobie pożyczyliśmy.
+1209|To znaczy, dobrze się stało, nie? Bo oto jesteś.
+1210|Czy to ty wynalazłeś kryształy życia?
+1211|Wskrzeszanie zmarłych to największe osiągnięcie, jakie widzieliśmy.
+1212|Co wskrzesza zmarłych, może upodlić żywych.
+1213|Czy kryształy mają skutki uboczne?
+1214|Kryształy nie tworzą życia, tylko niewolnika.
+1215|Czyli gdy kryształy cię przywracają, naprawdę nie żyjesz?
+1216|Odnawiają komórki i narządy, lecz zabierają wszystko, dla czego warto było żyć.
+1217|Więc dlaczego je stworzyłeś?
+1218|Nasze społeczeństwo opętała myśl o życiu wiecznym.
+1219|Nie doceniłem, jak silna i groźna jest ta obsesja.
+1220|Kryształy to mój drugi najgorszy błąd.
+1221|Maggie, znalazłem płytę podobną do tych z asteroidy, które nas tu wysłały.
+1222|Maggie, znalazłem płyty podobne do tych z asteroidy, które nas tu wysłały.
+1223|Kto wie, może każda taka płyta wyśle nas na drugi koniec galaktyki.
+1224|Umówmy się tak: ja szukam kolejnych, a ty odczytujesz język, żebyśmy mieli instrukcję.
+1225|Świetnie. Ty szukasz metalowych rzeczy leżących na ziemi, a ja odczytuję całkiem obcy język, nie wiedząc, jak myślą ani o czym piszą.
+1226|Tak, to sprawiedliwy podział pracy.
+1227|Nadal szukam tych płyt, Maggie.
+1228|To przy okazji poszukaj dużego, soczystego steku.
+1229|Albo, bo nie jestem wybredna, dobrej sałatki czy choćby paru winogron.
+1230|Maggie, co do płyt, mam teorię...
+1231|Dowiedziałaś się czegoś o tych metalowych płytach?
+1232|Wszystkie te kształty mają znaczenie w ich piśmie.
+1233|Są też ważnymi symbolami w ich kulturze.
+1234|Ale nie masz pojęcia, co mają wspólnego z nawigacją, prawda?
+1235|Zgadza się, w tej sprawie nie mam bladego pojęcia.
+1236|Wypatruj metalowych płyt podobnych do tych, które znaleźliśmy na Attili.
+1237|Myślę, że właściwe będą pasować do trójkątnej wnęki w węźle.
+1238|A jeśli będą pasować, to co się stanie?
+1239|Nie mam pojęcia, Brink. Ale i tak warto ich poszukać.
+1240|Znalazłem kilka tych metalowych płyt.
+1241|Gdy będziemy mieć wszystkie, może wrócimy do domu.
+1242|Pamiętasz dom, prawda, Brink?
+1243|Ziemia? Rodzina? Przyjaciele? Jedzenie?
+1244|Świetnie ci idzie, komandorze Low. Koniecznie znajdź resztę metalowych płyt.
+1245|Idź szybko.
+1246|Idź JUŻ.
+1247|Zbieram te metalowe płyty, bo myślimy, że to sterowanie podobne do tego, które nas tu przeniosło, ale naprawdę nie wiem.
+1248|Czy pomogą nam wrócić do domu?
+1249|Te metalowe płyty, które znaleźliśmy.
+1250|Czym są?
+1251|Są władzą i mocą.
+1252|Każdy kształt ma znaczenie.
+1253|A gdy się je połączy, zyskują nowe.
+1254|Co się stanie, gdy włożymy płyty sterujące do trójkąta?
+1255|Otworzycie drzwi do piękna bez granic i kłopotów bez końca.
+1256|Płyty sterujące, które tu znaleźliśmy, otworzyły tylko drzwi do laboratorium.
+1257|Mam nadzieję, że nie byliście zbyt zawiedzeni.
+1258|Czyli płyty sterujące były bezwartościowe?
+1259|Jeśli to, co było za drzwiami, nie ma dla was wartości, to i płyty, które je otworzyły, są bezwartościowe.
+1260|Powiedzenie 'stąd się tam nie dojedzie' nabiera nowego sensu.
+1261|Teraz już się tam dostaniemy, Boston.
+1262|Inskrypcja mówiła, że coś ukryto.
+1263|Założę się, że właśnie na tej wyspie, cokolwiek to jest.
+1264|A gdybym NIE zauważył tej inskrypcji i nie zabrał jej ze sobą?
+1265|Moglibyśmy się tu błąkać aż do śmierci i nigdy nie znaleźć tej wyspy.
+1266|Ukrywają ją.
+1267|A potem pomagają nam ją znaleźć.
+1268|Kto zrozumie, dlaczego obcy robią to, co robią?
+1269|Może to sprawdzian naszej inteligencji.
+1270|Albo głupiego szczęścia.
+1271|Albo wytrwałości.
+1272|Wyspa, którą znaleźliśmy... gdzie była ukryta?
+1273|Opuściła tę rzeczywistość, ale tylko odrobinę.
+1274|Może wrócić, bo nigdy nie odeszła całkiem.
+1275|Wyspa wchodzi do naszej rzeczywistości i z niej wychodzi?
+1276|Z każdym przejściem traci materię.
+1277|Myśleliśmy, że zabierzemy nasz świat do Szóstej Czasoprzestrzeni.
+1278|Nie dało się.
+1279|Kiedy coś opuszcza naszą rzeczywistość, dokąd trafia?
+1280|Tam, gdzie czas jest nieskończony we wszystkich kierunkach.
+1281|Lecz ponieważ nie płynie po jednej linii, nie da się go przewidzieć ani opanować.
+1282|Ci, którzy tam odchodzą, nie mogą niczego zmienić.
+1283|Są już na zawsze tylko obserwatorami.
+1284|Co sądzisz o naszym archeologu, Brinku?
+1285|Jego doświadczenie robi na mnie wielkie wrażenie.
+1286|Kierował zespołem Służby Geologicznej USA, który opracował mapę Wenus.
+1287|Dokładnie obejrzy asteroidę, by mieć pewność, że wybrane punkty detonacji są odpowiednie.
+1288|Mam nadzieję, że Brink naprawdę sprawdził położenie ładunków.
+1289|To zawodowiec, komandorze. Na pewno dobrze to zrobił.
+1290|Wygląda na to, że Brink idealnie rozmieścił ładunki.
+1291|Tak, komandorze. Misja się powiodła.
+1292|Cieszę się, że zabraliśmy doktora Brinka.
+1293|Jego wiedza staje się tu coraz ważniejsza.
+1294|Chyba naprawdę podoba mu się ta część misji.
+1295|Liczę, że doktor Brink zrozumie, na co patrzymy.
+1296|Cokolwiek to jest.
+1297|Maggie, czy twoim zdaniem z Brinkiem wszystko w porządku?
+1298|Na razie wygląda dobrze.
+1299|Nic mi nie jest, komandorze. Dziękuję za troskę.
+1300|Wszyscy musimy na siebie uważać.
+1301|Przykro mi, że Brink nie żyje.
+1302|Ale nie uważam, żebyś słusznie mnie o to obwiniała.
+1303|Nie obwiniam cię.
+1304|Rozdzielanie się nie jest bezpieczne.
+1305|Trzymanie się razem też nie.
+1306|Szczerze mówiąc, Boston, tu w ogóle nie jest bezpiecznie.
+1307|Przykro mi, że nie umiem zapobiec każdemu wypadkowi.
+1308|Ale to nie znaczy, że nie lepiej trzymać się razem.
+1309|Możesz przestać brać to do siebie, Boston?
+1310|Robię, co mogę, by odczytać te inskrypcje, których tu wszędzie pełno.
+1311|Byłbyś w tym dobry?
+1312|Więc proszę, rób to, w czym jesteś dobry, a ja zostanę tu i zajmę się tym, w czym dobra jestem ja.
+1313|Na przykład wymyśl, jak włączyć tu światło.
+1314|Mnie też przestraszyła śmierć Brinka, Maggie.
+1315|Cóż, MNIE nie przestraszyła.
+1316|Widziałam już, jak ludzie umierają, Boston.
+1317|Pisałam o terroryzmie, o egzekucjach, o wojnach.
+1318|Czyli mówisz, że to dla ciebie zwykłe zlecenie.
+1319|Lot promem, żeby zmienić kurs Attili, to było zwykłe zlecenie.
+1320|Nikt mnie nie pytał, czy chcę lecieć do obcego świata, z którego może nie być powrotu.
+1321|Nikt nie wiedział.
+1322|Spodziewałeś się CZEGOŚ obcego, Boston, i nie powiedziałeś MI!
+1323|A gdybyś WIEDZIAŁA? Wszystko?
+1324|O przylocie tutaj. O tym, że utkniemy. O śmierci Brinka.
+1325|Och, zamknij się, Boston.
+1326|I tak byś poleciała, prawda?
+1327|Nie masz czegoś pożytecznego do roboty?
+1328|Brink nadal nie żyje.
+1329|Dzięki za meldunek.
+1330|Brink znów żyje!
+1331|Nie mogę w to uwierzyć.
+1332|Ja też nie. Mam nadzieję, że to ten sam człowiek.
+1333|Czy ktoś widział tego chłopca?
+1334|Co?
+1335|Nic.
+1336|Brink zachowywał się dość dziwnie, zanim poszedł własną drogą.
+1337|Może te kryształy mają jakieś skutki uboczne.
+1338|A może po prostu chce pobyć sam.
+1339|Brink nadal biega gdzieś na wolności.
+1340|To może powinieneś go znaleźć.
+1341|Tak jak to idzie, może będzie trzeba was obu, żeby mnie stąd wyciągnąć.
+1342|Brink ma teraz silną motywację, żeby pomóc mi cię uratować, bo mam jego kryształy.
+1343|Bystrze to wymyśliłeś...
+1344|Jaki następny ruch, mózgowcu?
+1345|Masz pomysł, jak uwolnić Brinka ze szczeliny?
+1346|Oprócz ciągnięcia? Nie.
+1347|Odcięcie mu ręki to dość drastyczne... Mam nadzieję, że nie będzie trzeba.
+1348|Powinniśmy znaleźć Brinka i wyciągnąć go z tarapatów.
+1349|To dość ironiczne.
+1350|Brink potrzebuje NASZEJ pomocy.
+1351|Martwię się o Brinka, ale nie mogę się na niego nie złościć.
+1352|Zbzikował, oszalał, odbiło mu z chciwości.
+1353|Nie jest sobą. To przez te przeklęte kryształy.
+1354|Biedny Brink. Jedna nędzna śmierć nie wystarczyła.
+1355|To, co umarło za drugim razem, nie było Brinkiem.
+1356|To było zło kryształów w ciele Brinka.
+1357|Maggie, Brink uciekł.
+1358|Zachowywał się nieracjonalnie, gdy znaleźliśmy duży zapas kryształów życia. Boję się, że to uzależnia.
+1359|Albo zmieniło jego osobowość.
+1360|Duch próbował nas ostrzec, ale Brink był zbyt pewny siebie, by słuchać dobrych rad.
+1361|Kiedy tylko to miejsce zaczyna wyglądać przyjaźnie, znajduje nowe sposoby, by być groźne.
+1362|Tak czy inaczej, idę dalej bez niego. Nic innego nie przychodzi mi do głowy.
+1363|Będę co jakiś czas próbował się z nim połączyć. Może zechce porozmawiać.
+1364|Dzięki, Maggie.
+1365|Co ty...
+1366|W sprawie...
+1367|Możesz mi powiedzieć...
+1368|Nie mam czasu na głupie rozmowy o niczym.
+1369|Ty kłamliwy, złodziejski, oszukańczy...
+1370|^szumowinożerny, psolubny, ślinobrodny...
+1371|^pająkojadzie, kozotulu, gnojosmarze...
+1372|^świniocałusie, żabołyku, błotogryzie...
+1373|^krowoprzewracaczu, kiblomyju, przeżuwaczu...
+1374|^oknomyju, półgłówku, lizusie...
+1375|^robakomózgi, kurzosercy, baraniolubny...
+1376|^nikczemny, niegodny zaufania, wstrętny człowieku.
+1377|Co sądzisz o naszej gwiazdorskiej reporterce?
+1378|To bardzo niezwykłe, zabierać reporterkę na misję kosmiczną.
+1379|Ale jest bardzo zdolna. I pisze ciekawe artykuły.
+1380|Co sądzisz o pannie Robbins?
+1381|Obecność reporterki jest trochę kłopotliwa teraz, gdy zmieniły się parametry misji.
+1382|Ale jestem pewien, że zachowa się profesjonalnie.
+1383|Brink, jak twoim zdaniem trzyma się Maggie?
+1384|Chyba dobrze, komandorze.
+1385|Nic mi nie jest.
+1386|Myślisz, że Maggie nauczy się obcego języka?
+1387|Ma świetną intuicję. Gdyby użyła kryształu, nauczyłaby się wszystkiego.
+1388|Maggie martwi się o ciebie.
+1389|No dobrze, ja też.
+1390|Nic mi nie jest, komandorze.
+1391|Nigdy nie czułem się lepiej.
+1392|Ale my tylko...
+1393|NIC MI NIE JEST!!
+1394|Maggie ma kłopoty.
+1395|Jest uwięziona i musimy ją uratować, zanim jakiś ohydny stwór zje ją na obiad.
+1396|Przykro mi to słyszeć.
+1397|Będzie mi bardzo brakowało Maggie.
+1398|Jak się trzyma Maggie?
+1399|W porządku, komandorze, jak na kogoś, kto wisi w pajęczynie.
+1400|Dzięki, że pomogłeś mi uratować Maggie.
+1401|Już mnie nagrodziłeś, dając się tak łatwo nabrać, komandorze.
+1402|To Świnka.
+1403|Klucz służy do uzbrajania ładunków jądrowych, nie Świnki.
+1404|Dobrze widzę Świnkę.
+1405|Latająca Świnka
+1406|To swobodnie unosząca się skrzynia NASA z wyposażeniem tej misji.
+1407|Pieszczotliwie nazywamy ją 'Latającą Świnką'.
+1408|Specjalistka Miles musi ją uwolnić zdalnym ramieniem.
+1409|Tego nie mogę uzbroić.
+1410|Ten klucz jest do ładunków jądrowych w Śwince.
+1411|skrzynia z narzędziami
+1412|Główny cel naszej misji.
+1413|asteroida
+1414|To klucz do uzbrajania ładunków.
+1415|Lepiej go zatrzymaj.
+1416|To tylko klucz uzbrajający, komandorze.
+1417|Nie będę uzbrajał latarki.
+1418|Mam zwyczaj nie uzbrajać swojego komputera osobistego.
+1419|Klucz uzbrajający tu nie zadziała.

@@ -1,0 +1,142 @@
+Continue|Kontynuuj
+New Game|Nowa gra
+Load Game|Wczytaj grę
+Save Game|Zapisz grę
+Resume|Wróć do gry
+Options|Opcje
+Controls|Sterowanie
+Credits|Autorzy
+Quit|Zakończ
+Back|Wstecz
+No|Nie
+Yes, replace it|Tak, zastąp
+Yes, delete it|Tak, usuń
+Yes, quit|Tak, zakończ
+Replace this saved game?|Zastąpić ten zapis?
+Delete this saved game for good?|Usunąć ten zapis na dobre?
+Quit? Unsaved progress is lost.|Zakończyć? Niezapisane postępy przepadną.
+New saved game|Nowy zapis
+Keep all others|Pozostałe zostaną
+Autosave|Zapis automatyczny
+Quick save|Szybki zapis
+Nothing saved yet|Nie ma jeszcze zapisów
+Played|Czas gry
+Saved game %d|Zapis %d
+load|wczytaj
+save|zapisz
+delete|usuń
+back|wstecz
+All places are taken. Replace or delete a saved game.|Wszystkie miejsca są zajęte. Zastąp lub usuń któryś zapis.
+Language|Język
+Of everything that is written. The voices are always English.|Wszystkich napisów. Głosy są zawsze angielskie.
+Graphics|Grafika
+Modern pixel art, a painted look, true pixel art with big square pixels, or the untouched picture from 1995.|Nowoczesny pixel art, malowany obraz, prawdziwy pixel art z dużymi pikselami albo oryginał z 1995 roku.
+Modern pixel art|Nowoczesny pixel art
+Painted HD|Malowany HD
+True pixel art|Prawdziwy pixel art
+Original 1995|Oryginał 1995
+Movie format|Format filmów
+16:9 widescreen|16:9, cały ekran
+4:3 original|4:3, oryginał
+16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.|16:9 wypełnia ekran, z kadrem dobranym do każdego ujęcia. 4:3 pokazuje cały obraz z 1995 roku.
+Movie motion|Płynność filmów
+60 fps|60 kl./s
+Original|Oryginalna
+Adds the frames between those of 1995, so that movies run as smoothly as the game.|Dodaje klatki między tymi z 1995 roku, żeby filmy były tak płynne jak gra.
+Light, shadows and particles|Światło, cienie i cząsteczki
+Light from lamps and crystals, shadows under the crew, dust in the air.|Światło lamp i kryształów, cienie załogi, pył w powietrzu.
+Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.|Światło lamp, kryształów i słońca, prawdziwe cienie, ruch wody, pył w powietrzu.
+Narrow places|Wąskie miejsca
+Fill the screen|Wypełnij ekran
+Whole picture|Cały obraz
+A few rooms are not wide enough for your display.|Kilka miejsc jest węższych niż twój ekran.
+Full screen|Pełny ekran
+Alt + Enter does the same.|To samo robi Alt + Enter.
+On|Włączone
+Off|Wyłączone
+Music|Muzyka
+Voices|Głosy
+Effects|Efekty
+Remastered sound|Ulepszony dźwięk
+Deeper bass, clearer voices, wider stereo.|Głębszy bas, wyraźniejsze głosy, szersze stereo.
+Dialogue|Dialogi
+Voices, subtitles, or both.|Głosy, napisy albo jedno i drugie.
+Subtitles only|Tylko napisy
+Voices and subtitles|Głosy i napisy
+Voices only|Tylko głosy
+Text speed|Tempo tekstu
+How long subtitles stay when there is no voice.|Jak długo widać napisy, gdy nie ma głosu.
+Large subtitles|Duże napisy
+Subtitles in a clear, large font at the bottom of the screen.|Napisy dużą, wyraźną czcionką na dole ekranu.
+Names under the cursor|Nazwy pod kursorem
+Hold Tab to see everything in the room at once.|Przytrzymaj Tab, żeby zobaczyć wszystko naraz.
+Gamepad vibration|Wibracje pada
+Feel it when the ground shakes.|Poczuj, gdy ziemia się trzęsie.
+Use the graphics card|Użyj karty graficznej
+Computes the finer picture. Takes effect at the next start.|Oblicza dokładniejszy obraz. Działa od następnego uruchomienia.
+Press any button to go on|Naciśnij dowolny przycisk
+Press any key to go on|Naciśnij dowolny klawisz
+Dialogue log|Dziennik dialogów
+Nobody has said anything yet.|Nikt jeszcze nic nie powiedział.
+Mouse left / right|Mysz: lewy / prawy
+Walk, use / inventory|Idź, użyj / ekwipunek
+W A S D, arrows|W A S D, strzałki
+Left stick, D-pad|Lewa gałka, krzyżak
+Walk directly|Bezpośrednie chodzenie
+Double click, Shift|Dwuklik, Shift
+Stick all the way, LT|Gałka do końca, LT
+Stick all the way, L2|Gałka do końca, L2
+Run|Bieg
+Mouse|Mysz
+Right stick|Prawa gałka
+Move the cursor|Ruch kursora
+Tab (hold)|Tab (przytrzymaj)
+Show everything you can use|Pokaż wszystko, czego można użyć
+Cursor to previous / next object|Kursor na poprzedni / następny obiekt
+Skip one line of dialogue|Pomiń jedną kwestię
+Skip the scene, otherwise menu|Pomiń scenę, a poza nią menu
+F (hold)|F (przytrzymaj)
+Fast forward|Przyspieszenie
+Menu, save and load|Menu, zapis i wczytanie
+This page|Ta strona
+Quick save / quick load|Szybki zapis / wczytanie
+Movies 16:9 or 4:3, narrow places|Filmy 16:9 lub 4:3, wąskie miejsca
+Large subtitles / names under the cursor|Duże napisy / nazwy pod kursorem
+Graphics style / lighting, shadows, particles|Styl grafiki / światło, cienie, cząsteczki
+Window / full screen|Okno / pełny ekran
+Cross / Square|Krzyżyk / Kwadrat
+Triangle|Trójkąt
+Circle|Kółko
+Graphics: Modern pixel art|Grafika: nowoczesny pixel art
+Graphics: Painted HD|Grafika: malowana HD
+Graphics: True pixel art|Grafika: prawdziwy pixel art
+Graphics: Original 1995|Grafika: oryginał 1995
+Cannot save right now|Teraz nie można zapisać
+There is no quick save|Nie ma szybkiego zapisu
+Lighting, shadows, particles: on|Światło, cienie, cząsteczki: włączone
+Lighting, shadows, particles: off|Światło, cienie, cząsteczki: wyłączone
+Sound: remastered|Dźwięk: ulepszony
+Sound: original|Dźwięk: oryginalny
+Names under the cursor: on|Nazwy pod kursorem: włączone
+Names under the cursor: off|Nazwy pod kursorem: wyłączone
+Movies: full screen|Filmy: pełny ekran
+Movies: original 4:3 picture|Filmy: oryginalny obraz 4:3
+Narrow places: fill the screen|Wąskie miejsca: wypełnij ekran
+Narrow places: whole picture|Wąskie miejsca: cały obraz
+Large subtitles: on|Duże napisy: włączone
+Large subtitles: off|Duże napisy: wyłączone
+Getting the title from your copy of the game...|Pobieram logo z twojej kopii gry...
+Game saved|Gra zapisana
+Paused|Pauza
+Gamepad connected|Podłączono pad
+Gamepad disconnected|Odłączono pad
+The game could not be saved. Is the disk full or write protected?|Nie udało się zapisać gry. Czy dysk jest pełny albo zabezpieczony?
+This saved game could not be loaded.|Nie udało się wczytać tego zapisu.
+Created by LucasArts Entertainment Company, 1995. The Dig is a trademark of its owner. All pictures, music, voices and movies come from your own copy of the game.|Stworzone przez LucasArts Entertainment Company, 1995. The Dig jest znakiem towarowym swojego właściciela. Cała grafika, muzyka, głosy i filmy pochodzą z twojej kopii gry.
+A fan project, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.|Projekt fanowski, niezwiązany z właścicielem gry. Bezpłatny i niezawierający niczego z samej gry.
+Engine|Silnik
+A modified version of ScummVM 2026.4.0, copyright the ScummVM Team. Free software under the GNU General Public License, version 3 or later. The source code of all changes comes with the program.|Zmodyfikowany ScummVM 2026.4.0, prawa autorskie: zespół ScummVM. Wolne oprogramowanie na licencji GNU GPL w wersji 3 lub nowszej. Kod źródłowy wszystkich zmian jest dołączony.
+Image network|Sieć neuronowa obrazu
+Real-ESRGAN by Xintao Wang and others (BSD licence), run by ncnn from Tencent (BSD licence).|Real-ESRGAN, Xintao Wang i inni (licencja BSD), uruchamiana przez ncnn firmy Tencent (licencja BSD).
+Fonts|Czcionki
+Noto by Google and Liberation by Red Hat (SIL Open Font License).|Noto firmy Google i Liberation firmy Red Hat (SIL Open Font License).

@@ -1,0 +1,330 @@
+0|To mój osobisty asystent cyfrowy Pen Ultimate.
+1|To mój osobisty asystent cyfrowy.
+2|To model T-1000.
+3|To mój Pen Ultimate.
+4|To nic nie da.
+5|To twój osobisty asystent cyfrowy.
+6|Twój palmtop chyba działa.
+7|Mój Pen Ultimate nie współpracuje z tą obcą technologią.
+8|Nie da się podłączyć przewodu do mojego Pen Ultimate.
+9|Mój Pen Ultimate z tym nie działa.
+10|Pen Ultimate
+11|Pauza. Naciśnij SPACJĘ, aby kontynuować.
+12|Na pewno zacząć od nowa? (Y/N)Y
+13|Na pewno zakończyć? (Y/N)Y
+14|c:\dig
+15|Zapisz
+16|Wczytaj
+17|Graj
+18|Anuluj
+19|Koniec
+20|OK
+21|Musisz podać nazwę
+22|Gra NIE została zapisana
+23|Gra NIE została wczytana
+24|Zapisuję '%s'
+25|Wczytuję '%s'
+26|Nazwij ZAPIS gry
+27|Wybierz grę do WCZYTANIA
+28|The Dig
+29|Muzyka
+30|Głosy
+31|Efekty
+32|wyłączone
+33|Tempo tekstu
+34|Pokaż tekst
+35|Muzyka z dysku
+36|Zastąpić ten zapis gry? (Y/N)Y
+37|Uwaga! Za mało wolnej pamięci!
+38|Odłóż
+39|Użyj
+40|Pokaż %6% komuś: %6%
+41|%7% %6% na: %6%
+42|To nic nie da.
+43|Tych dwóch rzeczy nie da się użyć razem.
+44|Nie mogę tego użyć.
+45|Hmmm...
+46|On by tego raczej nie chciał.
+47|Ona by tego raczej nie chciała.
+48|Nie wykorzystuję ludzi bez zastanowienia.
+49|Heap%4% Mem%4% Vid%4%
+50|Wszystko w porządku?
+51|Jasne, to największy temat mojego życia.
+52|Szkoda tylko, że nie mam jak go komukolwiek przekazać.
+53|Myślisz, że właśnie uruchomiliśmy alarm?
+54|W tej chwili ucieszyłabym się nawet, gdyby aresztowała nas kosmiczna policja.
+55|Myślisz, że ta zjawa coś znaczyła?
+56|Nie wiem, ale chyba interesowało ją tamto miejsce.
+57|Odczytałaś już coś z tych napisów na ścianach?
+58|Tak, to instrukcja obsługi starego komputera.
+59|To książka kucharska.
+60|Całe to miejsce to po prostu jedna wielka kuchnia.
+61|To chyba pełne statystyki wszystkich drużyn z całego sezonu baseballowego.
+62|W takim razie z sezonu, który naprawdę się odbył.
+63|Na razie mam tylko 'SYSTEM.INI'.
+64|Mówi ci to coś?
+65|To nikomu nic nie mówi.
+66|To kompletna historia wszechświata.
+67|Okazuje się, że całość to tylko maszyna do produkcji czarnych dziur.
+68|Całe życie to po prostu wyszukana forma korozji.
+69|Tak, to zbiór 'dowcipów o ludziach'.
+70|Na przykład: 'Jak zająć człowieka na dłużej?'
+71|Odpowiedź: 'Dać mu komunikator i pozwolić w kółko zadawać to samo głupie pytanie'.
+72|Nadal wszystko gra? Jakieś kłopoty?
+73|Oprócz tego, że ktoś mi ciągle przeszkadza w pracy? Nie.
+74|Myślisz, że te kryształy miały coś wspólnego z odejściem Brinka?
+75|Kto wie, jakie mogą mieć skutki uboczne.
+76|Mimo wszystko to zdumiewające, że w ogóle działają.
+77|Maggie, jesteś ranna?
+78|Jeszcze nie, ale naprawdę chciałabym się stąd wydostać, zanim stanie się coś gorszego.
+79|Co teraz myślisz o naszej sytuacji, Maggie?
+80|Chcesz prawdy, Boston?
+81|Myślałam, że spojrzałam prawdzie w oczy, gdy zginął Brink.
+82|Ale kiedy porwał mnie ten potwór, wreszcie zrozumiałam, co znaczy być w obcym świecie.
+83|Nic tu nie pójdzie tak, jak się spodziewamy.
+84|Nie ma nawet pewności, że w ogóle JEST jakaś droga do domu.
+85|KTOŚ nam jednak pomógł. Duchy.
+86|Pomógł? One mają własne plany co do nas.
+87|Nie obchodzi ich, czy wrócimy do domu.
+88|Ale mnie obchodzi. I ciebie też. Więc się nie poddajemy.
+89|Och, wiem.
+90|Będę dalej szukać i próbować to zrozumieć.
+91|Nawet jeśli tu umrę, to przynajmniej będę coś wiedzieć o tym miejscu, zanim wykituję, prawda?
+92|To chyba jakaś pociecha.
+93|Trzymasz się jeszcze?
+94|Nic mi nie jest, Boston. Nie martw się o mnie.
+95|O czym myślisz, Maggie?
+96|O tym, że pewnie nigdy nie opublikuję tego reportażu.
+97|Podpisze się pod nim ktoś inny i to mnie naprawdę wkurzy.
+98|Jesteśmy na pozycji, Ken?
+99|Attila ma słabszą grawitację, niż myślałem, ale silniki korekcyjne to wyrównują.
+100|Mówisz, że Attila ma mniejszą masę, niż zakładaliśmy?
+101|Hej, może Attila to tylko wielka stara bańka.
+102|Skąd MAMY wiedzieć, co jest w środku asteroidy?
+103|Daj znać, jeśli zauważysz coś, co mogłoby zmienić parametry misji.
+104|Jasne, szefie.
+105|Na razie Attila śpi jak niemowlę.
+106|Myślisz, że statek wytrzyma eksplozję?
+107|Och, będziemy w bezpiecznej odległości.
+108|Chyba że jakiś wielki głaz poleci DOKŁADNIE w naszą stronę.
+109|I co wtedy?
+110|Nawet nie będziemy wiedzieć, co w nas trafiło.
+111|Jakieś wieści z Houston?
+112|Nie, stacje śledzenia meldują, że na razie wszystko w porządku.
+113|Coś nowego z Houston?
+114|Pochłaniają wszystkie dane z waszych kamer.
+115|Ale ze MNĄ jakoś o nich nie rozmawiają.
+116|Jak się trzymasz, Brink?
+117|Oprócz tego, że utknęliśmy na obcej planecie i nie wiemy, jak wrócić?
+118|Myślisz, że to była próba nawiązania z nami kontaktu?
+119|A czy to, że pociągnąłeś za przewód, było próbą kontaktu z NIMI?
+120|Przyszło ci do głowy, że gdyby chcieli się z nami skontaktować, to po prostu podeszliby i ZAGADALI?
+121|Domyślasz się, czym mogą być te rzeczy?
+122|Po pierwsze, komandorze, ja się nie domyślam.
+123|Po drugie, gdybym to robił, szybko bym wpadł na to, żeby lepiej obejrzeć miejsce, nad którym zawisła ostatnia z nich.
+124|Nadal dobrze się czujesz, Brink?
+125|Prawie warto wpadać w dziury na obcych planetach, jeśli potem człowiek czuje się tak dobrze.
+126|Nad czym tu pracujesz?
+127|Nie jesteś naukowcem. Nie masz szans tego zrozumieć.
+128|Ach, rozumiem.
+129|Potrafię rozgryźć obcą technologię, włączyć zasilanie, uruchomić kolejkę, ustawić soczewki świetlnych mostów...
+130|naprawić panele drzwi, a nawet wskrzesić martwego naukowca, ale nie, TWOJEJ pracy NIGDY nie zrozumiem.
+131|Wiem, że masz dobre intencje, komandorze, ale nie pracuję teraz na poziomie zwykłych ludzi.
+132|Co zrobimy w sprawie Maggie?
+133|Ty idź jej szukać. Ja zostaję i pracuję.
+134|Gdzie jesteś, Brink?
+135|Żebyś przyszedł mi przeszkadzać w samym środku najważniejszej pracy?
+136|Nie ma mowy.
+137|Brink, muszę ci powiedzieć, że masz objawy zaawansowanego obłędu.
+138|Jesteś paranoiczny, agresywny i pobudzony.
+139|Wiem, że mówisz to, żeby zdobyć nade mną władzę, a jeśli nie zamkniesz ust, to ja ci je zamknę!
+140|Jakie to uczucie znów żyć po tylu latach?
+141|Nie wierzę, że powiedziałem coś tak żałosnego.
+142|Słuchaj, czy możesz mi powiedzieć, jak moja załoga i ja możemy wrócić na Ziemię?
+143|Z-I-E-M-I-A, trzecia planeta od takiej niewielkiej żółtej gwiazdy, która jest gdzieś... tam... w kosmosie.
+144|Ziemianin wracać dom!
+145|Łapiesz?
+146|Jesteś Oz, wielki i potężny.
+147|Nie mam rubinowych pantofelków, ale i tak chcę wrócić do domu!
+148|Gdybym chciał tylko stać i wykrzykiwać do kogoś bzdury, kandydowałbym do Kongresu.
+149|Dlaczego twój grobowiec był tak starannie ukryty?
+150|By znalazł mnie tylko najwytrwalszy, najsprytniejszy, a więc i najgroźniejszy z gości.
+151|Dlaczego twoje ciało tak starannie zachowano?
+152|Całe zło w tym miejscu to moja wina, więc postanowiłem strzec go na zawsze.
+153|Jeśli to, co zrobiłeś, było złe, dlaczego w muzeum oddają ci taką cześć?
+154|Był czas, gdy moje dzieła uważano za dobre.
+155|Sam w to wierzyłem, inaczej nigdy bym ich nie stworzył.
+156|Jak długo tu zostaniesz?
+157|Aż naprawię ostatni ze swoich błędów albo aż kryształy życia stracą swą moc nad nędzną śmiercią.
+158|Jak idzie kampania do Kongresu bez ciebie?
+159|Cóż, mój przeciwnik żąda tyle samo czasu w kosmosie.
+160|W skafandrze czy bez?
+161|Tylko nie zawal misji, Boston, a w styczniu będę w Kongresie.
+162|Wiedz, że masz mój głos, Cora.
+163|Dopóki mój przeciwnik nie zaproponuje ci więcej pieniędzy.
+164|Tylko jeśli przeprowadzisz się do Missisipi, Boston.
+165|Może jeśli ktoś ci pomoże z dźwigniami w kabinie do głosowania.
+166|O, nauczyłeś się wreszcie stawiać krzyżyk?
+167|Głosy starzejących się astronautów mam już w kieszeni.
+168|A nawet nie dałam ci jeszcze twojego dolara!
+169|Tylko nikomu nie mów, Boston, bo przegram przez to wybory.
+170|Nic z tego, Boston, nie zrobię cię szefem NASA.
+171|Możesz na mnie głosować dwadzieścia razy, Boston, a i TAK za ciebie nie wyjdę.
+172|Założę się, że mówisz to wszystkim kandydatom.
+173|Czyli wybaczyłeś mi już tę dziurę w cewniku przy twoim pierwszym starcie?
+174|Ale jesteś słodki.
+175|Cześć, Cora. Pewnie ci smutno, że twoja ostatnia misja dobiega końca.
+176|W rządzie też jest mnóstwo pustej przestrzeni, Boston.
+177|Jak zapas tlenu?
+178|Na razie wystarcza.
+179|Ale nie na wieczność.
+180|Wykorzystajcie każdą minutę.
+181|Cora, podawałaś kiedyś liściki na lekcji?
+182|Bez przerwy, Boston.
+183|Czuję się, jakby ktoś podał mi liścik, tylko nie umiem go przeczytać.
+184|Wszystko u was w porządku?
+185|Umieramy z ciekawości, a poza tym w porządku.
+186|Masz już coś smakowitego do pierwszego artykułu?
+187|Nie piszę teraz artykułu, komandorze Low.
+188|Na razie dość tu nudno, Robbins.
+189|Mam nadzieję, że znajdziesz coś ciekawego na początek.
+190|Komandorze Low, czy robię coś nie tak?
+191|Nie, staram się tylko być miły.
+192|A ja staram się być dobrym członkiem załogi.
+193|Nie możesz choć na sekundę zapomnieć, że jestem reporterką?
+194|Chcę mieć pewność, że świetnie się bawisz, Robbins.
+195|Jestem bardzo, bardzo szczęśliwa, komandorze Low.
+196|Jakie to uczucie brać udział w udanej misji?
+197|A udała się?
+198|NASZA misja się udała, Robbins.
+199|Zrobiliśmy dokładnie to, co nam zlecono.
+200|A czy ładunki faktycznie wepchną Attilę na wysoką orbitę Ziemi, to już nie zależy od nas.
+201|Czyli nawet jeśli eksplozje zawiodą, będziesz zadowolony?
+202|Będę zadowolony, gdy świat będzie bezpieczny.
+203|Ale moja misja jest skończona, kiedy dobrze wykonam rozkazy.
+204|Nigdy nie zrozumiem umysłu wojskowego.
+205|Nie sądzę, żeby ci się to udało.
+206|Rozgryzłaś już umysł wojskowego, Robbins?
+207|Jeszcze nie, ale chyba jest spokrewniony z umysłem nastolatka.
+208|I tu się mylisz.
+209|Nastolatki właściwie nie mają umysłu.
+210|Na tym polega podobieństwo, komandorze.
+211|Skoro nie mam umysłu, może pożyczę twój.
+212|Raczej nie.
+213|I tak nie umiałbyś go obsługiwać.
+214|Jak mam się mierzyć z tobą na rozum, Robbins, skoro jestem bezbronny?
+215|Komandorze, chyba nie bierzesz tego do siebie?
+216|Myślałam, że zniesiesz trochę docinków.
+217|Od kogoś, kto ma na imię Maggie, może bym zniósł.
+218|Ale od kogoś, do kogo muszę mówić Robbins... nie wiem.
+219|Nadal jesteśmy na etapie nazwisk?
+220|Oczywiście, komandorze Low.
+221|Widzisz coś ciekawego?
+222|Tutaj wszystko jest ciekawe.
+223|Ale to Brink naprawdę rozumie, co widzi.
+224|Jeśli usunę te dziwne kamienie, to przeczytam potem, jak zdewastowałem nowy księżyc Ziemi w dziesięć minut po przybyciu?
+225|Komandorze, zawsze podejmujesz decyzje, myśląc o tym, co napisze prasa?
+226|Nigdy wcześniej nie miałem prasy na misji.
+227|Jestem równie ciekawa, co jest pod tym kamieniem.
+228|Mówi ci to coś?
+229|Mówi mi, że tajemnica wojskowa pewnie nie pozwoli naukowcom świata zbadać jednej z największych zagadek naszych czasów.
+230|Dzięki za pomoc, Robbins.
+231|Spokojnie, komandorze. Wiem, że to nie twój pomysł.
+232|Jak to się mówi?
+233|Pierwszy stopień do piekła to...?
+234|Zawsze uważałem, że to tylko wymówka tchórzy.
+235|Czyli pochwalasz ciekawość?
+236|Całe życie wtykałem nos w nie swoje sprawy.
+237|Widzisz coś ważnego?
+238|Ten pięciokąt na przeciwległej ścianie... chyba wystaje ponad powierzchnię.
+239|Jak cokół.
+240|Cokół, ale nic na nim nie stoi.
+241|Chyba że my staniemy.
+242|Jak myślisz, do czego służy to miejsce, Robbins?
+243|Jakaś świątynia?
+244|To pierwsze, co przychodzi do głowy większości antropologów amatorów.
+245|A masz lepszy pomysł?
+246|Zauważyłeś, że metalowe płyty dałoby się ułożyć tak, by dokładnie wypełniły to kwadratowe wgłębienie?
+247|I co się stanie, jeśli wypełnię płytami to kwadratowe wgłębienie?
+248|Jest tylko jeden sposób, żeby się przekonać.
+249|Dobrze widzisz asteroidę, Brink?
+250|Prawie na nic innego nie patrzę, komandorze.
+251|Zauważyłeś coś niezwykłego?
+252|Nikt jeszcze nie był tak blisko asteroidy, komandorze.
+253|Nie mogę wiedzieć, co jest zwykłe, a co niezwykłe.
+254|Czy jest coś, przez co powinniśmy zmienić miejsce ładunków?
+255|Pierwotny wybór kwadrantów wydaje się właściwy, komandorze.
+256|Widzisz jakieś problemy, Brink?
+257|Jak mówicie wy, Amerykanie: skopiemy Attili tyłek, komandorze.
+258|No, Brink, jak ci się podobał pierwszy spacer w kosmosie?
+259|Znacznie mniej męczący niż zbieranie próbek skał na Ziemi.
+260|Niemal relaksujący.
+261|Widzisz coś niezwykłego?
+262|Trudno ustalić, jak powstał ten tunel.
+263|Nie zrobiły go eksplozje?
+264|Nie, nie, jest bardzo stary.
+265|Eksplozje otworzyły drzwi, ale ten tunel...
+266|...jest stary, lecz nie tak stary jak asteroida.
+267|Co to znaczy?
+268|Nie wiem. Daj mi chwilę pomyśleć.
+269|Zajrzę do ciebie później.
+270|Wiesz już coś, Brink?
+271|Jeszcze nie wiem.
+272|Po prostu wydaje się to nienaturalne.
+273|Przy dnie tunelu są dziwne występy, które chyba tu nie pasują.
+274|Masz pomysł, skąd się to wzięło?
+275|Nic naukowego.
+276|Potrafisz wyjaśnić, jak kamień mógł się tak spiętrzyć w tunelu?
+277|Nie przychodzi mi do głowy żadne geologiczne wyjaśnienie, komandorze.
+278|Jeśli to nie wiadomość, to co?
+279|To może być cokolwiek.
+280|Wyrzucone śmieci.
+281|Wejście.
+282|Może tej wiadomości po prostu nie widać NASZYMI oczami.
+283|Nie wiem.
+284|A ty jak myślisz?
+285|Ta szczelina jest dość intrygująca.
+286|To duży szyb, zmieścilibyśmy się w nim.
+287|Rozumiesz coś z tego?
+288|Ta jaskinia ma kształt dwunastościanu.
+289|Ale nie mam pojęcia dlaczego.
+290|Masz pomysł, co to za metalowa płyta?
+291|Wygląda jak ta, którą wepchnąłeś do szybu w tunelu.
+292|Masz pomysł, co to za metalowe płyty?
+293|Wyglądają jak te, które wepchnąłeś do szybów w tunelu.
+294|Tu nie ma grawitacji.
+295|Dlaczego ta metalowa płyta dryfowała akurat tutaj?
+296|Może wcale nie DRYFOWAŁA.
+297|Dlaczego te metalowe płyty dryfowały akurat tutaj?
+298|Może wcale nie DRYFOWAŁY.
+299|Czekamy na ciebie, Cora.
+300|Powiedz słowo, Boston, a dostaniesz swoją Świnkę.
+301|Powierzchnia wydaje się bezpieczna. Możemy kontynuować misję.
+302|No to wracaj po Świnkę.
+303|Będzie mi ciebie brakowało na takich misjach.
+304|Nie rozklejaj się, Boston.
+305|Zresztą takich misji już nie będzie.
+306|Szkoda, że nie możesz zobaczyć tego co my, Cora.
+307|Mam obraz z waszych skafandrów.
+308|Ale masz rację, to nie to samo.
+309|Cora, muszę ci powiedzieć, że po tej wyprawie Kongres będzie strasznie nudny.
+310|Siedzenie w wahadłowcu też nie jest teraz szczególnie ekscytujące, Boston.
+311|Możesz się dowiedzieć, skoro i tak wszystko objęto ścisłą tajemnicą.
+312|Attila to dzieło obcych.
+313|Wydrążone w regularne geometryczne wzory.
+314|Założę się, że reporterka Robbins szaleje z radości.
+315|Pusto tu jak na Środkowym Zachodzie.
+316|PRAWIE tak pusto jak na Środkowym Zachodzie.
+317|Toto, chyba nie jesteśmy już w Kansas.
+318|Gdybym tylko miała rubinowe pantofelki.
+319|Nigdy nie czułem czegoś takiego.
+320|Jakbym był wewnątrz magnesu.
+321|Nadal mnie mrowi.
+322|Czy to... Myślisz, że to mogło być żywe?
+323|Kto wie, czym naprawdę jest życie?
+324|Ale na pewno nie było to życie ORGANICZNE.
+325|To już drugi raz.
+326|Nie wiem, co o tym myśleć.
+327|Nie patrz na mnie, komandorze.
+328|Ta ostatnia faktycznie jakby zawisła nad tamtym miejscem.
+329|Właśnie włączyłem zasilanie i otworzyły się tu drzwi.

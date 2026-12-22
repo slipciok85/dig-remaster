@@ -1,0 +1,432 @@
+3260|Myślisz, że...?
+3261|Brink? Brink?
+3262|Gdzie jesteś?
+3263|Brink, odpowiedz!
+3264|Brink, słyszysz mnie?
+3265|Zaczynam to brać do siebie.
+3266|Nikt nie chce ze mną zostać.
+3267|Może to przez dezodorant.
+3268|Chyba przestał działać gdzieś na Attili.
+3269|Oho. Inne kolejki przyjeżdżały, gdy tylko je wezwałem.
+3270|Może gdzieś jest jakieś sterowanie.
+3271|Źródło energii świetlnej.
+3272|źródło
+3273|Czerwony kryształ.
+3274|czerwony
+3275|Zielony kryształ.
+3276|zielony
+3277|Niebieski kryształ.
+3278|niebieski
+3279|pryzmat
+3280|Nieźle jak na kogoś, kto nigdy nie uczył się fizyki obcych.
+3281|Więc to siedzi w trzewiach tych maszyn.
+3282|To otwór prowadzący w głąb kamiennej ściany.
+3283|Z tego otworu wypadł kryształ życia i wskrzesił strażnika.
+3284|To tutaj duch musiał nas cały czas prowadzić.
+3285|To może być naprawdę zły pomysł.
+3286|otwór
+3287|Po prostu podniósł się ze sterty kości przy drzwiach.
+3288|Gdy ze ściany wypadł kryształ.
+3289|Niezły sposób na psy stróżujące.
+3290|Nawet jak zdechną ze starości, wystarczy spuścić na nie kryształ i znów szczekają jak opętane.
+3291|Na to stworzenie to nie zadziała.
+3292|stworzenie
+3293|To was nauczy, żeby nie zadzierać z Bostonem Low, dowódcą kosmicznym!
+3294|Piękne zwierzęta. Gdybym tylko miał własnego pupila.
+3295|Tyle mielonego się marnuje.
+3296|Jasne, już je ożywiam, akurat teraz, gdy byłyby NAPRAWDĘ wściekłe.
+3297|Używanie tego na martwym potworze nie ma sensu.
+3298|martwi strażnicy
+3299|Na tych starych kościach zostało jeszcze trochę mięsa.
+3300|połamane kości
+3301|To zbyt ryzykowne.
+3302|To wyjście stąd.
+3303|Czemu ci obcy nie ułatwili mi życia i nie zostawili wszystkich drzwi otwartych?
+3304|Ten gość chyba nie chce, żebym dotykał drzwi.
+3305|Nie ma panelu, żeby to otworzyć.
+3306|Ale musi być JAKIŚ klucz.
+3307|Gdzie są te duchy, żeby wskazać drogę, kiedy naprawdę ich potrzeba?
+3308|Nie mogę tego otworzyć.
+3309|Podważanie nic nie da.
+3310|Nie zmarnuję kryształu, jeśli nie będę pewien, że to konieczne.
+3311|No proszę, TERAZ nagle mamy psy stróżujące!
+3312|A ten skąd się wziął?
+3313|Patrzcie, paskudne bliźniaki!
+3314|Całkiem nieźle poszło.
+3315|To stworzenie nie wpuści mnie do drzwi.
+3316|Drzwi wyparowały, gdy grawerunek dotknął otworu!
+3317|To grawerunek, który znaleźliśmy we wraku. Ten od pierwszego ducha.
+3318|Oby droga na górę była równie łatwa.
+3319|Ta piramida nigdy nie była żywa.
+3320|Moja mała łopata mogłaby ją najwyżej podrapać.
+3321|Byłem pewien, że to berło wywoła jakąś reakcję.
+3322|Wygląda na naprawdę solidną.
+3323|Patrz.
+3324|Wrócił do piramidy.
+3325|Przysięgam, naprawdę go ożywiłem i naprawdę ze mną rozmawiał.
+3326|Wierzę ci, Boston.
+3327|Możesz go znowu ożywić?
+3328|Bardzo chciałbym z nim porozmawiać.
+3329|Może uda nam się znów go ożywić.
+3330|Za każdym razem, gdy skończy z kimś rozmawiać, wraca chyba do kryształowej piramidy.
+3331|Pewnie dlatego jego ciało po takim czasie wciąż nadaje się do ożywienia.
+3332|Możesz z nim porozmawiać, Maggie?
+3333|Możesz tłumaczyć?
+3334|Zobaczymy.
+3335|Chciałbym tylko rozumieć, dlaczego tak długo go zachowali.
+3336|Żeby odpowiedział na nasze pytania.
+3337|Płytkie wgłębienia.
+3338|To już czwarta.
+3339|Jeśli jest tak jak z metalowymi płytami na Attili, te cztery powinny pasować do trójkątnej matrycy.
+3340|Tak, ale nie ma gwarancji, że zabiorą nas tam, dokąd chcemy.
+3341|Masz takie radosne myśli, panno Robbins.
+3342|Gdyby ciebie porwał potwór, a potem o mało nie utopili, też byłbyś pesymistą.
+3343|Ale przeżyłaś, prawda?
+3344|I włosy znów wyglądają świetnie.
+3345|Umiesz poprawić dziewczynie humor.
+3346|Lepiej znów znajdźmy Brinka.
+3347|Na wypadek, gdyby te metalowe płyty zadziałały.
+3348|Ostatnim razem groził, że mnie zabije.
+3349|Może bezpieczniej będzie go zostawić i wysłać po niego ekspedycję.
+3350|UZBROJONĄ ekspedycję.
+3351|Nie ma pewności, że kiedykolwiek wrócimy. To może być podróż w jedną stronę.
+3352|Masz rację. Nie możemy go zostawić.
+3353|On mnie przeraża, Boston.
+3354|Bardziej niż potwór.
+3355|Obaj są po prostu czegoś głodni.
+3356|Ale Brink jest sprytniejszy. Groźniejszy.
+3357|My też jesteśmy sprytni. Chodźmy.
+3358|To powinno wystarczyć.
+3359|Do czego? Co się dzieje?
+3360|NIC się nie dzieje, ot co.
+3361|To nie do końca NIC, Brink.
+3362|To drzwi.
+3363|Myślisz, że po drugiej stronie jest Ziemia?
+3364|Myślę, że po drugiej stronie nie ma NIC.
+3365|A czego się spodziewałeś, że przyleci wróżka i zabierze nas do domu?
+3366|Drzwi się otworzyły. Zobaczmy, co tam jest.
+3367|Mieliśmy umowę!
+3368|Przyszedłem, te metalowe płyty NIE zabrały nas do domu, więc teraz macie mnie na zawsze zostawić w spokoju!
+3369|Daliście mi słowo i macie go dotrzymać!
+3370|Zdecydowanie oszalał.
+3371|To twoja opinia jako dziennikarki?
+3372|To moja opinia jako osoby zdrowej na umyśle.
+3373|otwarte drzwi
+3374|To jest tak przezroczyste, że prawie niewidzialne.
+3375|Prawie nic nie widać.
+3376|Chyba dostrzegam jakiś kształt.
+3377|Widzę drzwi, ale nie mogę ich dotknąć.
+3378|Niemal czuję powierzchnię.
+3379|Kto by pomyślał, kolejna wyspa.
+3380|Ale ta unosi się setki metrów nad ziemią.
+3381|Pilnuje jej potwór.
+3382|To chyba jest prawdziwy sprawdzian.
+3383|Czy praktyczny facet z Ziemi zrobi to, co nie udało się żadnemu z budowniczych tego miejsca?
+3384|Czy mogę wejść do Szóstej Czasoprzestrzeni i znaleźć drogę z powrotem do rzeczywistości?
+3385|Jest tylko jeden sposób, żeby się przekonać!
+3386|Chodzenie tam nie wygląda bezpiecznie.
+3387|Grrrrr...
+3388|muzeum
+3389|Doszłam do wniosku, że to konsola systemu wyszukiwania danych.
+3390|Gdy używam przyrządów, pojawiają się różne inskrypcje.
+3391|Czasem w różnych językach.
+3392|Jeśli trafi się polski, dam ci znać.
+3393|Konsola sterowania.
+3394|Jeśli to biblioteka, tu pewnie szuka się danych.
+3395|Tego chyba nie odpalę na krótko.
+3396|Nic nie robi.
+3397|Nie sądzę, żebyśmy naprawili ten ekran.
+3398|Nie chcę zniszczyć tej maszyny.
+3399|Na martwe maszyny chyba nie działają.
+3400|Te ekrany muszą być częścią jednego wielkiego komputera.
+3401|Nie chcę zepsuć tej maszyny.
+3402|Wygląda na jakiś ekran do wyszukiwania danych.
+3403|Roślina chyba na dobre zniszczyła ten ekran.
+3404|biblioteka
+3405|Tak?
+3406|Maggie! Znalazłem cię!
+3407|Nie wiedziałam, że się zgubiłam.
+3408|Wiesz, o co mi chodzi.
+3409|Znalazłem do ciebie drogę.
+3410|Przez muzeum, tamtędy.
+3411|To miło, Boston.
+3412|Jeśli tamto to muzeum, to tutaj jest chyba biblioteka.
+3413|Dowiedziałem się, jak otwierać drzwi w węźle.
+3414|Prowadzi tu stamtąd kolejka.
+3415|Słuchaj, Boston, świetnie, że coś odkrywasz, ale próbuję się skupić.
+3416|Czuję, że już prawie zaczynam to rozumieć. Chcę po prostu tu zostać i pracować dalej.
+3417|Pewnie, oczywiście.
+3418|Ja tylko... w każdym razie wiem, gdzie cię znaleźć, a ty wiesz, jak stąd wyjść, gdybyś chciała.
+3419|Tak, dzięki.
+3420|Kiedy się czegoś dowiem, odezwę się przez komunikator, dobrze?
+3421|Dobrze. Tak, już ci teraz nie przeszkadzam.
+3422|Brink! Nadal nie mogę uwierzyć, że jednak żyjesz.
+3423|Czuję się tak dobrze, że aż trudno uwierzyć, że bywałem chory, zmęczony czy smutny, a co dopiero martwy.
+3424|Te kryształy życia to najważniejsze odkrycie w dziejach.
+3425|Musimy znaleźć ich więcej. Nie ma nic ważniejszego.
+3426|Hm, może odrobinę ważne jest też znalezienie drogi na Ziemię.
+3427|Co są warte te kryształy, jeśli nie wrócimy i nie podzielimy się nimi ze wszystkimi?
+3428|Co są WARTE?
+3429|Oszalałeś?
+3430|Proszę, idźcie się kłócić o filozofię gdzie indziej.
+3431|Kiedy znajdziesz drogę do domu, Boston, WTEDY zdecydujemy, co ze sobą zabrać.
+3432|Mam nadzieję, że ja zabiorę klucz do języka tej biblioteki.
+3433|Przeczuwam, że kryształ życia to tylko mała część tego, czego się tu dowiemy.
+3434|A teraz proszę, chłopcy, idźcie sobie.
+3435|Trudno się oprzeć tak uroczej zachęcie.
+3436|Zawołać cię na kolację, Maggie?
+3437|Informujcie mnie, co znajdziecie. Siedzimy w tym wszyscy razem.
+3438|Zniknęła.
+3439|Bez śladu.
+3440|Żadnych oznak walki.
+3441|Nic.
+3442|To chyba miejsce, z którego porwano Maggie.
+3443|Na tych konsolach pewnie uczyła się języka.
+3444|Chciałbyś.
+3445|Obejrzyj
+3446|Zadaj pytanie
+3447|Powiedz coś głębokiego
+3448|Zakończ rozmowę
+3449|Mam jeden kryształ.
+3450|Mam dwa kryształy.
+3451|Mam trzy kryształy.
+3452|Mam wiele kryształów.
+3453|Dla mnie nie, dziękuję.
+3454|Te kryształy są niesamowite.
+3455|Kryształ nie działa na tę część.
+3456|Może do współpracy potrzebują czegoś jeszcze.
+3457|Gdy zbliżam kryształ do Pen Ultimate, obraz na ekranie się wygina.
+3458|Latarka słabo się żarzy, gdy zbliżam do niej kryształ.
+3459|Te przedmioty chyba nie pochodzą z tej samej technologii.
+3460|Pewnie nie działają razem.
+3461|Kryształ jest zbyt gładki, przewód się na nim nie utrzyma.
+3462|Kryształ nie działa na łopatę.
+3463|Te dwa przedmioty na siebie nie działają.
+3464|Kryształ nie pasuje do bransolety.
+3465|Kieł robi się od tego odrobinę ciepły.
+3466|Żadnej reakcji.
+3467|Między tymi przedmiotami nie ma żadnej reakcji.
+3468|Te przedmioty mają podobny skład, ale chyba do siebie nie pasują.
+3469|świecący kryształ
+3470|Droga powrotna do węzła.
+3471|To jedna z kolejek.
+3472|To był silny wstrząs.
+3473|Komandorze Low, słyszysz mnie?
+3474|Brink, szukamy cię. Mamy ostatnią z metalowych płyt i...
+3475|Posłuchaj mnie, komandorze! Utknąłem. Potrzebuję twojej pomocy.
+3476|To niedaleko jednego ze świetlnych mostów.
+3477|Łukowy most nad wodospadem, a potem szczelina w skale.
+3478|Musiałeś tam być. To przecież ty włączasz te wszystkie świetlne mosty, prawda?
+3479|Trzymaj się, już idziemy.
+3480|Trzymaj się? Bardzo śmieszne.
+3481|Wygląda jak przycisk.
+3482|Przycisk do wzywania kolejki.
+3483|Wygląda na jakiś pojazd jeżdżący po tym torze.
+3484|Założę się, że to nie wózek na pranie.
+3485|Jeśli się nie mylę, odkryłem właśnie metro obcych.
+3486|Kolejka jest chyba z kryształu. I bez graffiti.
+3487|No to po pomyśle ze stołówką.
+3488|Boston.
+3489|Jesteś tam?
+3490|Boston, nie uwierzysz, gdzie jestem.
+3491|W miejscu pełnym technologii obcych. Nigdy nie widziałam czegoś tak fantastycznego.
+3492|I te maszyny działają.
+3493|Co robią?
+3494|Jeszcze nie wiem. To znaczy, są naprawdę obce.
+3495|Niepodobne do niczego, co widziałam.
+3496|Tylko powoli, Maggie.
+3497|Będę ostrożna, Boston.
+3498|Ale przecież nie mamy czasu badać tego zgodnie z procedurami naukowymi.
+3499|Gdzie jesteś? Jak mogę do ciebie dotrzeć?
+3500|Chciałabym wiedzieć.
+3501|Na pewno nie dostaniesz się tu tak jak ja.
+3502|Prześliznęłam się niskim tunelem w skale, a potem zasypał go gruz, gdy zawalił się strop.
+3503|Mogłaś zginąć!
+3504|Ojej, chyba nie jest tu bezpiecznie.
+3505|Ale gdybyśmy byli razem, ta osoba, która szłaby druga, NA PEWNO by zginęła.
+3506|Pamiętaj o tym, gdy przyjdzie ci do głowy mnie ratować.
+3507|Świetnie sobie poradziłam.
+3508|Taa, chyba tak.
+3509|Oboje dobrze sobie radzimy, Boston.
+3510|Znajdziemy sposób, żeby się spotkać, gdy będzie trzeba.
+3511|Hm, Maggie.
+3512|Dzięki, Boston.
+3513|Oby to był dobry pomysł.
+3514|Więc co JEST za tymi drzwiami?
+3515|Śmiertelna pułapka?
+3516|Szalony naukowiec z ładną dziewczyną i gadającym robotem?
+3517|Stołówka obcych?
+3518|Dlaczego tak tu stoję?
+3519|W końcu, jak przekonał się Brink, w najgorszym razie robi się jeden zły krok i jest się martwym.
+3520|Ta dziura jest pusta.
+3521|To nie pasuje.
+3522|Tu spotykają się wszystkie kryształy.
+3523|skupisko kryształów
+3524|To naładowany kryształ.
+3525|Ten kryształ jest martwy.
+3526|przesuwany kryształ
+3527|Prowadzi w górę.
+3528|Stacja kolejki.
+3529|Misja PRZERWANA!
+3530|Wynik końcowy: %4%
+3531|Pręd. X: %4% m/s
+3532|Pręd. Y: %4% m/s
+3533|Pręd. X: %4% cm/s
+3534|Pręd. Y: %4% cm/s
+3535|Paliwo: %4% kg
+3536|Idealne lądowanie!
+3537|Premia paliwa: 1000
+3538|Świetne lądowanie!
+3539|Premia paliwa: 500
+3540|Orzeł wylądował!
+3541|Punkty za lądowanie: %4%.
+3542|Wynik: %4%
+3543|Na asteroidzie powstał nowy krater!
+3544|Zbiornik zniszczony. Strata: %4% kg paliwa.
+3545|Lądownik zniszczony!
+3546|Cholera!
+3547|Lepiej idzie mi pilotowanie promu.
+3548|Symulatory NASA są łatwiejsze.
+3549|To nie moja wina. Przyciski się zacinały.
+3550|NIE MA MOWY! Miałem to!
+3551|Ta gra oszukuje.
+3552|Prawie pobiłem rekord Maggie.
+3553|Ta część jest potrzebna, żeby generator Oka działał.
+3554|relikt
+3555|ukończona maszyna
+3556|To jeden z domowej roboty kryształów życia Brinka.
+3557|Maszyna Brinka do wytwarzania kryształów życia.
+3558|Co za ustrojstwo zbudował tu Brink?
+3559|Wygląda na mocno zniszczoną maszynerię.
+3560|Potrzebuje części.
+3561|To mija się z celem.
+3562|i am touchable 
+3563|Co robisz z tymi wszystkimi kryształami życia?
+3564|Mówiłem, żebyś sobie poszedł!
+3565|Nie ma tu nic, co byłbyś w stanie zrozumieć.
+3566|Zapas kryształów życia Brinka.
+3567|Tylko to go obchodzi.
+3568|zapas kryształów
+3569|Pasuje idealnie.
+3570|Właśnie tak obcy zaprojektowali maszynę do kryształów życia.
+3571|Nic się nie dzieje.
+3572|Owszem, dzieje się.
+3573|Wibruje.
+3574|Cierpliwości.
+3575|Kto wie, jak szybko ma działać?
+3576|Musimy po prostu poczekać.
+3577|Mnie to pasuje.
+3578|Dzielimy się pół na pół, tak?
+3579|Oczywiście.
+3580|Taa... pół na pół.
+3581|Patrz. Jest jeden.
+3582|I drugi.
+3583|To wszystko? Tylko dwa?
+3584|Potrzebuję więcej niż dwóch!
+3585|Nie wiem, jak ty, Brink, ale ja na pewno potrzebuję więcej niż jednego.
+3586|TY masz jeszcze wszystkie kryształy, które ukradłeś mnie i z całych tych wysp.
+3587|Nie dotykaj ich.
+3588|Pół na pół, tak mówiłeś, Brink.
+3589|Musisz mieć setki kryształów życia.
+3590|Nawet jeśli wezmę te dwa, to nie będzie pół na pół.
+3591|Wiedziałem, że jesteś kłamcą i oszustem.
+3592|Nie oddałbyś mi nawet JEDNEGO.
+3593|Ulepszę maszynę.
+3594|Będzie robić ich więcej.
+3595|Nie wcześniej, niż odejdziemy.
+3596|Potrzebuję tej części, żeby uruchomić generator Oka.
+3597|Niczego nie zabierzesz z tej maszyny, ty kłamliwy złodzieju.
+3598|Gdy Oko zadziała, możesz wrócić z nami na Ziemię...
+3599|...albo zostać tu, wyjąć część z generatora Oka i włożyć ją z powrotem do swojej maszyny.
+3600|Miej tylko trochę cierpliwości.
+3601|Moja maszyna się zatrzymuje!
+3602|Zniszczyłeś moją maszynę!
+3603|Już nie żyjesz!
+3604|Brink, proszę!
+3605|Nie musimy walczyć!
+3606|Dostaniesz tę część z powrotem, gdy skończymy!
+3607|Wszystko, co mówisz, to kłamstwo.
+3608|Maggie, powiedz mu!
+3609|Jeśli powiesz choć słowo, Maggie, ciebie też zabiję!
+3610|Brink! Nie zmuszaj mnie, żebym zrobił ci krzywdę!
+3611|Nic mi nie zrobisz, gdy będziesz martwy!
+3612|Brink!
+3613|Och, Maggie, uwierz mi, nie chciałem mu zrobić krzywdy. Nie chciałem jego śmierci!
+3614|To nie Brink tu zginął.
+3615|Brink zginął, gdy wpadł do tej dziury zaraz po przybyciu.
+3616|Z urwiska spadł ktoś inny.
+3617|Ktoś obcy.
+3618|Stworzony przez te... kryształy śmierci.
+3619|Maggie, czy nie popełniamy jeszcze gorszego błędu?
+3620|Uruchamiając Oko?
+3621|Zostać w tym świecie dłużej, niż musimy: OTO najgorszy błąd, jaki możemy popełnić.
+3622|Musimy zrobić wszystko, żeby przeżyć.
+3623|A jeśli przy tym zginiemy?
+3624|Nie rozumiesz, Boston?
+3625|To miejsce jest gorsze niż śmierć.
+3626|Wolę umrzeć, niż tu zostać.
+3627|Tu jesteś, Brink!
+3628|Nie odpowiadałeś.
+3629|Byłem zajęty.
+3630|Próbowałem skupić się na pracy.
+3631|Nie mam czasu na przerwy.
+3632|Innymi słowy, mam sobie pójść.
+3633|To SĄ właściwe słowa. Idź sobie.
+3634|Co ty tu robisz, Low?
+3635|Nie chcę cię tutaj!
+3636|Coś się stało Maggie.
+3637|Potrzebuje naszej pomocy.
+3638|To, co tu robię, jest ważne.
+3639|Hej, gdybyśmy tak samo myśleli o TOBIE, nadal byłbyś martwy!
+3640|To ty jesteś twardzielem, Low.
+3641|Ty jesteś bohaterem.
+3642|Idź się zajmować bohaterstwem, a mnie zostaw naukę.
+3643|Wynoś się stąd!
+3644|Nie pozwolę ci zepsuć mojej maszyny do kryształów życia!
+3645|Nie chcemy niczego zepsuć.
+3646|Potrzebujemy kryształów, żeby uruchomić maszynę tworzącą kryształ Oka nad środkową wyspą.
+3647|Skoro masz maszynę do robienia kryształów życia, czemu nie możesz nam kilku dać?
+3648|Moja maszyna jeszcze nie działa.
+3649|Tak, napawaj się, jeśli chcesz!
+3650|Zbadałem wszystkie inskrypcje. Nie tylko Maggie umie odczytywać obce języki!
+3651|Trzymałem się planów, które znalazłem, ale nadal czegoś brakuje i bez tego maszyna nie zadziała.
+3652|Więc jeśli myślisz, że znów ukradniesz mi kryształy życia, komandorze Low, to się mylisz!
+3653|Prędzej cię zabiję i uwierz mi, nikt cię nie ożywi!
+3654|Właściwie to ty okradłeś mnie dwa razy, a ja ciebie tylko raz.
+3655|Więc nadal prowadzisz.
+3656|Nie żartuj sobie ze mnie!
+3657|Nie żartuj sobie z niego, Boston.
+3658|Co tu robisz? Nie potrzebuję twojej pomocy!
+3659|Wynoś się stąd do diabła! Zostaw mnie w spokoju!
+3660|Moja praca jest bardzo ważna.
+3661|Nie jesteś w stanie zrozumieć, co tu robię.
+3662|Nie będę tu stał i pozwalał ci odciągać mnie od moich osiągnięć.
+3663|Odejdź stamtąd!
+3664|Nie wtrącaj się do mojej pracy!
+3665|Jedyne, co tu robisz, to karmisz nałóg.
+3666|Nałóg?
+3667|Moim nałogiem jest nauka, wiedza i wielkie osiągnięcia umysłu!
+3668|Weź się w garść, Brink.
+3669|Co ty wyprawiasz?
+3670|Nie potrzebuję twojej pomocy.
+3671|Idź sobie.
+3672|Jaśniej już nie mogę.
+3673|Doceniam twoją rzekomą troskę.
+3674|Naprawdę, nic mi nie jest.
+3675|Ale proszę, nie krępuj się i idź.
+3676|Ty złodzieju!
+3677|Oddaj je!
+3678|Oddam, Brink, ale DOPIERO gdy pomożesz mi znaleźć Maggie.
+3679|Nie zmarnuję ani chwili na tak bezsensowne zadanie!
+3680|Owszem, Brink, zmarnujesz.
+3681|Jeśli chcesz jeszcze kiedyś zobaczyć te kryształy.
+3682|Jesteś nędznym tyranem, Low!
+3683|Typowy wojskowy!
+3684|Pomiata innymi!
+3685|Zgadza się. Więc chodź za mną i rób, co mówię.
+3686|Czy to dla ciebie dość racjonalne?
+3687|Dają światło, ale nie ciepło.
+3688|Taka struktura krystaliczna mogła powstać tylko w stanie nieważkości.
+3689|Raczej to zatrzymam, zamiast odkładać.
+3690|Nie chcę ryzykować uszkodzenia tych kryształów.
+3691|kryształy

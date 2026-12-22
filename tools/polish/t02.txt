@@ -1,0 +1,350 @@
+330|Używają figur geometrycznych jako czegoś w rodzaju szyfru do zamków.
+331|Bywał irytujący, ale naprawdę brakuje mi Brinka.
+332|Nic nie mogłaś zrobić.
+333|Nie myśl już o tym.
+334|Brink wygląda teraz na szczęśliwego.
+335|Nie dziwi mnie to. Większość ludzi woli być żywa niż martwa.
+336|Nie, chodzi mi o to, że wygląda na NAPRAWDĘ szczęśliwego.
+337|No to trzymaj się blisko niego, Boston.
+338|Na pewno zdołasz znów go rozzłościć i unieszczęśliwić, jeśli dostaniesz trochę czasu.
+339|Czasem się zastanawiam, czy kiedykolwiek się z tego wyplączemy.
+340|Nie poddawaj się, Boston. Mamy jeszcze mnóstwo czasu.
+341|Ten potwór chyba jest o ciebie zazdrosny.
+342|Tak, zdecydowanie mnie lubi.
+343|Ale ja nie lubię JEGO, Boston, i będę wdzięczna, jeśli mnie stąd wyciągniesz.
+344|Zaczęłaś mi coś mówić, zanim homar Bob zabrał cię na randkę.
+345|To tylko... próbka tego, co czytałam.
+346|Nic ważnego.
+347|Ważne było to, że to rozumiałam.
+348|Pojęłam, jak działa ich język.
+349|Nie wiem jak ty, ale ja zaczynam być zmęczony.
+350|Sporo się nakopałem.
+351|A ja tyle się naczytałam, że bolą mnie oczy.
+352|Wszystko się ułoży, Maggie.
+353|Jasne, tylko czy ułoży się DOBRZE?
+354|Gotowy na rozstanie, Ken?
+355|Wszystko na swoim miejscu, szefie.
+356|Czytasz dobrą książkę, kiedy my ciężko pracujemy?
+357|Uważaj, szefie... mogę odlecieć bez ciebie.
+358|Tak, ale byś za mną tęsknił, Ken.
+359|Wiesz, co jest w tobie żałosne, Ken?
+360|Ta misja znaczy dla ciebie tylko tyle, że będziesz miał nowy tekst na podryw.
+361|'Hej, mała, napijesz się z facetem, który uratował świat?'
+362|Ta misja znaczy dla mnie dużo WIĘCEJ.
+363|Naprawdę?
+364|Tak, dzięki niej nadal będzie kogo podrywać.
+365|Nie potrafię opisać, jak dziwnie się patrzy na te skalne ściany.
+366|A ja nie potrafię opisać, jak NUDNO się patrzy na te same stare przyrządy.
+367|Nie mogę się doczekać, aż wrócę i opowiem ci, o co w tym wszystkim chodzi.
+368|Och, nie spiesz się, szefie.
+369|Ja tu tylko wariuję, bo nic nie wiem.
+370|Muszę ci powiedzieć, że trudno zachować spokój, unosząc się we wnętrzu budowli obcych.
+371|No to ZACHOWAJ spokój, szefie.
+372|I uważaj. Nie majstruj przy czymś, czego nie rozumiesz.
+373|Ken, cała moja misja polega na majstrowaniu przy rzeczach, których nie rozumiem.
+374|Pewnie dlatego ty jesteś tam, a ja tutaj.
+375|Ależ tu pustkowie.
+376|Ktokolwiek tu mieszkał, chyba dawno odszedł.
+377|Tyle kurzu.
+378|Nienaruszonego, oprócz śladów naszych stóp.
+379|Rozumiesz coś z tego, co tu widzisz?
+380|Dobry archeolog nie spodziewa się niczego zrozumieć, dopóki nie pokopie na stanowisku kilka lat.
+381|Nie MAMY kilku lat.
+382|Może lata to wszystko, co mamy.
+383|Mam nadzieję, że wymyślisz, jak się stąd wydostać.
+384|Nie sądzę, żebyśmy zdołali wspiąć się po tych ścianach.
+385|Przez lata badania skał i dawnych miejsc nauczyłem się, że czasem najlepsza droga w dół prowadzi w górę, a w górę - w dół.
+386|No, mam nadzieję, że ty to rozumiesz, bo ja ani trochę.
+387|Nie wiem, czy uruchomiłem to, ciągnąc za przewód, czy to był przypadek.
+388|Ciągnij dalej za wszystko, co zobaczysz, to się przekonamy, Low.
+389|Bardzo by mi się przydało twoje fachowe zdanie o tej zjawie.
+390|Biorąc pod uwagę moje ogromne doświadczenie z obcymi zjawami, komandorze Low, powiedziałabym, że miała związek z tamtym miejscem.
+391|Pusto tu jak w starożytnych ruinach, a jednocześnie prawie wszystko nadal działa.
+392|Rozumiem. Tak musiała się czuć Złotowłosa w domku trzech misiów.
+393|Wyszli tylko na chwilę i zaraz wrócą.
+394|Brink, martwię się o twoje zdrowie.
+395|Niepotrzebnie. Nigdy nie czułem się lepiej.
+396|Zachowujesz się nieracjonalnie.
+397|Co ty wiesz o moim zachowaniu?
+398|Co ty wiesz o mojej racjonalności?
+399|Nikt nigdy nie był zdrowszy ani bardziej racjonalny niż ja teraz.
+400|Ustal sobie priorytety. Tu chodzi o życie Maggie.
+401|Co ty wiesz o życiu?
+402|A jeśli zginie, to co?
+403|Po prostu ją przywrócimy, lepszą niż kiedykolwiek!
+404|Jesteśmy o krok od otwarcia przejścia w tkance rzeczywistości.
+405|Jeśli się uda, może zaprowadzi nas do domu.
+406|Tak, ty i MAGGIE możecie wracać do domu.
+407|Myślisz, że nie wiem, że potajemnie planujecie mnie tu zostawić i zgarnąć całą chwałę?
+408|Chcemy wrócić do domu.
+409|Tego pragną wszystkie żywe istoty.
+410|To daremne pragnienie, bo nie ma prawdziwego domu.
+411|Wszelki rozum wędruje i nie zna spoczynku.
+412|Sprowadziła nas tu wasza sonda.
+413|Chcemy wrócić na naszą planetę.
+414|Kolejny z naszych strasznych błędów.
+415|Wysłaliśmy te sondy, gdy sądziliśmy, że odkryliśmy wspaniałe tajemnice wszechświata.
+416|Nie mogliśmy ich zawrócić.
+417|Dlatego tu zostaję, by ostrzegać wszystkich, którzy przybywają na zaproszenie, którego żałujemy.
+418|Ostrzeganie nas nic nie da, jeśli nie wrócimy na Ziemię, by powiedzieć o tym innym ludziom.
+419|Są dwa sposoby, by ochronić waszą planetę.
+420|Jeden: wrócicie i ostrzeżecie ich, by trzymali się z daleka.
+421|Drugi: nie wrócicie nigdy.
+422|Które ostrzeżenie uznasz za skuteczniejsze?
+423|Powiedz nam, jak wrócić na Ziemię!
+424|Błagam cię!
+425|Gdyby mój lud mógł wrócić z Szóstej Czasoprzestrzeni, do której odszedł, odbudowałby ten port gwiezdny.
+426|Stworzyliby kryształowy statek, który zabrałby was na waszą planetę.
+427|Ale oni nigdy nie znajdą drogi do domu.
+428|Jestem Boston Low, gdzieś tu mam dwoje członków załogi, utknęliśmy tu i potrzebujemy pomocy.
+429|Możesz mówić wolniej?
+430|I może w jakimś języku, który rozumiem?
+431|Co prawda to ogranicza się właściwie do angielskiego.
+432|Ozumiesz-ray o-cay ówię-may?
+433|Spojrzałaś już w górę na Ziemię, Robbins?
+434|Och, to ta wielka niebieska rzecz to Ziemia?
+435|Niektórzy dostają zawrotów głowy, gdy dociera do nich, że wiszą głową w dół 300 kilometrów nad oceanem.
+436|A wymiotują też?
+437|Tego ode mnie oczekujesz?
+438|Myślałem, że może zechcesz o tym napisać.
+439|Radziłam sobie całkiem nieźle jako dziennikarka, ZANIM zacząłeś podsuwać mi pomysły, komandorze.
+440|Chcę tylko, żebyś była zadowolona, Robbins.
+441|Wtedy napiszesz o nas coś miłego.
+442|Mam nadzieję, że nadal jesteś zadowolona, Robbins.
+443|Dobra robota, Robbins.
+444|Przez całą misję byłaś kompetentna.
+445|Kompetentna? Chyba dziękuję.
+446|To nie była obelga, Robbins.
+447|Tutaj jest się albo kompetentnym, albo martwym.
+448|Czyli mówisz, że nie jestem martwa.
+449|Mówię, że dobrze się spisałaś.
+450|Podobno jesteś mistrzynią łamania szyfrów i odczytywania języków.
+451|Żałuję tylko, że nie mamy dla ciebie jakiejś głębokiej, pokręconej zagadki.
+452|Jako głęboka, pokręcona zagadka w zupełności wystarczysz ty, komandorze.
+453|Trudno uwierzyć, że ta asteroida wpadła na Ziemię z wizytą przypadkiem.
+454|Zupełnie jakby ktoś uznał, że z jednym księżycem nasze niebo jest za nudne.
+455|Myślę, żeby wydrapać na skale 'Tu byłem'.
+456|Ściśle mówiąc, komandorze, nie wiem, czy powinniśmy to nazywać 'myśleniem'.
+457|Nie martw się, Robbins.
+458|Ta tajemnica długo nie potrwa.
+459|Musimy tylko z grubsza wiedzieć, z czym mamy do czynienia, zanim to ujawnimy.
+460|Jestem równie ciekaw jak ty, o co chodzi z tymi metalowymi płytami.
+461|Chodziłaś kiedyś po jaskiniach?
+462|Nie w stanie nieważkości.
+463|Ale to nie znaczy, że by mi się nie spodobało.
+464|Kto by zgadł, że Attila kryje w środku coś takiego?
+465|Ktoś coś zgadł, komandorze.
+466|Inaczej nie dostałbyś swojej tajnej misji.
+467|Cieszysz się, że stanąłeś na nowym świecie, Brink?
+468|Attila to bardzo stary świat, komandorze.
+469|Tylko dla nas jest nowy.
+470|Daj znać, jeśli zobaczysz na asteroidzie coś niezwykłego.
+471|Na razie żadnych problemów, komandorze.
+472|Dobra robota.
+473|Jak na geologa jesteś całkiem niezłym astronautą.
+474|Dziękuję, komandorze.
+475|Ostrożnie przy tych skalnych ścianach.
+476|Te ściany są stabilniejsze, niż się spodziewałem, komandorze.
+477|Ale oczywiście będę ostrożny.
+478|Ciekawe, czy te dziwne występy czegoś nie zakrywają.
+479|Chciałbym wiedzieć, komandorze.
+480|Mam ochotę porządnie to pchnąć.
+481|Jak dotąd instynkt cię nie zawodził, komandorze.
+482|Ciekawe, co czuje mysz, przyglądając się serowi w pułapce.
+483|Nie sądzę, żeby wysyłali asteroidę z tak daleka tylko po to, by złapać garstkę myszy.
+484|To wygląda na coś więcej, niż się spodziewaliśmy.
+485|Nie bądź naiwny, komandorze.
+486|Owszem, jestem geologiem, ale jest wielu wybitniejszych ode mnie.
+487|Zawsze podejrzewałem, że zabrano mnie tak naprawdę z powodu mojej pracy archeologa.
+488|Low, bez odbioru.
+489|Low, koniec, bez odbioru.
+490|Nieważne.
+491|Dzięki.
+492|Kokpit, bez odbioru.
+493|Połowa kryształów życia, Brink.
+494|Pamiętaj.
+495|Nie przestraszysz mnie, bezwłosa małpo.
+496|Po co ja się staram? Rozmowa z tobą to strata czasu.
+497|Dziękuję, że nam pomogłeś.
+498|Pomogę wam dopiero wtedy, gdy porzucicie swój niemądry plan.
+499|Nie poddamy się.
+500|Pociesza mnie tylko to, że z każdym konaniem prawdziwa śmierć jest bliżej.
+501|Pomóżcie sobie i poddajcie się.
+502|Nigdy nie spoglądajcie w niemożliwe oko.
+503|Nie macie siły, by wrócić z tamtego miejsca.
+504|No to dzięki, świetnie się gadało, na razie.
+505|Musimy to kiedyś powtórzyć.
+506|Możesz wracać do spania czy co tam robisz.
+507|Low do Atlantis.
+508|Tu kokpit.
+509|Robbins...
+510|Brink...
+511|Mów.
+512|Aklash pahk.
+513|Nie żyje.
+514|Nie żyje.
+515|Widzisz tę wielką skrzynię z narzędziami?
+516|Nazywamy ją Świnką.
+517|Spędziłam sto godzin na ćwiczeniach z każdym narzędziem ze Świnki, komandorze Low.
+518|Ze Świnką wszystko dobrze?
+519|O ile widzę, tak, komandorze.
+520|Założę się, że zrobisz ze Świnki bohaterkę artykułu, Robbins.
+521|Jak dotąd ma najciekawszą osobowość.
+522|Żartowałem, Robbins.
+523|Wiem, komandorze. Ja też.
+524|Jak go zatytułujesz?
+525|'Wywiad ze Świnią'?
+526|Nie, ten tytuł mam dla artykułu o TOBIE.
+527|Wiedz, że jestem bardzo dumny ze swoich świńskich korzeni.
+528|A świnie na całym świecie są dumne z CIEBIE, komandorze Low.
+529|Wszystko wygląda dziwnie, gdy Świnka świeci tak od dołu.
+530|Mój tata w Halloween świecił sobie latarką pod brodą i straszył dzieci z sąsiedztwa. Wyglądał tak upiornie.
+531|Jeśli Świnka będzie potrzebna, przyniesiemy ją tutaj.
+532|Na pewno podejmiesz właściwą decyzję.
+533|Możemy już zabrać Świnkę, Ken?
+534|Powiedz tylko Miles i możesz zabrać tego kwiczoła na targ.
+535|Jedna wielka, brzydka świnia.
+536|To dlatego Cora zawsze mówi, że to jej dziecinka?
+537|Słyszałam to, Ken!
+538|Jak tam nasza mała Świnka?
+539|Samotna, szefie.
+540|Brzydka jak zawsze, ale Cora może mieć inne zdanie.
+541|Myślisz, że Świnka naprawdę przetrwa te eksplozje?
+542|Gdyby Cora nie była pewna, pozwoliłaby ci zostawić tam swoją dziecinkę?
+543|Świnka chyba całkiem dobrze zniosła wybuchy jądrowe.
+544|Taa. Czasem nawet najtańsza oferta okazuje się dobra.
+545|Miej oko na Świnkę, dobrze?
+546|Żeby nie odpłynęła w kosmos.
+547|Taki kawał drogi, żeby zostać świniopasem!
+548|Czy Świnka jest dobrze przymocowana do powierzchni?
+549|Tak, komandorze.
+550|Czujniki działają i jest gotowa do monitorowania eksplozji.
+551|Pilnuj Świnki, Brink.
+552|Żeby nie odpłynęła z ładunkiem jądrowym.
+553|Na razie to najwolniejszy pocisk jądrowy świata.
+554|Świnka jest teraz lżejsza, Brink.
+555|Nie pozwól jej odpłynąć.
+556|Weź tylko ze Świnki wszystko, co może się przydać.
+557|Trudno to stąd ocenić, komandorze.
+558|Miles powie ci więcej niż ja.
+559|Dobrze sobie poradziłeś ze Świnką, Brink.
+560|Nie przeszkadzają mi proste prace, gdy są potrzebne, komandorze.
+561|O ile widzę, wszystko w porządku, komandorze.
+562|Przepraszam, ale nie mamy lepszego źródła światła niż Świnka.
+563|Mój problem to nie brak światła, tylko brak doświadczenia z wnętrzem asteroid.
+564|Czy Świnka jest nam tu potrzebna?
+565|Nie. Dobrze widzę i bez niej.
+566|Gotowi do wypuszczenia swobodnie unoszącej się skrzyni.
+567|Ze Świnką wszystko gra, Cora?
+568|Wygląda ślicznie, Boston.
+569|Tylko bądź dobry dla mojej dziecinki.
+570|Jak tam Świnka, Cora?
+571|Wygląda na trochę samotną, tak zupełnie sama.
+572|Aż żal zostawiać twoją dziecinkę na powierzchni, Cora.
+573|Nie jestem sentymentalna, Boston.
+574|Moja Świnka ma robotę do wykonania.
+575|A jeśli usmaży się, gdy wybuchną ładunki?
+576|Mniam, mniam. Już czuję zapach bekonu.
+577|Jak Świnka?
+578|W porządku, Boston, ale nadal trochę wypchana.
+579|Wygląda tam na trochę samotną, Boston.
+580|Jak się miewa Świnka?
+581|Kwiczy, aż miło.
+582|Powiedz Bordenowi, że moja dziecinka jest gotowa do monitorowania eksplozji na jego rozkaz.
+583|Jak długo Świnka wytrzyma jako źródło światła?
+584|Bardzo długo.
+585|Na powierzchni może się doładować.
+586|Jeśli zacznie słabnąć, wyciągniemy moją dziecinkę na powierzchnię i doładują ją baterie słoneczne.
+587|I znowu porzucamy twoją dziecinkę.
+588|Życie Świnki to samotne życie.
+589|Możesz pisać głębokie, intelektualne rzeczy, Robbins, ale założę się, że na pierwszej stronie będzie zdjęcie eksplozji.
+590|Zawsze dajemy na pierwszą stronę wypadki i wybuchy, bo inaczej tacy jak ty nigdy nie kupią gazety.
+591|Dziwnie myśleć o ładunkach jądrowych jak o precyzyjnych narzędziach, prawda?
+592|To miła odmiana po myśleniu o nich jak o broni.
+593|Ach, rozumiem.
+594|To jest twój pomysł na artykuł.
+595|'Atomówki ratują świat, zamiast go niszczyć!'
+596|Za długie na nagłówek, komandorze.
+597|Raczej 'Atomówki ratują świat'.
+598|Albo 'Atomówki zbiły Attilę z kursu'.
+599|Myślałem, że będzie: 'Kosmici chcą porwać astronautów i zniszczyć Ziemię wielkim głazem'.
+600|Najwyraźniej mój zawód cię bawi, komandorze.
+601|Dlaczego mogę żartować z każdego w załodze oprócz ciebie?
+602|Bo oni wiedzą, że ich lubisz, komandorze.
+603|Ciebie lubię, Robbins.
+604|Nie, nie lubisz.
+605|Wysadźmy kiedyś razem planetoidę, Robbins.
+606|Masz wyjątkowo romantyczne pomysły.
+607|Żartujesz.
+608|Pierwszy raz ci dokuczyłem, a ty nie odgryzłaś mi głowy.
+609|Pierwszy raz nie zażartowałeś z mojego zawodu.
+610|Cieszysz się na swoją pierwszą eksplozję jądrową?
+611|Obserwowałam już kilka prób jądrowych, komandorze.
+612|I widziałam skutki jądrowego zamachu terrorystycznego.
+613|Na szczęście ja nie widziałem.
+614|Nie wszystko, co przeżywamy my, reporterzy, jest przyjemne, komandorze.
+615|Ale to BĘDZIE moja pierwsza eksplozja jądrowa w kosmosie.
+616|I pierwsza, która ma ratować życie, zamiast je odbierać.
+617|Nawet z tej odległości w wahadłowiec mogą trafić odłamki.
+618|Bądź gotowa na rozkazy awaryjne.
+619|Jestem gotowa, komandorze.
+620|Chyba wszystko już tu przygotowane.
+621|Zgadzam się, komandorze.
+622|Nadal wszystko w porządku z rozmieszczeniem ładunków?
+623|Chyba że Borden ma jakieś nowe dane z telemetrii.
+624|Nikt nie potrącił ładunków, prawda, Brink?
+625|Ładunek Alfa i ładunek Beta są w porządku, komandorze.
+626|Przyjemnie nie taszczyć już ładunków jądrowych, co, Brink?
+627|Chyba nie znam słowa 'taszczyć', komandorze.
+628|Czy z ostatnim ładunkiem wszystko w porządku, Brink?
+629|Jest trochę samotny, ale ma się dobrze.
+630|Masz jakąś teorię, co zrobi para atomówek z taką skałą?
+631|Słaba grawitacja tej asteroidy sugeruje, że jest pusta albo porowata.
+632|Jeśli jest pusta, eksplozje mogą ją rozbić na odłamki o nieprzewidywalnych orbitach.
+633|Uważam to jednak za bardzo mało prawdopodobne.
+634|Najpewniej jest porowata i pochłonie wstrząs jak gąbka.
+635|Powstaną pęknięcia i szczeliny, ale asteroida się nie rozpadnie, a Attila wejdzie na mniej więcej stabilną orbitę wokół Ziemi.
+636|Jeśli promieniowanie będzie bezpieczne, będziesz mógł potem zbadać powierzchnię.
+637|Po to tu jestem, komandorze Low.
+638|By jako pierwszy zbadać i opisać geologię nowego księżyca.
+639|Nie mogli wybrać lepszego człowieka.
+640|Tak, byłem odpowiednim wyborem.
+641|Dlatego zgodziłem się przerwać pracę, żeby wziąć udział w tej wyprawie.
+642|Prawie gotowe, Ken.
+643|Trzeba tylko sprawdzić, czy oba ładunki są uzbrojone, a potem wrócić i obejrzeć przedstawienie.
+644|Powierzchnia wygląda dobrze, Ken.
+645|Czas to pieniądz, szefie.
+646|Cel nie jest w tym kwadrancie.
+647|Oglądam tylko powierzchnię, zanim ją wysadzimy.
+648|Dla mnie Attila to po prostu kawał guzowatej skały, szefie, ale to twoja decyzja.
+649|Hej, Ken, jak to możliwe, że nikt nie zauważył głazu dokładnie w miejscu celu?
+650|No to go podnieś i przesuń.
+651|W słabej grawitacji głazy są lżejsze.
+652|Jest przytwierdzony do powierzchni, Ken.
+653|Za to ci płacą, szefie.
+654|Ten głaz to naprawdę problem, Ken.
+655|Koparka zero-G nie poradzi sobie z czymś tak dużym.
+656|Jestem pilotem, pamiętasz?
+657|To Cora wie, co robić z narzędziami.
+658|Wygląda na to, że ładunek w tym kwadrancie jest na miejscu, Ken.
+659|Tak trzymać, szefie.
+660|Miejsce celu jest już oczyszczone.
+661|To przymocuj ostatni ładunek i wracaj do domu.
+662|Będziemy czekać z otwartymi drzwiami.
+663|No to podłóż bombkę, włącz muzyczkę i jedziemy!
+664|Trzeba zwolnić sprzątaczkę.
+665|Grunt w miejscu celu jest nierówny i popękany.
+666|O rany, a zapomnieliśmy odkurzacza.
+667|Lepiej użyj koparki zero-G.
+668|To dość droga miotła, Ken.
+669|Byle działało.
+670|Tylko ostrożnie.
+671|Nie wykop sobie palca ani nic takiego.
+672|Miejsce celu oczyszczone.
+673|Dobra robota, szefie.
+674|Zostało tylko podłożyć ładunek.
+675|Jesteś najlepszy, szefie.
+676|Daj nam zgodę na ładunki, Ken.
+677|Uzbrójcie petardy i ruszamy.
+678|Umieść ładunek Beta w kwadrancie 3.
+679|Postaw go na równej powierzchni, żeby Attila odleciał we właściwą stronę.

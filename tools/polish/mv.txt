@@ -1,0 +1,138 @@
+1|Jasne, że za tobą tęsknię, kochanie.
+2|To najbardziej samotne miejsce na ziemi.
+3|Największa atrakcja to dzień, kiedy nie pada.
+4|A co to, u licha, jest?
+5|Wybacz, kochanie, mam robotę.
+6|Pete, chodź no tutaj!
+7|Mamy wielką asteroidę na kursie kolizyjnym z Ziemią, za trzy tygodnie!
+8|Asteroidę nazwano Attila, od wodza Hunów, który spustoszył Europę tuż przed upadkiem Cesarstwa Rzymskiego.
+9|Attilę dostrzeżono po raz pierwszy w stacji śledzenia na Borneo.
+10|Według źródeł w NASA prawdopodobieństwo zderzenia z Ziemią wynosi 99 procent.
+11|Pięć. Cztery. Zapłon. Dwa. Jeden.
+12|Wahadłowiec wystartował.
+13|Wahadłowca nie projektowano do takich misji, ale jak powiedział dowódca Boston Low na wczorajszej konferencji prasowej,
+14|'Jeśli wahadłowiec to ostatnia nadzieja ludzkości...'
+15|Jeśli wahadłowiec to ostatnia nadzieja ludzkości, to MUSI dać radę, prawda?
+16|Komandorze Low! Kapitanie Low! Boston!
+17|Chwileczkę, proszę państwa.
+18|Pozwólcie, że przedstawię zespół lądujący.
+19|Ludger Brink to znany geolog.
+20|Oceni nasze dane dotyczące rozmieszczenia ładunków jądrowych.
+21|Musimy być dokładni.
+22|Nie chodzi o to, by rozbić Attilę na kawałki.
+23|Wtedy część odłamków na pewno uderzyłaby w Ziemię z katastrofalnym skutkiem.
+24|Musimy zepchnąć asteroidę z kursu kolizyjnego na orbitę Ziemi.
+25|A Maggie Robbins WAM chyba nie muszę przedstawiać.
+26|To prawdopodobnie najbardziej znana dziennikarka na świecie.
+27|Maggie, słyniesz z tego, że nigdy nie pogodzisz się z ŻADNĄ cenzurą.
+28|A teraz podlegasz NASA...
+29|Pani Robbins jest z zawodu reporterką, ale w tej misji...
+30|Chyba sama umiem odpowiedzieć na to pytanie, komandorze Low.
+31|Danny, przeszłam szkolenie i mam zadanie przy rozmieszczaniu ładunków jądrowych.
+32|Kiedy wrócę, znów będę reporterką i wszystko wam opowiem.
+33|Ale podczas misji jestem częścią zespołu i będę słuchać komandora Low jak dobry żołnierz.
+34|To chyba największa sensacja: Maggie Robbins słucha rozkazów!
+35|Śmiech na sali
+36|Z waszych życiorysów wynika, że profesor Brink jest też znanym archeologiem, a Maggie słynie z talentu do nauki języków.
+37|Czy to tylko zbieg okoliczności?
+38|Ani trochę.
+39|Do tej misji chcieliśmy najlepszych.
+40|Doktor Brink i pani Robbins nie są wąskimi specjalistami.
+41|To ludzie zaradni, wszechstronnie wykształceni i twórczy.
+42|Czy pana też to dotyczy, komandorze Low?
+43|Moje zadanie to dopilnować, żeby wszyscy przeżyli.
+44|Nie muszę być genialny, tylko ostrożny.
+45|Znowu śmiech.
+46|Dobrze pan ukrył tajną część misji na tej konferencji, komandorze Low.
+47|Za to mi płacą, generale.
+48|Attila krążył tam od lat, dziwny, ale niegroźny, a potem nagle ruszył prosto na Ziemię.
+49|COŚ zmieniło jego kurs.
+50|Na pierwszy ślad obcej inteligencji zarządzasz pełną tajemnicę, Low.
+51|Zrozumiano?
+52|Dwoje pozostałych członków załogi zostanie w wahadłowcu.
+53|Ken Borden to nasz najbardziej doświadczony pilot promów.
+54|Cora Miles odpowiada za ładunek.
+55|Jak wiecie, kandyduje do Kongresu, ale uznaliśmy, że ratowanie planety jest ważniejsze niż kampania.
+56|I tańsze.
+57|Śmiech.
+58|Proszę państwa, na nas już pora.
+59|Jakieś słowo na pożegnanie dla mieszkańców Ziemi?
+60|Mamy dokładnie jedną szansę.
+61|Musimy to zrobić dobrze.
+62|Niech będą z nami wasze modlitwy.
+63|Obserwatorium Kosmiczne na Borneo
+68|Potwierdź zamknięcie drzwi.
+69|Drzwi zamknięte.
+70|Ładownia gotowa.
+71|Zespół lądujący gotowy.
+72|Wahadłowiec gotowy.
+73|Ładunki uzbrojone.
+74|Houston daje nam zgodę.
+75|Powiedz kiedy, szefie.
+76|Działaj.
+77|Zaraz, to był ten duży zielony trójkąt czy małe czerwone kółko?
+78|Zamknij się i naciskaj, Ken.
+79|Moja dziecinka się niecierpliwi.
+80|No to... jedziemy.
+81|Mamy detonację, Alfa i Beta.
+82|Co pokazują przyrządy?
+83|Nic dużego nie leci w naszą stronę.
+84|Co mówi Świnka, Cora?
+85|Attila nadal jest w jednym kawałku.
+86|Ale są silne wstrząsy. Trochę pęknięć.
+87|Znów jest stabilnie.
+88|Promieniowanie w kwadrancie pierwszym jest w normie.
+89|Co mówi Houston, Ken?
+90|Możecie wyjść na powierzchnię, kiedy zechcecie.
+91|No to ruszamy, zespole lądujący.
+92|Zobaczmy, jak Attila wygląda po operacji plastycznej.
+93|Co się dzieje!
+94|Ruszamy się!
+95|Cała asteroida się rusza!
+96|Nie! Jest zupełnie...! Nie mogę...
+97|Nie!
+98|Brink!
+99|To się stało zbyt szybko.
+100|Damy radę tam zejść?
+101|Jak tam głęboko?
+102|Gruz chyba utworzył pochylnię.
+103|Za mną.
+104|Jest bardzo wysoki.
+105|Bądź przyjacielski, proszę, bądź przyjacielski.
+106|Tak? Co?
+107|Maggie, nie uwierzysz, co się właśnie stało!
+108|Boston, chyba mam. Rozgryzłam ten język, umiem to teraz CZYTAĆ!
+109|A MÓWIĆ umiesz? Bo mam tu takiego...
+110|Weź choćby tę inskrypcję. Jestem prawie pewna, że mówi o...
+111|Maggie?
+112|Chyba mam przywidzenia.
+113|Co mówiłaś o...?
+114|Uważaj!
+115|Maggie! Maggie, ty kłamczucho!
+116|Wiedziałaś, że tak będzie!
+117|Oko...
+118|Udało się. Oko znów działa.
+119|Więc było warto.
+120|Wracaj do domu.
+121|Maggie.
+122|Jakie to piękne.
+123|Każda przeszłość i przyszłość, widzę je wszystkie, ale... która jest prawdziwa?
+124|Bardzo łatwo się tu zgubić.
+125|Nie. Nie, dalej w to miejsce nie idę.
+126|Zostaję tutaj, skąd mogę jeszcze wrócić!
+127|Jesteś tak silny, jak mieliśmy nadzieję, człowieku!
+128|Rozumiem cię!
+129|W Szóstej Czasoprzestrzeni wszystkie żywe umysły rozumieją się doskonale.
+130|Stoisz w progu, człowieku.
+131|Wskazujesz nam wszystkim drogę do życia.
+132|Do rzeczywistości.
+133|Tam, gdzie kiedyś umrzemy, owszem, ale zanim umrzemy, będziemy mieli ŻYCIE!
+134|Wracaj już, człowieku. Zabierz mnie do domu.
+135|I ja też jestem wolny od obłędu kryształów.
+136|Udało ci się, Low!
+145|Nie zdążyłem do niego dotrzeć. Nie mogłem...
+146|Maggie. Zgłoś się, Maggie.
+147|Co mówiłaś o...?
+148|Aaaa! Czym ty jesteś? Czego chcesz?
+149|Maggie! Co się dzieje? Co tam się dzieje?
+150|Boston! Brink! Ktokolwiek! Pomocy!
