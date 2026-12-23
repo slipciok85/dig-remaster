@@ -23,6 +23,8 @@ for k in range(500,505):
     if os.path.exists(f): B[k]=open(f,'rb').read()
 for k in list(range(601,610))+list(range(620,644)):
     B[k]=open('/home/claude/work/plus/sfx3/%d.wav'%k,'rb').read()
+for k in [611,613,615,618]+list(range(650,657))+list(range(660,691))+[691,692]:
+    B[k]=open('/home/claude/work/plus/sfx4/%d.wav'%k,'rb').read()
 for k in range(310,316):
     f='/home/claude/work/plus/faces/%d.bin'%k
     if os.path.exists(f): B[k]=open(f,'rb').read()

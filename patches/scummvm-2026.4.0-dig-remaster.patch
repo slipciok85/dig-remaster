@@ -347,7 +347,7 @@ index 6cddd032..fefd101b 100644
  	event.joystick.position = ev.caxis.value;
  	event.type = Common::EVENT_JOYAXIS_MOTION;
 diff --git a/backends/graphics/opengl/opengl-graphics.cpp b/backends/graphics/opengl/opengl-graphics.cpp
-index 459563a8..83463db8 100644
+index 459563a8..20b22d3e 100644
 --- a/backends/graphics/opengl/opengl-graphics.cpp
 +++ b/backends/graphics/opengl/opengl-graphics.cpp
 @@ -27,6 +27,7 @@
@@ -397,7 +397,7 @@ index 459563a8..83463db8 100644
  	// We only update the screen when there actually have been any changes.
  	if (   !_forceRedraw
  	    && !_cursorNeedsRedraw
-@@ -817,7 +843,15 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -817,7 +843,21 @@ void OpenGLGraphicsManager::updateScreen() {
  	_targetBuffer->enableBlend(Framebuffer::kBlendModeOpaque);
  
  	// First step: Draw the (virtual) game screen.
@@ -405,7 +405,13 @@ index 459563a8..83463db8 100644
 +	bool drawn = false;
 +	if (_remaster && _gameScreen) {
 +		Pipeline::disable();
++		Remaster::g_state.pointerX = _cursorX;
++		Remaster::g_state.pointerY = _cursorY;
++		Remaster::g_state.pointerShown = _cursorVisible;
++		Remaster::g_state.pointerDrawn = false;
 +		drawn = _remaster->draw(_windowWidth, _windowHeight, _gameDrawRect);
++		if (drawn && Remaster::g_state.pointerDrawn && !_overlayVisible)
++			drawCursor = false;
 +		_pipeline->activate();
 +	}
 +	if (drawn) {
@@ -414,7 +420,7 @@ index 459563a8..83463db8 100644
  		_pipeline->drawTexture(_gameScreen->getGLTexture(), _gameDrawRect.left, _gameDrawRect.top, _gameDrawRect.width(), _gameDrawRect.height());
  	}
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1633,6 +1667,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
+@@ -1633,6 +1673,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
  }
  
  void OpenGLGraphicsManager::notifyContextDestroy() {
@@ -424,7 +430,7 @@ index 459563a8..83463db8 100644
  	if (_gameScreen) {
  		_gameScreen->destroy();
  	}
-@@ -1852,6 +1889,52 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
+@@ -1852,6 +1895,52 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
  	return _currentState.scaleFactor;
  }
  
@@ -477,7 +483,7 @@ index 459563a8..83463db8 100644
  void OpenGLGraphicsManager::recalculateDisplayAreas() {
  	if (!_gameScreen
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1872,6 +1955,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
+@@ -1872,6 +1961,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
  
  	WindowedGraphicsManager::recalculateDisplayAreas();
  
@@ -510,12 +516,288 @@ index e998d0e8..8c63c59d 100644
  	//
  	// Overlay
  	//
+diff --git a/backends/graphics/opengl/remaster_detail.param b/backends/graphics/opengl/remaster_detail.param
+new file mode 100644
+index 00000000..6c98f9a1
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_detail.param
+@@ -0,0 +1,270 @@
++7767517
++268 473
++Input                    input.1                  0 1 data
++Convolution              Conv_0                   1 1 data 193 0=64 1=3 4=1 5=1 6=1728
++Split                    splitncnn_0              1 8 193 193_splitncnn_0 193_splitncnn_1 193_splitncnn_2 193_splitncnn_3 193_splitncnn_4 193_splitncnn_5 193_splitncnn_6 193_splitncnn_7
++Convolution              Conv_1                   1 1 193_splitncnn_7 195 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_1              1 4 195 195_splitncnn_0 195_splitncnn_1 195_splitncnn_2 195_splitncnn_3
++Concat                   Concat_3                 2 1 193_splitncnn_6 195_splitncnn_3 196
++Convolution              Conv_4                   1 1 196 198 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_2              1 3 198 198_splitncnn_0 198_splitncnn_1 198_splitncnn_2
++Concat                   Concat_6                 3 1 193_splitncnn_5 195_splitncnn_2 198_splitncnn_2 199
++Convolution              Conv_7                   1 1 199 201 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_3              1 2 201 201_splitncnn_0 201_splitncnn_1
++Concat                   Concat_9                 4 1 193_splitncnn_4 195_splitncnn_1 198_splitncnn_1 201_splitncnn_1 202
++Convolution              Conv_10                  1 1 202 204 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_12                5 1 193_splitncnn_3 195_splitncnn_0 198_splitncnn_0 201_splitncnn_0 204 205
++Convolution              Conv_13                  1 1 205 206 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_16                   2 1 206 193_splitncnn_2 209 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_4              1 6 209 209_splitncnn_0 209_splitncnn_1 209_splitncnn_2 209_splitncnn_3 209_splitncnn_4 209_splitncnn_5
++Convolution              Conv_17                  1 1 209_splitncnn_5 211 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_5              1 4 211 211_splitncnn_0 211_splitncnn_1 211_splitncnn_2 211_splitncnn_3
++Concat                   Concat_19                2 1 209_splitncnn_4 211_splitncnn_3 212
++Convolution              Conv_20                  1 1 212 214 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_6              1 3 214 214_splitncnn_0 214_splitncnn_1 214_splitncnn_2
++Concat                   Concat_22                3 1 209_splitncnn_3 211_splitncnn_2 214_splitncnn_2 215
++Convolution              Conv_23                  1 1 215 217 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_7              1 2 217 217_splitncnn_0 217_splitncnn_1
++Concat                   Concat_25                4 1 209_splitncnn_2 211_splitncnn_1 214_splitncnn_1 217_splitncnn_1 218
++Convolution              Conv_26                  1 1 218 220 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_28                5 1 209_splitncnn_1 211_splitncnn_0 214_splitncnn_0 217_splitncnn_0 220 221
++Convolution              Conv_29                  1 1 221 222 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_32                   2 1 222 209_splitncnn_0 225 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_8              1 6 225 225_splitncnn_0 225_splitncnn_1 225_splitncnn_2 225_splitncnn_3 225_splitncnn_4 225_splitncnn_5
++Convolution              Conv_33                  1 1 225_splitncnn_5 227 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_9              1 4 227 227_splitncnn_0 227_splitncnn_1 227_splitncnn_2 227_splitncnn_3
++Concat                   Concat_35                2 1 225_splitncnn_4 227_splitncnn_3 228
++Convolution              Conv_36                  1 1 228 230 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_10             1 3 230 230_splitncnn_0 230_splitncnn_1 230_splitncnn_2
++Concat                   Concat_38                3 1 225_splitncnn_3 227_splitncnn_2 230_splitncnn_2 231
++Convolution              Conv_39                  1 1 231 233 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_11             1 2 233 233_splitncnn_0 233_splitncnn_1
++Concat                   Concat_41                4 1 225_splitncnn_2 227_splitncnn_1 230_splitncnn_1 233_splitncnn_1 234
++Convolution              Conv_42                  1 1 234 236 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_44                5 1 225_splitncnn_1 227_splitncnn_0 230_splitncnn_0 233_splitncnn_0 236 237
++Convolution              Conv_45                  1 1 237 238 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_48                   2 1 238 225_splitncnn_0 241 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_51                   2 1 241 193_splitncnn_1 244 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_12             1 7 244 244_splitncnn_0 244_splitncnn_1 244_splitncnn_2 244_splitncnn_3 244_splitncnn_4 244_splitncnn_5 244_splitncnn_6
++Convolution              Conv_52                  1 1 244_splitncnn_6 246 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_13             1 4 246 246_splitncnn_0 246_splitncnn_1 246_splitncnn_2 246_splitncnn_3
++Concat                   Concat_54                2 1 244_splitncnn_5 246_splitncnn_3 247
++Convolution              Conv_55                  1 1 247 249 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_14             1 3 249 249_splitncnn_0 249_splitncnn_1 249_splitncnn_2
++Concat                   Concat_57                3 1 244_splitncnn_4 246_splitncnn_2 249_splitncnn_2 250
++Convolution              Conv_58                  1 1 250 252 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_15             1 2 252 252_splitncnn_0 252_splitncnn_1
++Concat                   Concat_60                4 1 244_splitncnn_3 246_splitncnn_1 249_splitncnn_1 252_splitncnn_1 253
++Convolution              Conv_61                  1 1 253 255 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_63                5 1 244_splitncnn_2 246_splitncnn_0 249_splitncnn_0 252_splitncnn_0 255 256
++Convolution              Conv_64                  1 1 256 257 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_67                   2 1 257 244_splitncnn_1 260 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_16             1 6 260 260_splitncnn_0 260_splitncnn_1 260_splitncnn_2 260_splitncnn_3 260_splitncnn_4 260_splitncnn_5
++Convolution              Conv_68                  1 1 260_splitncnn_5 262 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_17             1 4 262 262_splitncnn_0 262_splitncnn_1 262_splitncnn_2 262_splitncnn_3
++Concat                   Concat_70                2 1 260_splitncnn_4 262_splitncnn_3 263
++Convolution              Conv_71                  1 1 263 265 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_18             1 3 265 265_splitncnn_0 265_splitncnn_1 265_splitncnn_2
++Concat                   Concat_73                3 1 260_splitncnn_3 262_splitncnn_2 265_splitncnn_2 266
++Convolution              Conv_74                  1 1 266 268 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_19             1 2 268 268_splitncnn_0 268_splitncnn_1
++Concat                   Concat_76                4 1 260_splitncnn_2 262_splitncnn_1 265_splitncnn_1 268_splitncnn_1 269
++Convolution              Conv_77                  1 1 269 271 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_79                5 1 260_splitncnn_1 262_splitncnn_0 265_splitncnn_0 268_splitncnn_0 271 272
++Convolution              Conv_80                  1 1 272 273 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_83                   2 1 273 260_splitncnn_0 276 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_20             1 6 276 276_splitncnn_0 276_splitncnn_1 276_splitncnn_2 276_splitncnn_3 276_splitncnn_4 276_splitncnn_5
++Convolution              Conv_84                  1 1 276_splitncnn_5 278 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_21             1 4 278 278_splitncnn_0 278_splitncnn_1 278_splitncnn_2 278_splitncnn_3
++Concat                   Concat_86                2 1 276_splitncnn_4 278_splitncnn_3 279
++Convolution              Conv_87                  1 1 279 281 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_22             1 3 281 281_splitncnn_0 281_splitncnn_1 281_splitncnn_2
++Concat                   Concat_89                3 1 276_splitncnn_3 278_splitncnn_2 281_splitncnn_2 282
++Convolution              Conv_90                  1 1 282 284 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_23             1 2 284 284_splitncnn_0 284_splitncnn_1
++Concat                   Concat_92                4 1 276_splitncnn_2 278_splitncnn_1 281_splitncnn_1 284_splitncnn_1 285
++Convolution              Conv_93                  1 1 285 287 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_95                5 1 276_splitncnn_1 278_splitncnn_0 281_splitncnn_0 284_splitncnn_0 287 288
++Convolution              Conv_96                  1 1 288 289 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_99                   2 1 289 276_splitncnn_0 292 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_102                  2 1 292 244_splitncnn_0 295 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_24             1 7 295 295_splitncnn_0 295_splitncnn_1 295_splitncnn_2 295_splitncnn_3 295_splitncnn_4 295_splitncnn_5 295_splitncnn_6
++Convolution              Conv_103                 1 1 295_splitncnn_6 297 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_25             1 4 297 297_splitncnn_0 297_splitncnn_1 297_splitncnn_2 297_splitncnn_3
++Concat                   Concat_105               2 1 295_splitncnn_5 297_splitncnn_3 298
++Convolution              Conv_106                 1 1 298 300 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_26             1 3 300 300_splitncnn_0 300_splitncnn_1 300_splitncnn_2
++Concat                   Concat_108               3 1 295_splitncnn_4 297_splitncnn_2 300_splitncnn_2 301
++Convolution              Conv_109                 1 1 301 303 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_27             1 2 303 303_splitncnn_0 303_splitncnn_1
++Concat                   Concat_111               4 1 295_splitncnn_3 297_splitncnn_1 300_splitncnn_1 303_splitncnn_1 304
++Convolution              Conv_112                 1 1 304 306 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_114               5 1 295_splitncnn_2 297_splitncnn_0 300_splitncnn_0 303_splitncnn_0 306 307
++Convolution              Conv_115                 1 1 307 308 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_118                  2 1 308 295_splitncnn_1 311 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_28             1 6 311 311_splitncnn_0 311_splitncnn_1 311_splitncnn_2 311_splitncnn_3 311_splitncnn_4 311_splitncnn_5
++Convolution              Conv_119                 1 1 311_splitncnn_5 313 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_29             1 4 313 313_splitncnn_0 313_splitncnn_1 313_splitncnn_2 313_splitncnn_3
++Concat                   Concat_121               2 1 311_splitncnn_4 313_splitncnn_3 314
++Convolution              Conv_122                 1 1 314 316 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_30             1 3 316 316_splitncnn_0 316_splitncnn_1 316_splitncnn_2
++Concat                   Concat_124               3 1 311_splitncnn_3 313_splitncnn_2 316_splitncnn_2 317
++Convolution              Conv_125                 1 1 317 319 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_31             1 2 319 319_splitncnn_0 319_splitncnn_1
++Concat                   Concat_127               4 1 311_splitncnn_2 313_splitncnn_1 316_splitncnn_1 319_splitncnn_1 320
++Convolution              Conv_128                 1 1 320 322 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_130               5 1 311_splitncnn_1 313_splitncnn_0 316_splitncnn_0 319_splitncnn_0 322 323
++Convolution              Conv_131                 1 1 323 324 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_134                  2 1 324 311_splitncnn_0 327 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_32             1 6 327 327_splitncnn_0 327_splitncnn_1 327_splitncnn_2 327_splitncnn_3 327_splitncnn_4 327_splitncnn_5
++Convolution              Conv_135                 1 1 327_splitncnn_5 329 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_33             1 4 329 329_splitncnn_0 329_splitncnn_1 329_splitncnn_2 329_splitncnn_3
++Concat                   Concat_137               2 1 327_splitncnn_4 329_splitncnn_3 330
++Convolution              Conv_138                 1 1 330 332 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_34             1 3 332 332_splitncnn_0 332_splitncnn_1 332_splitncnn_2
++Concat                   Concat_140               3 1 327_splitncnn_3 329_splitncnn_2 332_splitncnn_2 333
++Convolution              Conv_141                 1 1 333 335 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_35             1 2 335 335_splitncnn_0 335_splitncnn_1
++Concat                   Concat_143               4 1 327_splitncnn_2 329_splitncnn_1 332_splitncnn_1 335_splitncnn_1 336
++Convolution              Conv_144                 1 1 336 338 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_146               5 1 327_splitncnn_1 329_splitncnn_0 332_splitncnn_0 335_splitncnn_0 338 339
++Convolution              Conv_147                 1 1 339 340 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_150                  2 1 340 327_splitncnn_0 343 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_153                  2 1 343 295_splitncnn_0 346 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_36             1 7 346 346_splitncnn_0 346_splitncnn_1 346_splitncnn_2 346_splitncnn_3 346_splitncnn_4 346_splitncnn_5 346_splitncnn_6
++Convolution              Conv_154                 1 1 346_splitncnn_6 348 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_37             1 4 348 348_splitncnn_0 348_splitncnn_1 348_splitncnn_2 348_splitncnn_3
++Concat                   Concat_156               2 1 346_splitncnn_5 348_splitncnn_3 349
++Convolution              Conv_157                 1 1 349 351 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_38             1 3 351 351_splitncnn_0 351_splitncnn_1 351_splitncnn_2
++Concat                   Concat_159               3 1 346_splitncnn_4 348_splitncnn_2 351_splitncnn_2 352
++Convolution              Conv_160                 1 1 352 354 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_39             1 2 354 354_splitncnn_0 354_splitncnn_1
++Concat                   Concat_162               4 1 346_splitncnn_3 348_splitncnn_1 351_splitncnn_1 354_splitncnn_1 355
++Convolution              Conv_163                 1 1 355 357 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_165               5 1 346_splitncnn_2 348_splitncnn_0 351_splitncnn_0 354_splitncnn_0 357 358
++Convolution              Conv_166                 1 1 358 359 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_169                  2 1 359 346_splitncnn_1 362 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_40             1 6 362 362_splitncnn_0 362_splitncnn_1 362_splitncnn_2 362_splitncnn_3 362_splitncnn_4 362_splitncnn_5
++Convolution              Conv_170                 1 1 362_splitncnn_5 364 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_41             1 4 364 364_splitncnn_0 364_splitncnn_1 364_splitncnn_2 364_splitncnn_3
++Concat                   Concat_172               2 1 362_splitncnn_4 364_splitncnn_3 365
++Convolution              Conv_173                 1 1 365 367 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_42             1 3 367 367_splitncnn_0 367_splitncnn_1 367_splitncnn_2
++Concat                   Concat_175               3 1 362_splitncnn_3 364_splitncnn_2 367_splitncnn_2 368
++Convolution              Conv_176                 1 1 368 370 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_43             1 2 370 370_splitncnn_0 370_splitncnn_1
++Concat                   Concat_178               4 1 362_splitncnn_2 364_splitncnn_1 367_splitncnn_1 370_splitncnn_1 371
++Convolution              Conv_179                 1 1 371 373 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_181               5 1 362_splitncnn_1 364_splitncnn_0 367_splitncnn_0 370_splitncnn_0 373 374
++Convolution              Conv_182                 1 1 374 375 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_185                  2 1 375 362_splitncnn_0 378 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_44             1 6 378 378_splitncnn_0 378_splitncnn_1 378_splitncnn_2 378_splitncnn_3 378_splitncnn_4 378_splitncnn_5
++Convolution              Conv_186                 1 1 378_splitncnn_5 380 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_45             1 4 380 380_splitncnn_0 380_splitncnn_1 380_splitncnn_2 380_splitncnn_3
++Concat                   Concat_188               2 1 378_splitncnn_4 380_splitncnn_3 381
++Convolution              Conv_189                 1 1 381 383 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_46             1 3 383 383_splitncnn_0 383_splitncnn_1 383_splitncnn_2
++Concat                   Concat_191               3 1 378_splitncnn_3 380_splitncnn_2 383_splitncnn_2 384
++Convolution              Conv_192                 1 1 384 386 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_47             1 2 386 386_splitncnn_0 386_splitncnn_1
++Concat                   Concat_194               4 1 378_splitncnn_2 380_splitncnn_1 383_splitncnn_1 386_splitncnn_1 387
++Convolution              Conv_195                 1 1 387 389 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_197               5 1 378_splitncnn_1 380_splitncnn_0 383_splitncnn_0 386_splitncnn_0 389 390
++Convolution              Conv_198                 1 1 390 391 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_201                  2 1 391 378_splitncnn_0 394 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_204                  2 1 394 346_splitncnn_0 397 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_48             1 7 397 397_splitncnn_0 397_splitncnn_1 397_splitncnn_2 397_splitncnn_3 397_splitncnn_4 397_splitncnn_5 397_splitncnn_6
++Convolution              Conv_205                 1 1 397_splitncnn_6 399 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_49             1 4 399 399_splitncnn_0 399_splitncnn_1 399_splitncnn_2 399_splitncnn_3
++Concat                   Concat_207               2 1 397_splitncnn_5 399_splitncnn_3 400
++Convolution              Conv_208                 1 1 400 402 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_50             1 3 402 402_splitncnn_0 402_splitncnn_1 402_splitncnn_2
++Concat                   Concat_210               3 1 397_splitncnn_4 399_splitncnn_2 402_splitncnn_2 403
++Convolution              Conv_211                 1 1 403 405 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_51             1 2 405 405_splitncnn_0 405_splitncnn_1
++Concat                   Concat_213               4 1 397_splitncnn_3 399_splitncnn_1 402_splitncnn_1 405_splitncnn_1 406
++Convolution              Conv_214                 1 1 406 408 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_216               5 1 397_splitncnn_2 399_splitncnn_0 402_splitncnn_0 405_splitncnn_0 408 409
++Convolution              Conv_217                 1 1 409 410 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_220                  2 1 410 397_splitncnn_1 413 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_52             1 6 413 413_splitncnn_0 413_splitncnn_1 413_splitncnn_2 413_splitncnn_3 413_splitncnn_4 413_splitncnn_5
++Convolution              Conv_221                 1 1 413_splitncnn_5 415 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_53             1 4 415 415_splitncnn_0 415_splitncnn_1 415_splitncnn_2 415_splitncnn_3
++Concat                   Concat_223               2 1 413_splitncnn_4 415_splitncnn_3 416
++Convolution              Conv_224                 1 1 416 418 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_54             1 3 418 418_splitncnn_0 418_splitncnn_1 418_splitncnn_2
++Concat                   Concat_226               3 1 413_splitncnn_3 415_splitncnn_2 418_splitncnn_2 419
++Convolution              Conv_227                 1 1 419 421 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_55             1 2 421 421_splitncnn_0 421_splitncnn_1
++Concat                   Concat_229               4 1 413_splitncnn_2 415_splitncnn_1 418_splitncnn_1 421_splitncnn_1 422
++Convolution              Conv_230                 1 1 422 424 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_232               5 1 413_splitncnn_1 415_splitncnn_0 418_splitncnn_0 421_splitncnn_0 424 425
++Convolution              Conv_233                 1 1 425 426 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_236                  2 1 426 413_splitncnn_0 429 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_56             1 6 429 429_splitncnn_0 429_splitncnn_1 429_splitncnn_2 429_splitncnn_3 429_splitncnn_4 429_splitncnn_5
++Convolution              Conv_237                 1 1 429_splitncnn_5 431 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_57             1 4 431 431_splitncnn_0 431_splitncnn_1 431_splitncnn_2 431_splitncnn_3
++Concat                   Concat_239               2 1 429_splitncnn_4 431_splitncnn_3 432
++Convolution              Conv_240                 1 1 432 434 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_58             1 3 434 434_splitncnn_0 434_splitncnn_1 434_splitncnn_2
++Concat                   Concat_242               3 1 429_splitncnn_3 431_splitncnn_2 434_splitncnn_2 435
++Convolution              Conv_243                 1 1 435 437 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_59             1 2 437 437_splitncnn_0 437_splitncnn_1
++Concat                   Concat_245               4 1 429_splitncnn_2 431_splitncnn_1 434_splitncnn_1 437_splitncnn_1 438
++Convolution              Conv_246                 1 1 438 440 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_248               5 1 429_splitncnn_1 431_splitncnn_0 434_splitncnn_0 437_splitncnn_0 440 441
++Convolution              Conv_249                 1 1 441 442 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_252                  2 1 442 429_splitncnn_0 445 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_255                  2 1 445 397_splitncnn_0 448 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_60             1 7 448 448_splitncnn_0 448_splitncnn_1 448_splitncnn_2 448_splitncnn_3 448_splitncnn_4 448_splitncnn_5 448_splitncnn_6
++Convolution              Conv_256                 1 1 448_splitncnn_6 450 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_61             1 4 450 450_splitncnn_0 450_splitncnn_1 450_splitncnn_2 450_splitncnn_3
++Concat                   Concat_258               2 1 448_splitncnn_5 450_splitncnn_3 451
++Convolution              Conv_259                 1 1 451 453 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_62             1 3 453 453_splitncnn_0 453_splitncnn_1 453_splitncnn_2
++Concat                   Concat_261               3 1 448_splitncnn_4 450_splitncnn_2 453_splitncnn_2 454
++Convolution              Conv_262                 1 1 454 456 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_63             1 2 456 456_splitncnn_0 456_splitncnn_1
++Concat                   Concat_264               4 1 448_splitncnn_3 450_splitncnn_1 453_splitncnn_1 456_splitncnn_1 457
++Convolution              Conv_265                 1 1 457 459 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_267               5 1 448_splitncnn_2 450_splitncnn_0 453_splitncnn_0 456_splitncnn_0 459 460
++Convolution              Conv_268                 1 1 460 461 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_271                  2 1 461 448_splitncnn_1 464 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_64             1 6 464 464_splitncnn_0 464_splitncnn_1 464_splitncnn_2 464_splitncnn_3 464_splitncnn_4 464_splitncnn_5
++Convolution              Conv_272                 1 1 464_splitncnn_5 466 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_65             1 4 466 466_splitncnn_0 466_splitncnn_1 466_splitncnn_2 466_splitncnn_3
++Concat                   Concat_274               2 1 464_splitncnn_4 466_splitncnn_3 467
++Convolution              Conv_275                 1 1 467 469 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_66             1 3 469 469_splitncnn_0 469_splitncnn_1 469_splitncnn_2
++Concat                   Concat_277               3 1 464_splitncnn_3 466_splitncnn_2 469_splitncnn_2 470
++Convolution              Conv_278                 1 1 470 472 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_67             1 2 472 472_splitncnn_0 472_splitncnn_1
++Concat                   Concat_280               4 1 464_splitncnn_2 466_splitncnn_1 469_splitncnn_1 472_splitncnn_1 473
++Convolution              Conv_281                 1 1 473 475 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_283               5 1 464_splitncnn_1 466_splitncnn_0 469_splitncnn_0 472_splitncnn_0 475 476
++Convolution              Conv_284                 1 1 476 477 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_287                  2 1 477 464_splitncnn_0 480 0=1 -23301=2,2.000000e-01,1.000000e+00
++Split                    splitncnn_68             1 6 480 480_splitncnn_0 480_splitncnn_1 480_splitncnn_2 480_splitncnn_3 480_splitncnn_4 480_splitncnn_5
++Convolution              Conv_288                 1 1 480_splitncnn_5 482 0=32 1=3 4=1 5=1 6=18432 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_69             1 4 482 482_splitncnn_0 482_splitncnn_1 482_splitncnn_2 482_splitncnn_3
++Concat                   Concat_290               2 1 480_splitncnn_4 482_splitncnn_3 483
++Convolution              Conv_291                 1 1 483 485 0=32 1=3 4=1 5=1 6=27648 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_70             1 3 485 485_splitncnn_0 485_splitncnn_1 485_splitncnn_2
++Concat                   Concat_293               3 1 480_splitncnn_3 482_splitncnn_2 485_splitncnn_2 486
++Convolution              Conv_294                 1 1 486 488 0=32 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Split                    splitncnn_71             1 2 488 488_splitncnn_0 488_splitncnn_1
++Concat                   Concat_296               4 1 480_splitncnn_2 482_splitncnn_1 485_splitncnn_1 488_splitncnn_1 489
++Convolution              Conv_297                 1 1 489 491 0=32 1=3 4=1 5=1 6=46080 9=2 -23310=1,2.000000e-01
++Concat                   Concat_299               5 1 480_splitncnn_1 482_splitncnn_0 485_splitncnn_0 488_splitncnn_0 491 492
++Convolution              Conv_300                 1 1 492 493 0=64 1=3 4=1 5=1 6=110592
++Eltwise                  Add_303                  2 1 493 480_splitncnn_0 496 0=1 -23301=2,2.000000e-01,1.000000e+00
++Eltwise                  Add_306                  2 1 496 448_splitncnn_0 499 0=1 -23301=2,2.000000e-01,1.000000e+00
++Convolution              Conv_307                 1 1 499 500 0=64 1=3 4=1 5=1 6=36864
++BinaryOp                 Add_308                  2 1 193_splitncnn_0 500 501
++Interp                   Resize_310               1 1 501 506 0=1 1=2.000000e+00 2=2.000000e+00
++Convolution              Conv_311                 1 1 506 508 0=64 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Interp                   Resize_314               1 1 508 513 0=1 1=2.000000e+00 2=2.000000e+00
++Convolution              Conv_315                 1 1 513 515 0=64 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Convolution              Conv_317                 1 1 515 517 0=64 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
++Convolution              Conv_319                 1 1 517 output 0=3 1=3 4=1 5=1 6=1728
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..0ef50aad
+index 00000000..ebebda6b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,940 @@
+@@ -0,0 +1,1114 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -536,6 +818,13 @@ index 00000000..0ef50aad
 +	"uniform vec4 rect;\n"
 +	"varying vec2 uv;\n"
 +	"void main() { uv = position * vec2(0.5, -0.5) + 0.5; gl_Position = vec4(mix(rect.xy, rect.zw, uv), 0.0, 1.0); }\n";
++static const char *const kPartVertex =
++	"#version 120\n"
++	"attribute vec2 position;\n"
++	"uniform vec4 at;\n"            // middle, half the size, in clip space
++	"uniform vec2 turn;\n"
++	"varying vec2 uv;\n"
++	"void main() { uv = position * vec2(0.5, -0.5) + 0.5; vec2 p = vec2(position.x * turn.x + position.y * turn.y, position.y * turn.x - position.x * turn.y); gl_Position = vec4(at.xy + p * at.zw, 0.0, 1.0); }\n";
 +static const char *const kFragment =
 +	"#version 120\n"
 +	"uniform sampler2D tex;\n"
@@ -596,9 +885,11 @@ index 00000000..0ef50aad
 +			glDeleteProgram(_sceneProgram);
 +		if (_logoProgram)
 +			glDeleteProgram(_logoProgram);
++		if (_partProgram)
++			glDeleteProgram(_partProgram);
 +	}
 +	_labels.clear();
-+	_program = _sceneProgram = _logoProgram = 0;
++	_program = _sceneProgram = _logoProgram = _partProgram = 0;
 +	_scene.release(contextStillValid);
 +}
 +
@@ -669,6 +960,11 @@ index 00000000..0ef50aad
 +		for (int y = MAX(0, y0); y < MIN(h, y1); y++)
 +			for (int x = MAX(0, x0); x < MIN(w, x1); x++)
 +				put(x, y, c, a);
++	}
++	void clear(int x0, int y0, int x1, int y1) {
++		for (int y = MAX(0, y0); y < MIN(h, y1); y++)
++			for (int x = MAX(0, x0); x < MIN(w, x1); x++)
++				memset(&rgba[(y * w + x) * 4], 0, 4);
 +	}
 +	void put(int x, int y, const byte *c, float a) {
 +		byte *p = &rgba[(y * w + x) * 4];
@@ -883,6 +1179,108 @@ index 00000000..0ef50aad
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +}
 +
++// ---- The cursor ----------------------------------------------------------------------------
++
++void RemasterHud::part(int id, float x, float y, float size, float angle, float alpha) {
++	const Label *l = alpha > 0.004f ? icon(1100 + id) : nullptr;
++	if (!l)
++		return;
++	glActiveTexture(GL_TEXTURE0);
++	glBindTexture(GL_TEXTURE_2D, l->tex);
++	glUniform1f(glGetUniformLocation(_partProgram, "alpha"), alpha);
++	glUniform4f(glGetUniformLocation(_partProgram, "at"), x / _winW * 2 - 1, 1 - y / _winH * 2, size / _winW, size / _winH);
++	glUniform2f(glGetUniformLocation(_partProgram, "turn"), cosf(angle), sinf(angle));
++	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++}
++
++bool RemasterHud::wantsPointer() const {
++	const Remaster::State &rs = Remaster::g_state;
++	return rs.newPointer && rs.pointerShown && !rs.video && rs.hd && rs.style == Remaster::kStylePixel && (rs.pointerPlain || rs.pointerItem || Remaster::g_menu.open) && Remaster::iconPicture(1100);
++}
++
++void RemasterHud::drawPointer(float dt, bool shown) {
++	Remaster::State &rs = Remaster::g_state;
++	if (!_partProgram) {
++		_partProgram = remasterBuildProgram(kPartVertex, kFragment);
++		if (!_partProgram)
++			return;
++	}
++	const bool menu = Remaster::g_menu.open || rs.panel, held = rs.pointerItem && !menu;
++	float want[kShapes] = { 0 };
++	int now = kCross;
++	if (menu)
++		now = kArrow;
++	else if (rs.pointerBusy)
++		now = kWait;
++	else if (held)
++		now = kHeld;
++	else if (rs.pointerKind == Remaster::kPointPerson)
++		now = kBubble;
++	else if (rs.pointerKind == Remaster::kPointExit)
++		now = rs.pointerWay ? kWay : kDoor;
++	else if (rs.pointerKind == Remaster::kPointThing)
++		now = kRing;
++	want[now] = 1;
++	for (int i = 0; i < kShapes; i++)
++		_shape[i] += (want[i] - _shape[i]) * (1 - expf(-dt * (want[i] > 0 ? 16 : 22)));
++	const uint32 ms = g_system->getMillis(true);
++	const float t = (ms % 3600000) / 1000.0f, size = _winH * 0.062f;
++	const float x = rs.pointerX, y = rs.pointerY;
++	auto grown = [](float w) { return 0.55f + 0.45f * w + 0.35f * w * (1 - w); }; // a little beyond its size and back
++
++	glUseProgram(_partProgram);
++	glUniform1i(glGetUniformLocation(_partProgram, "tex"), 0);
++	const float age = (int32)(ms - rs.clickTime) / 420.0f;
++	if (rs.clickTime && age >= 0 && age < 1 && !menu) {
++		const float out = 1 - (1 - age) * (1 - age);
++		part(rs.clickKind || held ? 13 : 14, rs.clickX, rs.clickY, size * (0.35f + 1.35f * out), 0, (1 - age) * (1 - age));
++	}
++	if (!shown) {
++		memset(_shape, 0, sizeof(_shape));
++		glUseProgram(_program);
++		return;
++	}
++	rs.pointerDrawn = true;
++	if (float w = _shape[kCross]) {
++		const float beat = 0.5f + 0.5f * sinf(t * 2.6f);
++		part(12, x, y, size * (0.42f + 0.10f * beat), 0, w * (0.35f + 0.3f * beat));
++		part(0, x, y, size * (0.62f + 0.38f * w) * (1 + 0.025f * beat), (1 - w) * 0.785f, w);
++	}
++	if (float w = _shape[kRing]) {
++		const float beat = 0.5f + 0.5f * sinf(t * 3.4f);
++		part(11, x, y, size * 1.15f, 0, w * (0.22f + 0.16f * beat));
++		part(1, x, y, size * grown(w) * (1 + 0.03f * beat), t * 0.7f - (1 - w) * 1.6f, w);
++		part(12, x, y, size * 0.34f, 0, w * 0.9f);
++	}
++	if (float w = _shape[kBubble])
++		part(2, x, y + sinf(t * 2.8f) * size * 0.025f, size * 1.05f * grown(w), sinf(t * 1.9f) * 0.045f, w);
++	if (float w = _shape[kWay]) {
++		static const float kTurn[] = { 0, (float)M_PI, 0, (float)-M_PI / 2, (float)M_PI / 2 };
++		if (rs.pointerWay)
++			_way = kTurn[rs.pointerWay];
++		const float run = fmodf(t * 1.15f, 1.0f), cx = cosf(_way), cy = sinf(_way);
++		// The point of the arrow is the point of the cursor. A pale one runs ahead.
++		part(4, x + cx * size * (run * 0.34f - 0.18f), y + cy * size * (run * 0.34f - 0.18f), size * 0.95f, _way, w * 0.45f * (1 - run));
++		part(4, x - cx * size * 0.18f, y - cy * size * 0.18f, size * 0.95f * grown(w), _way, w);
++	}
++	if (float w = _shape[kDoor]) {
++		part(12, x, y, size * 0.9f, 0, w * (0.25f + 0.2f * sinf(t * 3)));
++		part(15, x, y, size * 1.05f * grown(w), 0, w);
++	}
++	if (float w = _shape[kWait]) {
++		part(5, x, y, size * 0.95f, t * 0.9f, w * 0.85f);
++		part(6, x, y, size * 0.62f, -t * 1.7f, w * 0.95f);
++	}
++	if (float w = _shape[kArrow])
++		part(3, x, y, size * 1.35f, 0, w > 0.4f ? 1 : 0);
++	if (_shape[kHeld] > 0.02f && rs.pointerKind) {
++		// Something is there. Whether the thing in the hand is of any use to it is for the player to find out.
++		part(11, x, y, size * 3.3f, 0, _shape[kHeld] * (0.72f + 0.2f * sinf(t * 4)));
++		part(1, x, y, size * 3.1f, t * 0.5f, _shape[kHeld] * 0.85f);
++	}
++	glUseProgram(_program);
++}
++
 +// ---- The menu ------------------------------------------------------------------------------
 +
 +// The shade behind the menu, over the paused game or over the landscape of the title.
@@ -988,6 +1386,11 @@ index 00000000..0ef50aad
 +	} else if (kind == 3) {
 +		for (int x = 0; x < w; x += 4)
 +			c.box(x, 0, x + 4, h, kLine, 0.8f * (1 - (float)x / w));
++	} else if (kind == 4) { // plate of a message
++		static const byte night[3] = { 14, 12, 22 };
++		c.box(0, 0, w, h, kLine, 0.75f);
++		c.clear(b, b, w - b, h - b);
++		c.box(b, b, w - b, h - b, night, 0.86f);
 +	} else {
 +		c.box(0, 0, w, h, kind == 2 ? kLine : dark, 1);
 +	}
@@ -1070,6 +1473,24 @@ index 00000000..0ef50aad
 +		}
 +	_labels[key] = upload(c.rgba, size, size);
 +	return &_labels[key];
++}
++
++/** A thing, a topic or a medal. */
++const RemasterHud::Label *RemasterHud::icon(int id) {
++	const Remaster::Picture *p = Remaster::iconPicture(id);
++	if (!p)
++		return nullptr;
++	const Common::String key = Common::String::format("icon%d", id);
++	LabelMap::iterator it = _labels.find(key);
++	if (it != _labels.end()) {
++		it->_value.used = g_system->getMillis(true);
++		return &it->_value;
++	}
++	_labels[key] = upload(p->rgba, p->w, p->h);
++	Label &l = _labels[key];
++	glGenerateMipmap(GL_TEXTURE_2D); // they are shown at half their size and less
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
++	return &l;
 +}
 +
 +/** The title picture of the player's own game, enlarged and freed from its black background. */
@@ -1228,7 +1649,7 @@ index 00000000..0ef50aad
 +		top += H / 60;
 +
 +	const int bottom = H - H / 9, fh = _serif->getFontHeight();
-+	int row = menu.layout == 2 ? H * 15 / 100 : fh * 5 / 4;
++	int row = menu.layout == 2 ? (menu.items[0].icon ? H * 21 / 200 : H * 15 / 100) : fh * 5 / 4;
 +	if (menu.layout != 2 && menu.items.size() > 1)
 +		row = MIN<int>(row, (bottom - top) / menu.items.size());
 +	menu.visible = MAX(1, MIN<int>(menu.items.size(), (bottom - top) / row));
@@ -1268,14 +1689,19 @@ index 00000000..0ef50aad
 +			blit(frame(pw + 2 * b, ph + 2 * b, hot ? 2 : 1), x - b, y + (row - ph) / 2 - b, fade);
 +			blit(picture(it), x, y + (row - ph) / 2, pw, ph, fade);
 +			x += pw + H / 40;
-+		} else if (menu.layout == 2) {
++		} else if (it.icon > 0) {
++			const int ph = row * 90 / 100;
++			if (const Label *l = icon(it.icon))
++				blit(*l, x, y + (row - ph) / 2, ph, ph, it.faint ? fade * 0.45f : fade);
++			x += ph + H / 40;
++		} else if (menu.layout == 2 && it.icon == 0) {
 +			const int ph = row * 86 / 100, pw = ph * 4 / 3 * 6 / 5, b = MAX(2, H / 400);
 +			blit(frame(pw + 2 * b, ph + 2 * b, hot ? 2 : 1), x - b, y + (row - ph) / 2 - b, fade * 0.35f);
 +			const Label plus = words("+", _serifBig, 3, hot ? 1 : 0, H, false);
 +			blit(plus, x + (pw - plus.w) / 2, y + (row - plus.h) / 2, fade);
 +			x += pw + H / 40;
 +		}
-+		const Label t = words(it.text, _serif, 2, (!it.enabled || it.text.empty()) ? 2 : hot ? 1 : 0, width, false);
++		const Label t = words(it.text, _serif, 2, (!it.enabled || it.faint || it.text.empty()) ? 2 : hot ? 1 : 0, width, false);
 +		if (it.note.empty()) {
 +			blit(t, x, y + (row - t.h) / 2, fade);
 +		} else {
@@ -1326,7 +1752,9 @@ index 00000000..0ef50aad
 +	}
 +	const float toastAge = (int32)(now - rs.toastTime) / 1000.0f;
 +	const float toast = (rs.toast[0] && toastAge > 0 && toastAge < 2.4f) ? CLIP(MIN(toastAge * 8, (2.4f - toastAge) * 3), 0.0f, 1.0f) : 0.0f;
-+	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
++	const bool pointer = wantsPointer();
++	const bool clicked = rs.newPointer && !rs.video && rs.hd && rs.style == Remaster::kStylePixel && rs.clickTime && now - rs.clickTime < 420;
++	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numItems && !rs.pointerItem && rs.medal < 0 && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open && !pointer && !clicked) {
 +		if (_menuFade > 0)
 +			_scene.release(true);
 +		_menuFade = 0;
@@ -1422,6 +1850,9 @@ index 00000000..0ef50aad
 +				ty = y + 11 * sy;
 +			blit(l, CLIP<float>(x - l.w / 2, 4, windowW - l.w - 4), ty, _hoverFade);
 +		}
++		for (int i = 0; i < rs.numItems; i++)
++			if (const Label *l = icon(rs.items[i].id))
++				blit(*l, game.left + (rs.items[i].x + 2) * sx, game.top + (rs.items[i].y + 1.2f) * sy, 28 * sx, 21.6f * sy, rs.items[i].dim ? 0.35f : 1.0f);
 +		float bottom = windowH - windowH / 28.0f;
 +		if (rs.sentence[0]) {
 +			const Label l = label(rs.sentence, _fine, kStyleName, windowW * 8 / 10);
@@ -1429,6 +1860,8 @@ index 00000000..0ef50aad
 +			blit(l, (windowW - l.w) / 2, bottom, 1);
 +			bottom -= windowH / 200.0f;
 +		}
++		if (rs.barTop)
++			bottom = MIN<float>(bottom, game.top + rs.barTop * sy - windowH / 120.0f);
 +		if (rs.caption[0] || rs.story[0]) {
 +			const bool large = rs.subtitles == Remaster::kSubtitlesLarge;
 +			byte ink[3] = { kInk[0], kInk[1], kInk[2] };
@@ -1444,10 +1877,33 @@ index 00000000..0ef50aad
 +		}
 +	}
 +
++	const uint32 medalAge = g_system->getMillis(true) - rs.medalTime;
++	if (rs.medal >= 0 && medalAge < 5000) {
++		// It slides in from above, stays, and goes the same way.
++		float in = MIN(medalAge / 380.0f, (5000 - medalAge) / 450.0f);
++		in = CLIP(in, 0.0f, 1.0f);
++		in = 1 - (1 - in) * (1 - in);
++		const int size = windowH / 9, gap = windowH / 60;
++		const Label a = words(rs.medalCount > 1 ? "Achievements" : "Achievement", _small, 0, 0, windowW / 2, false),
++			b = words(rs.medalCount > 1 ? Common::String::format("+ %d", rs.medalCount) : Common::String(Remaster::g_medals[rs.medal].name), _serif, 2, 1, windowW / 2, false);
++		const int w = size + MAX(a.w, b.w) + gap * 3, h = size + gap;
++		const float x = windowW - w - windowH / 30.0f, y = windowH / 30.0f - (1 - in) * (h + windowH / 25.0f);
++		blit(frame(w, h, 4), x, y, in);
++		if (const Label *l = icon(Remaster::medalIcon(rs.medal)))
++			blit(*l, x + gap, y + gap / 2, size, size, in);
++		blit(a, x + size + gap * 2, y + h / 2 - a.h, in);
++		blit(b, x + size + gap * 2, y + h / 2, in);
++	}
 +	if (toast > 0) {
 +		const Label l = label(rs.toast, _normal, kStyleToast, windowW / 2);
 +		blit(l, (windowW - l.w) / 2, windowH / 22 - (1 - toast) * l.h, toast);
 +	}
++
++	if (pointer || clicked)
++		drawPointer(dt, pointer);
++	if (rs.pointerItem && rs.pointerShown && !rs.panel)
++		if (const Label *l = icon(rs.pointerItem))
++			blit(*l, rs.pointerX - 12.5f * sx, rs.pointerY - 9.8f * sy, 25 * sx, 19.6f * sy, 1);
 +
 +	glDisableVertexAttribArray(0);
 +	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -1458,10 +1914,10 @@ index 00000000..0ef50aad
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..f855a2d3
+index 00000000..05fe4298
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,93 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_HUD_H
@@ -1499,6 +1955,7 @@ index 00000000..f855a2d3
 +	/** Free pictures that were not used for @p age ms. */
 +	void forget(uint32 age, const char *prefix);
 +	bool setup(int windowH);
++	const Label *icon(int id);
 +	const Label &label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth, const byte *ink = nullptr);
 +	const Label &panel(int windowW, int windowH);
 +	const Label &marker();
@@ -1514,6 +1971,10 @@ index 00000000..f855a2d3
 +	const Label &bar(int w, int h, int filled, bool hot);
 +	const Label &logo(int width);
 +	const Label *face(int who, int size);
++	/** One part of the cursor, turned around its middle. */
++	void part(int id, float x, float y, float size, float angle, float alpha);
++	bool wantsPointer() const;
++	void drawPointer(float dt, bool shown);
 +	bool setupScene();
 +	void drawMenu(const Common::Rect &game, float sx, float sy, GLuint vbo);
 +
@@ -1539,6 +2000,12 @@ index 00000000..f855a2d3
 +	uint32 _selectedSince = 0;
 +	Common::String _lastPage;
 +	float _menuFade = 0;
++
++	// The cursor: how much there is of each of its shapes
++	enum { kCross, kRing, kBubble, kWay, kDoor, kArrow, kWait, kHeld, kShapes };
++	float _shape[kShapes] = { 0 };
++	float _way = 0;                 ///< Angle of the arrow at the ways out
++	GLuint _partProgram = 0;
 +};
 +
 +} // End of namespace OpenGL
@@ -1546,7 +2013,7 @@ index 00000000..f855a2d3
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..38d403eb
+index 00000000..9aefa934
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
 @@ -0,0 +1,909 @@
@@ -1691,7 +2158,7 @@ index 00000000..38d403eb
 +		vec2 e = (vec2(r.x, r.y) - fig[k].xy) / vec2(fig[k].z * 0.20 + 2.0, fig[k].z * 0.055 + 1.0);
 +		dark = max(dark, figMove[k].w * 0.62 * (1.0 - smoothstep(0.1, 1.0, length(e))) * (1.0 - smoothstep(2.0, 8.0, H)));
 +	}
-+	gain *= 1.0 - dark * 0.78 * (1.0 - sky);
++	gain *= 1.0 - dark * (0.68 - 0.40 * smoothstep(3.0, 26.0, H)) * (1.0 - sky); // up a wall it is never as deep as on the floor
 +	gain *= mix(cloudShade(vec2(r.x, G + H * 0.4)), 1.0, max(sky, smoothstep(12.0, 60.0, H)));
 +	// Glitter on water, and the wide slow swell of it.
 +	if (surf.r > 0.3) {
@@ -2592,11 +3059,11 @@ index 00000000..74b8c7cb
 +#endif
 diff --git a/backends/graphics/opengl/remaster_model.S b/backends/graphics/opengl/remaster_model.S
 new file mode 100644
-index 00000000..62bdadcb
+index 00000000..83bee85c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_model.S
-@@ -0,0 +1,21 @@
-+/* Real-ESRGAN "realesr-animevideov3" weights (BSD-3-Clause), converted to ncnn. */
+@@ -0,0 +1,26 @@
++/* Real-ESRGAN "realesr-animevideov3" and "realesrgan-x4plus-anime" weights (BSD-3-Clause), converted to ncnn. */
 +#if defined(__APPLE__)
 +	.const_data
 +#elif defined(_WIN32)
@@ -2613,6 +3080,11 @@ index 00000000..62bdadcb
 +	.globl remaster_model_bin
 +remaster_model_bin:
 +	.incbin "backends/graphics/opengl/remaster_model.bin"
++	.balign 16
++	.globl remaster_detail_param
++remaster_detail_param:
++	.incbin "backends/graphics/opengl/remaster_detail.param"
++	.byte 0
 +	.balign 16
 +#if defined(__ELF__)
 +	.section .note.GNU-stack,"",%progbits
@@ -25266,10 +25738,10 @@ index 00000000..9e7396f6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..d8cb1c77
+index 00000000..0a28e535
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,588 @@
+@@ -0,0 +1,847 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "remaster_nn.h"
 +
@@ -25295,6 +25767,10 @@ index 00000000..d8cb1c77
 +// The network is linked into the executable, see remaster_model.S.
 +extern "C" const unsigned char remaster_model_param[];
 +extern "C" const unsigned char remaster_model_bin[];
++extern "C" const unsigned char remaster_detail_param[];
++
++// The weights of the larger one are a file of their own. Aligned, and there until the program ends.
++namespace Remaster { const unsigned char *detailModel(); }
 +
 +namespace RemasterNN {
 +
@@ -25306,6 +25782,7 @@ index 00000000..d8cb1c77
 +struct Tile {
 +	std::vector<uint8_t> px; // kTileW*4 x kTileH*4 RGBA
 +	std::vector<uint8_t> src; // what it was made from, with the padding around it
++	Clock::time_point born;
 +};
 +typedef std::shared_ptr<Tile> TilePtr;
 +
@@ -25322,6 +25799,8 @@ index 00000000..d8cb1c77
 +	uint64_t shownKey;
 +	int place;           // position in the room, see g_latest
 +	const Tile *shownTile;
++	const Tile *shownFine; // from the larger network, and how much of it
++	float shownAlpha;
 +};
 +
 +struct Job {
@@ -25349,6 +25828,22 @@ index 00000000..d8cb1c77
 +// Whatever did not change there is still good, only the rest has to wait for the network.
 +static std::unordered_map<int, TilePtr> g_latest;
 +static FramePtr g_frame;
++
++// The larger network. It works on the scene without its actors, the second picture of a frame.
++static ncnn::Net *g_fineNet = nullptr;
++static bool g_fineOn = true, g_fineMoves = false;
++static std::vector<std::thread> g_fineThreads;
++static std::condition_variable g_fineWake;
++static std::deque<Job> g_fineJobs;
++static std::unordered_map<uint64_t, TilePtr> g_fineCache;
++static std::deque<uint64_t> g_fineOrder;
++static std::unordered_map<int, TilePtr> g_fineLatest;
++static std::unordered_map<uint64_t, Clock::time_point> g_since; // when a tile was first seen like this
++static const size_t kMaxFine = 1400;
++static const int kFinePad = 20, kFineX = 2, kFineY = 2;
++static const int kFineW = kFineX * kTileW + 2 * kFinePad, kFineH = kFineY * kTileH + 2 * kFinePad;
++static const double kFineFade = 350;
++static bool fineSlot(int y) { return y > 200 && y < 440; }
 +static bool g_deferred = false, g_layoutChanged = true;
 +static Clock::time_point g_submitted;
 +
@@ -25382,7 +25877,7 @@ index 00000000..d8cb1c77
 +	}
 +}
 +
-+static bool infer(const ncnn::Net &net, const uint8_t *rgba, int w, int h, std::vector<uint8_t> &out) {
++static bool infer(const ncnn::Net &net, const uint8_t *rgba, int w, int h, std::vector<uint8_t> &out, const char *name = "out") {
 +	ncnn::Mat in = ncnn::Mat::from_pixels(rgba, ncnn::Mat::PIXEL_RGBA2RGB, w, h);
 +	for (int c = 0; c < 3; c++) {
 +		float *p = in.channel(c);
@@ -25391,7 +25886,7 @@ index 00000000..d8cb1c77
 +	}
 +	ncnn::Extractor ex = net.create_extractor();
 +	ncnn::Mat res;
-+	if (ex.input("data", in) != 0 || ex.extract("out", res) != 0 || res.w != w * kS || res.h != h * kS || res.c != 3)
++	if (ex.input("data", in) != 0 || ex.extract(name, res) != 0 || res.w != w * kS || res.h != h * kS || res.c != 3)
 +		return false;
 +	out.resize(res.w * res.h * 4);
 +	for (int c = 0; c < 3; c++) {
@@ -25434,6 +25929,7 @@ index 00000000..d8cb1c77
 +	t->px.resize(kTileW * kS * kTileH * kS * 4);
 +	for (int j = 0; j < kTileH * kS; j++)
 +		memcpy(&t->px[j * kTileW * kS * 4], &src[((y * kS + j) * srcW * kS + x * kS) * 4], kTileW * kS * 4);
++	t->born = Clock::now();
 +	return t;
 +}
 +
@@ -25558,7 +26054,166 @@ index 00000000..d8cb1c77
 +	}
 +}
 +
-+static ncnn::Net *load(bool gpu, int device) {
++/** Redraws what has been on the screen for a moment, the middle first. */
++/**
++ * The large network likes strong contrasts: dark ground turns black, faint stars go out. Whatever a pixel of
++ * the game has lost or gained on average is given back to it, softly, and small dots in full.
++ */
++static void giveBack(const std::vector<uint8_t> &in, int w, int h, std::vector<uint8_t> &out) {
++	std::vector<float> d(w * h), b(w * h), e(w * h);
++	const int W = w * kS;
++	for (int c = 0; c < 3; c++) {
++		for (int y = 0; y < h; y++)
++			for (int x = 0; x < w; x++) {
++				int sum = 0;
++				for (int j = 0; j < kS; j++) {
++					const uint8_t *o = &out[((y * kS + j) * W + x * kS) * 4 + c];
++					for (int i = 0; i < kS; i++)
++						sum += o[i * 4];
++				}
++				d[y * w + x] = in[(y * w + x) * 4 + c] - sum / (float)(kS * kS);
++			}
++		for (int y = 0; y < h; y++)
++			for (int x = 0; x < w; x++) {
++				float sum = 0;
++				for (int i = -2; i <= 2; i++)
++					sum += d[y * w + std::min(std::max(x + i, 0), w - 1)] * (3 - abs(i));
++				b[y * w + x] = sum / 9;
++			}
++		for (int y = 0; y < h; y++)
++			for (int x = 0; x < w; x++) {
++				float sum = 0;
++				for (int i = -2; i <= 2; i++)
++					sum += b[std::min(std::max(y + i, 0), h - 1) * w + x] * (3 - abs(i));
++				sum /= 9;
++				const float dot = d[y * w + x] - sum;
++				e[y * w + x] = sum + (dot > 24 ? dot - 24 : dot < -24 ? dot + 24 : 0);
++			}
++		for (int y = 0; y < h * kS; y++) {
++			const float fy = std::min(std::max((y + 0.5f) / kS - 0.5f, 0.0f), h - 1.001f);
++			const int y0 = (int)fy;
++			const float ty = fy - y0;
++			uint8_t *o = &out[y * W * 4 + c];
++			for (int x = 0; x < W; x++, o += 4) {
++				const float fx = std::min(std::max((x + 0.5f) / kS - 0.5f, 0.0f), w - 1.001f);
++				const int x0 = (int)fx;
++				const float tx = fx - x0, *a = &e[y0 * w + x0];
++				const float v = *o + (a[0] * (1 - tx) + a[1] * tx) * (1 - ty) + (a[w] * (1 - tx) + a[w + 1] * tx) * ty;
++				*o = (uint8_t)std::min(std::max(v + 0.5f, 0.0f), 255.0f);
++			}
++		}
++	}
++}
++
++static void workerFine(bool gpu) {
++	std::vector<uint8_t> in, out, raw;
++	int wrong = 0;
++	for (;;) {
++		std::vector<Job> jobs;
++		{
++			std::unique_lock<std::mutex> lock(g_mutex);
++			g_fineWake.wait(lock, [] { return g_quit || !g_fineJobs.empty(); });
++			if (g_quit)
++				return;
++			const Job lead = g_fineJobs.front();
++			std::deque<Job> rest;
++			for (const Job &j : g_fineJobs)
++				if (j.x >= lead.x && j.x < lead.x + kFineX * kTileW && j.y >= lead.y && j.y < lead.y + kFineY * kTileH)
++					jobs.push_back(j);
++				else
++					rest.push_back(j);
++			g_fineJobs.swap(rest);
++			grab(*lead.frame, lead.x - kFinePad, lead.y - kFinePad, kFineW, kFineH, in);
++			for (Job &j : jobs) {
++				j.px = j.x - lead.x + kFinePad;
++				j.py = j.y - lead.y + kFinePad;
++			}
++		}
++		if (!infer(*g_fineNet, in.data(), kFineW, kFineH, out, "output"))
++			return;
++		raw = out;
++		giveBack(in, kFineW, kFineH, out);
++		std::vector<TilePtr> done;
++		for (const Job &j : jobs) {
++			TilePtr t = cut(raw, kFineW, j.px, j.py, j);
++			if (plausible(*t))
++				done.push_back(cut(out, kFineW, j.px, j.py, j));
++			else
++				done.push_back(TilePtr()), wrong++;
++		}
++		std::lock_guard<std::mutex> lock(g_mutex);
++		for (size_t i = 0; i < jobs.size(); i++) {
++			if (!g_fineCache.count(jobs[i].key)) {
++				g_fineCache[jobs[i].key] = done[i]; // null: not again
++				g_fineOrder.push_back(jobs[i].key);
++			}
++			if (done[i]) {
++				auto it = g_fineLatest.find(jobs[i].place);
++				if (it != g_fineLatest.end() && it->second)
++					done[i]->born -= std::chrono::milliseconds(400); // it was fine already, only something has changed
++				g_fineLatest[jobs[i].place] = done[i];
++			}
++		}
++		while (g_fineOrder.size() > kMaxFine) {
++			g_fineCache.erase(g_fineOrder.front());
++			g_fineOrder.pop_front();
++		}
++		g_fineMoves = true;
++		if (gpu && wrong > 60)
++			return;
++	}
++}
++
++/** What the larger network should do next. Things that change all the time are left to the small one. */
++static void queueFine() {
++	g_fineJobs.clear();
++	if (!g_fineNet || !g_fineOn || !g_frame || g_frame->h < 460 || g_deferred)
++		return;
++	const Clock::time_point now = Clock::now();
++	std::vector<std::pair<int, Job> > jobs;
++	const int cx = g_frame->w / 2 - kTileW / 2;
++	for (const Slot &s : g_slots) {
++		if (!fineSlot(s.y) || g_fineCache.count(s.key))
++			continue;
++		auto it = g_since.find(s.key);
++		const double age = it == g_since.end() ? 0 : std::chrono::duration<double, std::milli>(now - it->second).count();
++		if (age < (g_fineLatest.count(s.place) ? 900 : 200))
++			continue;
++		jobs.push_back(std::make_pair(abs(s.x - cx) + abs(s.y - 320), Job{ s.key, s.x, s.y, g_frame, s.place, 0, 0 }));
++	}
++	std::sort(jobs.begin(), jobs.end(), [](const std::pair<int, Job> &a, const std::pair<int, Job> &b) { return a.first < b.first; });
++	for (const std::pair<int, Job> &j : jobs)
++		g_fineJobs.push_back(j.second);
++	if (!g_fineJobs.empty())
++		g_fineWake.notify_all();
++}
++
++void setDetail(bool on) {
++	std::lock_guard<std::mutex> lock(g_mutex);
++	if (g_fineOn == on)
++		return;
++	g_fineOn = on;
++	g_layoutChanged = true;
++	g_fineMoves = true;
++}
++
++bool detailMoves() {
++	if (!g_running || !g_fineNet)
++		return false;
++	std::lock_guard<std::mutex> lock(g_mutex);
++	static Clock::time_point last;
++	const Clock::time_point now = Clock::now();
++	if (std::chrono::duration<double, std::milli>(now - last).count() > 120) {
++		last = now;
++		queueFine();
++	}
++	return g_fineMoves;
++}
++
++static ncnn::Net *load(bool gpu, int device, bool detail = false) {
++	const unsigned char *const weights = detail ? Remaster::detailModel() : remaster_model_bin;
++	if (!weights)
++		return nullptr;
 +	ncnn::Net *net = new ncnn::Net;
 +	net->opt.num_threads = 1;
 +	net->opt.use_vulkan_compute = gpu;
@@ -25571,7 +26226,7 @@ index 00000000..d8cb1c77
 +		net->opt.use_cooperative_matrix = false;
 +		net->set_vulkan_device(device);
 +	}
-+	if (net->load_param_mem((const char *)remaster_model_param) != 0 || net->load_model(remaster_model_bin) == 0) {
++	if (net->load_param_mem((const char *)(detail ? remaster_detail_param : remaster_model_param)) != 0 || net->load_model(weights) == 0) {
 +		delete net;
 +		return nullptr;
 +	}
@@ -25668,6 +26323,16 @@ index 00000000..d8cb1c77
 +		g_desc = "CPU x" + std::to_string(n);
 +	}
 +	fprintf(stderr, "Remaster: neural upscaler on %s\n", g_desc.c_str());
++
++	// The larger network wants a graphics card, or a processor with cores to spare.
++	const int cores = (int)std::thread::hardware_concurrency();
++	const int helpers = g_gpu ? 1 : getenv("REMASTER_DETAIL") ? 1 : cores >= 8 ? std::min(6, cores / 2) : 0;
++	if (helpers) {
++		g_fineNet = load(g_gpu, g_gpu ? ncnn::get_default_gpu_index() : 0, true);
++		for (int i = 0; g_fineNet && i < helpers; i++)
++			g_fineThreads.push_back(std::thread(workerFine, g_gpu));
++	}
++	fprintf(stderr, "Remaster: detail of places: %s\n", g_fineNet ? "large network" : "small network");
 +}
 +
 +void shutdown() {
@@ -25679,9 +26344,20 @@ index 00000000..d8cb1c77
 +		g_jobs.clear();
 +	}
 +	g_wake.notify_all();
++	g_fineWake.notify_all();
 +	for (std::thread &t : g_threads)
 +		t.join();
 +	g_threads.clear();
++	for (std::thread &t : g_fineThreads)
++		t.join();
++	g_fineThreads.clear();
++	delete g_fineNet;
++	g_fineNet = nullptr;
++	g_fineJobs.clear();
++	g_fineCache.clear();
++	g_fineOrder.clear();
++	g_fineLatest.clear();
++	g_since.clear();
 +	delete g_net;
 +	delete g_spare;
 +	g_net = g_spare = nullptr;
@@ -25748,7 +26424,7 @@ index 00000000..d8cb1c77
 +	std::vector<Slot> slots;
 +	for (int y = -floorMod(oy, kTileH); y < h; y += kTileH)
 +		for (int x = -floorMod(ox, kTileW); x < w; x += kTileW)
-+			slots.push_back(Slot{ hashTile(*f, x, y), x, y, false, 0, (y + oy + 4096) * 65536 + x + ox + 4096, nullptr });
++			slots.push_back(Slot{ hashTile(*f, x, y), x, y, false, 0, (y + oy + 4096) * 65536 + x + ox + 4096, nullptr, nullptr, 0 });
 +
 +	std::lock_guard<std::mutex> lock(g_mutex);
 +	const bool sameLayout = slots.size() == g_slots.size() && !slots.empty() && slots[0].x == g_slots[0].x && slots[0].y == g_slots[0].y;
@@ -25757,6 +26433,8 @@ index 00000000..d8cb1c77
 +			slots[i].shown = g_slots[i].shown;
 +			slots[i].shownKey = g_slots[i].shownKey;
 +			slots[i].shownTile = g_slots[i].shownTile;
++			slots[i].shownFine = g_slots[i].shownFine;
++			slots[i].shownAlpha = g_slots[i].shownAlpha;
 +		}
 +	} else {
 +		g_layoutChanged = true;
@@ -25769,6 +26447,13 @@ index 00000000..d8cb1c77
 +	g_submitted = now;
 +	g_slots.swap(slots);
 +	g_frame = f;
++	if (g_fineNet && !video) {
++		if (g_since.size() > 6000)
++			g_since.clear();
++		for (const Slot &s : g_slots)
++			if (fineSlot(s.y))
++				g_since.insert(std::make_pair(s.key, now));
++	}
 +
 +	// The processor cannot keep up with full motion video. Leave that to the shader, which
 +	// gives every movie frame the same look, and refine the picture when it comes to rest.
@@ -25805,6 +26490,10 @@ index 00000000..d8cb1c77
 +	bool changed = g_layoutChanged;
 +	if (g_latest.size() > 1000)
 +		g_latest.clear();
++	if (g_fineLatest.size() > 1000)
++		g_fineLatest.clear();
++	const Clock::time_point now = Clock::now();
++	g_fineMoves = false;
 +	uint8_t map[kTileW * kTileH];
 +	for (Slot &s : g_slots) {
 +		TilePtr t = cacheGet(s.key);
@@ -25816,7 +26505,27 @@ index 00000000..d8cb1c77
 +			if (it != g_latest.end())
 +				t = it->second;
 +		}
-+		if (!g_layoutChanged && have == s.shown && s.shownKey == s.key && s.shownTile == t.get())
++		TilePtr fine;
++		bool exact = false;
++		if (g_fineNet && g_fineOn && fineSlot(s.y) && !g_deferred) {
++			auto it = g_fineCache.find(s.key);
++			if (it != g_fineCache.end() && it->second) {
++				fine = it->second;
++				exact = true;
++				g_fineLatest[s.place] = fine;
++			} else {
++				auto l = g_fineLatest.find(s.place);
++				if (l != g_fineLatest.end())
++					fine = l->second;
++			}
++		}
++		float alpha = 0;
++		if (fine) {
++			alpha = (float)std::min(1.0, std::chrono::duration<double, std::milli>(now - fine->born).count() / kFineFade);
++			if (alpha < 1)
++				g_fineMoves = true;
++		}
++		if (!g_layoutChanged && have == s.shown && s.shownKey == s.key && s.shownTile == t.get() && s.shownFine == fine.get() && s.shownAlpha == alpha)
 +			continue;
 +		changed = true;
 +		if (top)
@@ -25841,6 +26550,28 @@ index 00000000..d8cb1c77
 +						memset(d + (x * kS - x0) * 4, 0, kS * 4);
 +			}
 +		}
++		if (fine && alpha > 0) {
++			if (!exact)
++				staleMap(*g_frame, s.x, s.y, *fine, map);
++			const int part = (int)(alpha * 256);
++			for (int y = y0; y < y1; y++) {
++				uint8_t *d = out + (y * W + x0) * 4;
++				const uint8_t *f = &fine->px[((y - s.y * kS) * kTileW * kS + x0 - s.x * kS) * 4];
++				const uint8_t *m = map + (y / kS - s.y) * kTileW - s.x;
++				for (int x = x0; x < x1; x++, d += 4, f += 4) {
++					if (!exact && m[x / kS])
++						continue;
++					if (part >= 256 || !d[3]) {
++						memcpy(d, f, 4);
++					} else {
++						for (int c = 0; c < 3; c++)
++							d[c] = (uint8_t)((d[c] * (256 - part) + f[c] * part) >> 8);
++					}
++				}
++			}
++		}
++		s.shownFine = fine.get();
++		s.shownAlpha = alpha;
 +		s.shown = have;
 +		s.shownKey = s.key;
 +		s.shownTile = t.get();
@@ -25860,10 +26591,10 @@ index 00000000..d8cb1c77
 +}
 diff --git a/backends/graphics/opengl/remaster_nn.h b/backends/graphics/opengl/remaster_nn.h
 new file mode 100644
-index 00000000..1e34a865
+index 00000000..ab21aa9b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.h
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,43 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + * Deliberately free of ScummVM headers: this part uses the C++ standard library and ncnn. */
 +#ifndef REMASTER_NN_H
@@ -25895,6 +26626,12 @@ index 00000000..1e34a865
 + */
 +bool compose(uint8_t *out, int *top = nullptr, int *bottom = nullptr);
 +
++/** A second, much larger network redraws the places themselves, one after the other, while the game goes on. */
++void setDetail(bool on);
++
++/** Some of that is new, or on its way into the picture: call compose() again. */
++bool detailMoves();
++
 +/** Enlarge one picture right now, @p out holds 4w x 4h RGBA. */
 +bool upscale(const uint8_t *rgba, int w, int h, uint8_t *out);
 +
@@ -25903,10 +26640,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..f0fa7a05
+index 00000000..d050c01c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,2207 @@
+@@ -0,0 +1,2454 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25967,6 +26704,8 @@ index 00000000..f0fa7a05
 +uniform sampler2D texFlow;       // see RemasterMotion
 +uniform sampler2D texUnder;      // who is hidden behind somebody else
 +uniform float underOn;
++uniform sampler2D texHead;       // outlines of the new heads: the figures now, and those before
++uniform float headOn;
 +uniform vec2 tween;              // how far on the way to the new frame of a movie, -1 if at once; step of the flow
 +uniform vec2 pixelGrid;          // x: cells per game pixel in the pixel art styles, 4 or 1, y: left edge of the grid in game pixels
 +
@@ -26044,6 +26783,18 @@ index 00000000..f0fa7a05
 +// Coverage of actors and interface. A wide soft average, cut near its middle, turns the steps of the
 +// 1995 pixels into the outline they stood for.
 +float outline(float c) { return pixelGrid.x > 0.5 && pixelGrid.x < 1.5 ? step(0.5, c) : smoothstep(0.36, 0.56, c); }
++// Where a new head was painted: there the small picture of the game has nothing to add.
++float painted(vec2 p) {
++	if (headOn < 0.5 || (layer > 0.5 && layer < 1.5)) return 0.0;
++	return texture2D(texHead, vec2(p.x / frameSize.x, (clamp(p.y / frameSize.y, 0.002, 0.998) + (layer > 1.5 ? 1.0 : 0.0)) * 0.5)).b;
++}
++// The new heads bring their own outline, much finer than the pixels of the game.
++float headCover(vec2 p, float id, float part, float near) {
++	if (headOn < 0.5 || near <= 0.0) return outline(near);
++	vec4 h = texture2D(texHead, vec2(p.x / frameSize.x, (clamp(p.y / frameSize.y, 0.002, 0.998) + part) * 0.5));
++	if (h.a < 0.004 || abs(h.g / h.a - id) > 0.012) return outline(near);
++	return mix(outline(near), h.r / h.a, h.a);
++}
 +vec2 maskAt(vec2 p) {
 +	vec2 c = floor(p) + 0.5, f = p - c;
 +	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
@@ -26058,6 +26809,10 @@ index 00000000..f0fa7a05
 +	// The interface keeps the edges it was drawn with.
 +	float here = low(p).a;
 +	if (sum.y > 0.0) return here > 0.95 ? vec2(0.0, 1.0) : vec2(outline(sum.x + sum.y) * step(0.08, sum.x), 0.0);
++	if (headOn > 0.5 && sum.x > 0.0) {
++		vec4 h = texture2D(texHead, vec2(p.x / frameSize.x, clamp(p.y / frameSize.y, 0.002, 0.998) * 0.5));
++		if (h.a > 0.004 && (here < 0.08 || abs(h.g / h.a - here) < 0.012)) return vec2(mix(outline(sum.x), h.r / h.a, h.a), 0.0);
++	}
 +	return vec2(outline(sum.x), 0.0);
 +}
 +
@@ -26093,10 +26848,11 @@ index 00000000..f0fa7a05
 +	vec4 n = 0.25 * (fine4(p + vec2(d, 0.0)) + fine4(p - vec2(d, 0.0)) + fine4(p + vec2(0.0, d)) + fine4(p - vec2(0.0, d)));
 +	vec4 w = 0.25 * (fine4(p + vec2(0.7, 0.7)) + fine4(p + vec2(-0.7, 0.7)) + fine4(p + vec2(0.7, -0.7)) + fine4(p - vec2(0.7, 0.7)));
 +	vec3 col = hd.rgb;
-+	if (n.a > 0.999) col += (hd.rgb - n.rgb) * 0.9;
-+	if (w.a > 0.999) col += (n.rgb - w.rgb) * 0.45;
++	float head = painted(p);
++	if (n.a > 0.999) col += (hd.rgb - n.rgb) * 0.9 * (1.0 - 0.9 * head);
++	if (w.a > 0.999) col += (n.rgb - w.rgb) * 0.45 * (1.0 - 0.75 * head);
 +	vec3 e = edgeScale(p);
-+	return clamp(mix(col, e, 0.75 * smoothstep(0.12, 0.40, length(e - col))), 0.0, 1.0);
++	return clamp(mix(col, e, (1.0 - head) * 0.75 * smoothstep(0.12, 0.40, length(e - col))), 0.0, 1.0);
 +}
 +
 +vec3 paintedStyle(vec2 p) {
@@ -26166,7 +26922,7 @@ index 00000000..f0fa7a05
 +	v.x = dot(step(abs(vec3(oldAt(c + vec2(-1, -1)).a, oldAt(c + vec2(0, -1)).a, oldAt(c + vec2(1, -1)).a) - vec3(id)), vec3(0.01)), wx);
 +	v.y = dot(step(abs(vec3(oldAt(c + vec2(-1, 0)).a, oldAt(c).a, oldAt(c + vec2(1, 0)).a) - vec3(id)), vec3(0.01)), wx);
 +	v.z = dot(step(abs(vec3(oldAt(c + vec2(-1, 1)).a, oldAt(c + vec2(0, 1)).a, oldAt(c + vec2(1, 1)).a) - vec3(id)), vec3(0.01)), wx);
-+	return outline(dot(v, wy));
++	return headCover(p, id, 1.0, dot(v, wy));
 +}
 +float idCover(vec2 p, float id) {
 +	vec2 c = floor(p) + 0.5, f = p - c;
@@ -26176,7 +26932,7 @@ index 00000000..f0fa7a05
 +	v.x = dot(step(abs(vec3(low(c + vec2(-1, -1)).a, low(c + vec2(0, -1)).a, low(c + vec2(1, -1)).a) - vec3(id)), vec3(0.01)), wx);
 +	v.y = dot(step(abs(vec3(low(c + vec2(-1, 0)).a, low(c).a, low(c + vec2(1, 0)).a) - vec3(id)), vec3(0.01)), wx);
 +	v.z = dot(step(abs(vec3(low(c + vec2(-1, 1)).a, low(c + vec2(0, 1)).a, low(c + vec2(1, 1)).a) - vec3(id)), vec3(0.01)), wx);
-+	return outline(dot(v, wy));
++	return headCover(p, id, 0.0, dot(v, wy));
 +}
 +
 +// Is a character seen at this spot of the frame, wherever it has glided to?
@@ -26732,11 +27488,11 @@ index 00000000..f0fa7a05
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -26775,7 +27531,7 @@ index 00000000..f0fa7a05
 +	_gridW = _gridH = 0;
 +	memset(_tex, 0, sizeof(_tex));
 +	memset(_texW, 0, sizeof(_texW));
-+	_uploadAll = _uploadHD = true;
++	_uploadAll = _uploadHD = _uploadHeads = true;
 +	_failed = false;
 +	_hud.contextLost(contextStillValid);
 +	_lamps.contextLost(contextStillValid);
@@ -26965,7 +27721,7 @@ index 00000000..f0fa7a05
 +	}
 +	_program = prog;
 +	_failed = false;
-+	_uploadAll = _uploadHD = true;
++	_uploadAll = _uploadHD = _uploadHeads = true;
 +	return true;
 +}
 +
@@ -27335,10 +28091,11 @@ index 00000000..f0fa7a05
 +		}
 +	} else if (_haveCur && _cur.state.hd) {
 +		const int left = RemasterNN::pending();
-+		if (left != _lastPending) {
++		RemasterNN::setDetail(Remaster::g_state.detail);
++		if (left != _lastPending || RemasterNN::detailMoves()) {
 +			_lastPending = left;
 +			_hd.resize(_cur.w * kBothLines * 16 * 4);
-+			if (RemasterNN::compose(_hd.begin(), &_hdTop, &_hdBottom))
++			if (composePicture())
 +				_uploadHD = redraw = true;
 +		}
 +	}
@@ -27355,6 +28112,218 @@ index 00000000..f0fa7a05
 +	return redraw;
 +}
 +
++bool RemasterRenderer::composePicture() {
++	const int W = _cur.w * 4;
++	// What the network has drawn stays complete, it only renews what has changed.
++	if (_beneathW == W)
++		for (int i = (int)_beneath.size() - 1; i >= 0; i--) {
++			const Beneath &b = _beneath[i];
++			for (int y = 0; y < b.h; y++)
++				memcpy(&_hd[((b.y + y) * W + b.x) * 4], &b.px[y * b.w * 4], b.w * 4);
++			_hdTop = MIN(_hdTop, b.y);
++			_hdBottom = MAX(_hdBottom, b.y + b.h);
++		}
++	const bool had = !_beneath.empty();
++	_beneath.clear();
++	_beneathW = W;
++	if (_headsShown || _headCover.size() != (uint)(_cur.w * 2 * Remaster::kHeight * 4 * 4)) {
++		_headCover.resize(_cur.w * 2 * Remaster::kHeight * 4 * 4);
++		memset(_headCover.begin(), 0, _headCover.size());
++	}
++	_headsShown = false;
++	bool changed = RemasterNN::compose(_hd.begin(), &_hdTop, &_hdBottom);
++	const Remaster::State &s = _cur.state;
++	if (!s.video && s.maskValid && s.style == Remaster::kStylePixel) {
++		drawHeads(_cur.rgba, _cur.w, s, 0, 0, 0);
++		if (s.smoothActors && _old.size() == _cur.rgba.size() && _oldState.maskValid && !_oldState.video && _oldState.room == s.room)
++			drawHeads(_old, _cur.w, _oldState, kThirdLine * 4, s.scrollX - _oldState.scrollX, s.scrollY - _oldState.scrollY);
++	}
++	_uploadHeads |= _headsShown;
++	return changed || had || !_beneath.empty();
++}
++
++void RemasterRenderer::drawHeads(const Common::Array<byte> &rgba, int w, const Remaster::State &s, int line, int dx, int dy) {
++	const int W = w * 4, H = Remaster::kHeight * 4;
++	for (int k = 0; k < s.numHeads; k++) {
++		const Remaster::State::Head &d = s.heads[k];
++		const Remaster::HeadPicture *pic = Remaster::headPicture(d.picture);
++		if (!pic || d.sx < 0.2f || d.sy < 0.2f)
++			continue;
++		// How the light of the place changes the colours of the figure
++		float now[3] = { 0, 0, 0 }, plain[3] = { 0, 0, 0 };
++		int seen = 0;
++		float hidden[Remaster::kHeadH + 2][Remaster::kHeadW + 2];
++		memset(hidden, 0, sizeof(hidden));
++		for (int y = 0; y < Remaster::kHeadH; y++)
++			for (int x = 0; x < Remaster::kHeadW; x++) {
++				const int at = y * Remaster::kHeadW + x;
++				if (!pic->low[at])
++					continue;
++				const bool shown = d.shown[y] >> x & 1;
++				if (!shown) {
++					hidden[y + 1][x + 1] = 1;
++					continue;
++				}
++				if (pic->low[at] == 255)
++					continue;
++				const int px = (int)floorf(d.left + ((d.flip ? Remaster::kHeadW - 1 - x : x) + 0.5f) * d.sx), py = (int)floorf(d.top + (y + 0.5f) * d.sy);
++				if (px < 0 || py < 0 || px >= w || py >= Remaster::kHeight)
++					continue;
++				for (int c = 0; c < 3; c++) {
++					now[c] += rgba[(py * w + px) * 4 + c];
++					plain[c] += pic->ref[at * 3 + c];
++				}
++				seen++;
++			}
++		if (seen < 6)
++			continue;
++		// Beside the head: as hidden as the parts of it that are next to there.
++		float veil[Remaster::kHeadH + 2][Remaster::kHeadW + 2];
++		for (int y = 0; y < Remaster::kHeadH + 2; y++)
++			for (int x = 0; x < Remaster::kHeadW + 2; x++) {
++				if (x && y && x <= Remaster::kHeadW && y <= Remaster::kHeadH && pic->low[(y - 1) * Remaster::kHeadW + x - 1]) {
++					veil[y][x] = hidden[y][x];
++					continue;
++				}
++				float sum = 0, all = 0;
++				for (int j = -1; j <= 1; j++)
++					for (int i = -1; i <= 1; i++) {
++						const int u = x + i, v = y + j;
++						if (u < 1 || v < 1 || u > Remaster::kHeadW || v > Remaster::kHeadH || !pic->low[(v - 1) * Remaster::kHeadW + u - 1])
++							continue;
++						sum += hidden[v][u];
++						all++;
++					}
++				veil[y][x] = all ? sum / all : 0;
++			}
++		float gain[3];
++		for (int c = 0; c < 3; c++)
++			gain[c] = CLIP(now[c] / MAX(plain[c], 1.0f), 0.0f, 2.5f);
++
++		const float left = (d.left - dx) * 4, top = (d.top - dy) * 4, wide = Remaster::kHeadW * 4 * d.sx, high = Remaster::kHeadH * 4 * d.sy;
++		Beneath b;
++		b.x = MAX(0, (int)floorf(left));
++		b.y = MAX(0, (int)floorf(top));
++		b.w = MIN(W, (int)ceilf(left + wide)) - b.x;
++		b.h = MIN(H, (int)ceilf(top + high)) - b.y;
++		if (b.w <= 0 || b.h <= 0)
++			continue;
++		b.y += line;
++		b.px.resize(b.w * b.h * 4);
++		for (int y = 0; y < b.h; y++)
++			memcpy(&b.px[y * b.w * 4], &_hd[((b.y + y) * W + b.x) * 4], b.w * 4);
++		const int pw = Remaster::kHeadW * 4, ph = Remaster::kHeadH * 4;
++		for (int y = 0; y < b.h; y++) {
++			byte *o = &_hd[((b.y + y) * W + b.x) * 4];
++			const float v = (b.y - line + y + 0.5f - top) / d.sy;
++			for (int x = 0; x < b.w; x++, o += 4) {
++				float u = (b.x + x + 0.5f - left) / d.sx;
++				if (d.flip)
++					u = pw - u;
++				if (u < 0 || v < 0 || u >= pw || v >= ph)
++					continue;
++				const float fu = u - 0.5f, fv = v - 0.5f;
++				const int iu = (int)floorf(fu), iv = (int)floorf(fv);
++				const float tu = fu - iu, tv = fv - iv;
++				float q[4];
++				for (int c = 0; c < 4; c++) {
++					#define PX(i, j) pic->rgba[(CLIP(iv + j, 0, ph - 1) * pw + CLIP(iu + i, 0, pw - 1)) * 4 + c]
++					q[c] = (PX(0, 0) * (1 - tu) + PX(1, 0) * tu) * (1 - tv) + (PX(0, 1) * (1 - tu) + PX(1, 1) * tu) * tv;
++					#undef PX
++				}
++				if (q[3] < 1)
++					continue;
++				const float cu = u / 4 + 0.5f, cv = v / 4 + 0.5f;
++				const int ju = CLIP<int>((int)cu, 0, Remaster::kHeadW), jv = CLIP<int>((int)cv, 0, Remaster::kHeadH);
++				const float su = cu - ju, sv = cv - jv;
++				const float cover = (veil[jv][ju] * (1 - su) + veil[jv][ju + 1] * su) * (1 - sv) + (veil[jv + 1][ju] * (1 - su) + veil[jv + 1][ju + 1] * su) * sv;
++				const float show = CLIP(1.25f - 1.5f * cover, 0.0f, 1.0f), a = q[3] / 255.0f * show;
++				for (int c = 0; c < 3; c++)
++					o[c] = (byte)CLIP(o[c] * (1 - a) + MIN(q[c] * gain[c], q[3]) * show + 0.5f, 0.0f, 255.0f);
++				o[3] = (byte)(o[3] + (255 - o[3]) * a + 0.5f);
++			}
++		}
++		_hdTop = MIN(_hdTop, b.y);
++		_hdBottom = MAX(_hdBottom, b.y + b.h);
++		_beneath.push_back(b);
++
++		// Its outline. Where the body begins, the outline of the body goes on.
++		byte who = 0;
++		for (int y = 0; y < Remaster::kHeadH && !who; y++)
++			for (int x = 0; x < Remaster::kHeadW && !who; x++)
++				if (d.shown[y] >> x & 1) {
++					const int px = (int)floorf(d.left + ((d.flip ? Remaster::kHeadW - 1 - x : x) + 0.5f) * d.sx), py = (int)floorf(d.top + (y + 0.5f) * d.sy);
++					if (px >= 0 && py >= 0 && px < w && py < Remaster::kHeight)
++						who = rgba[(py * w + px) * 4 + 3];
++				}
++		int chin = 0;
++		for (int i = 0; i < Remaster::kHeadW * Remaster::kHeadH; i++)
++			if (pic->low[i] && pic->low[i] != 255)
++				chin = i / Remaster::kHeadW + 1;
++		const int near = MIN(5, (int)ceilf(1.6f / MIN(d.sx, d.sy)));
++		float body[Remaster::kHeadH + 2][Remaster::kHeadW + 2];
++		for (int y = -1; y <= Remaster::kHeadH; y++)
++			for (int x = -1; x <= Remaster::kHeadW; x++) {
++				float &v = body[y + 1][x + 1];
++				v = 0;
++				const bool in = x >= 0 && y >= 0 && x < Remaster::kHeadW && y < Remaster::kHeadH;
++				if (in && pic->low[y * Remaster::kHeadW + x] && pic->low[y * Remaster::kHeadW + x] != 255 && (d.shown[y] >> x & 1))
++					continue;
++				const int px = (int)floorf(d.left + ((d.flip ? Remaster::kHeadW - 1 - x : x) + 0.5f) * d.sx), py = (int)floorf(d.top + (y + 0.5f) * d.sy);
++				if (px >= 0 && py >= 0 && px < w && py < Remaster::kHeight && rgba[(py * w + px) * 4 + 3] == who)
++					v = 1;
++				// A smaller figure loses a line here and there, the head does not fit its pixels exactly.
++				if (v && (d.sx < 0.99f || d.sy < 0.99f) && y < chin)
++					for (int j = -near; j <= near && v; j++)
++						for (int i = -near; i <= near; i++)
++							if (x + i >= 0 && y + j >= 0 && x + i < Remaster::kHeadW && y + j < Remaster::kHeadH && (d.shown[y + j] >> (x + i) & 1)) {
++								v = 0;
++								break;
++							}
++				// Somebody stands behind: nothing is known of what the pixels at the edge hide, they stay.
++				for (int j = -1; j <= 1 && !v; j++)
++					for (int i = -1; i <= 1; i++)
++						if (px + i >= 0 && py + j >= 0 && px + i < w && py + j < Remaster::kHeight) {
++							const byte other = rgba[((py + j) * w + px + i) * 4 + 3];
++							if (other >= Remaster::kMaskActorFirst && other < 240 && other != who)
++								v = 1;
++						}
++			}
++		const int cw = w * 2, ch = Remaster::kHeight * 2, second = line ? ch : 0;
++		for (int y = MAX(0, (int)(top / 2) - 1); y < MIN<int>(ch, (int)((top + high) / 2) + 2); y++)
++			for (int x = MAX(0, (int)(left / 2) - 1); x < MIN<int>(cw, (int)((left + wide) / 2) + 2); x++) {
++				float u = (x * 2 + 1 - left) / d.sx;
++				const float v = (y * 2 + 1 - top) / d.sy;
++				if (d.flip)
++					u = pw - u;
++				if (u < 0 || v < 0 || u >= pw || v >= ph)
++					continue;
++				const float cu = u / 4 + 0.5f, cv = v / 4 + 0.5f;
++				const int ju = CLIP<int>((int)cu, 0, Remaster::kHeadW), jv = CLIP<int>((int)cv, 0, Remaster::kHeadH);
++				const float su = cu - ju, sv = cv - jv;
++				#define MIXED(f) ((f[jv][ju] * (1 - su) + f[jv][ju + 1] * su) * (1 - sv) + (f[jv + 1][ju] * (1 - su) + f[jv + 1][ju + 1] * su) * sv)
++				const float counts = CLIP(1.0f - 1.6f * MIXED(body), 0.0f, 1.0f), show = CLIP(1.25f - 1.5f * MIXED(veil), 0.0f, 1.0f);
++				#undef MIXED
++				float sum = 0;
++				for (int j = -1; j <= 1; j++)
++					for (int i = -1; i <= 1; i++)
++						sum += pic->rgba[(CLIP((int)v + j, 0, ph - 1) * pw + CLIP((int)u + i, 0, pw - 1)) * 4 + 3] * (i ? 1 : 2) * (j ? 1 : 2);
++				byte *o = &_headCover[((second + y) * cw + x) * 4];
++				o[2] = MAX<int>(o[2], (int)(sum / 16 * show + 0.5f));
++				if (sum)
++					_headsShown = true;
++				if (counts <= 0)
++					continue;
++				if (o[3] > counts * 255 || (o[3] && !sum))
++					continue; // another head is there
++				o[0] = (byte)(sum / 16 * show * counts + 0.5f);
++				o[1] = (byte)(who * counts + 0.5f);
++				o[3] = (byte)(counts * 255 + 0.5f);
++				_headsShown = true;
++			}
++	}
++}
++
 +void RemasterRenderer::commit() {
 +	if (_haveCur) {
 +		SWAP(_old, _cur.rgba);
@@ -27367,7 +28336,7 @@ index 00000000..f0fa7a05
 +	_committed = g_system->getMillis(true);
 +	if (_cur.state.hd) {
 +		_hd.resize(_cur.w * kBothLines * 16 * 4);
-+		if (RemasterNN::compose(_hd.begin(), &_hdTop, &_hdBottom))
++		if (composePicture())
 +			_uploadHD = true;
 +	}
 +	_lamps.begin(_cur.state, _cur.w, _cur.h, _cur.back.begin());
@@ -27503,6 +28472,7 @@ index 00000000..f0fa7a05
 +			g->breath = 0;
 +			g->oldMask = 0;
 +			g->changed = 0;
++			g->touched = 0;
 +		}
 +		float shade[3];
 +		_lamps.shadeAt(s.actors[n].x, s.actors[n].y, shade);
@@ -27529,6 +28499,8 @@ index 00000000..f0fa7a05
 +			g->breath = now + 2900 + (now * 7) % 900;
 +		}
 +		g->aim(wx, wy, now, cut || fresh || ABS(wx - g->toX) > 60 || ABS(wy - g->toY) > 40);
++		if (s.actors[n].touches)
++			g->touched = MAX<uint32>(now, 1);
 +		g->alive = true;
 +	}
 +	for (int i = (int)_glides.size() - 1; i >= 0; i--)
@@ -27806,6 +28778,10 @@ index 00000000..f0fa7a05
 +		_hdTop = kBothLines * 4;
 +		_hdBottom = 0;
 +	}
++	if (_uploadHeads && _headsShown) {
++		uploadTexture(kTexHead, _cur.w * 2, Remaster::kHeight * 4, _headCover.begin());
++	}
++	_uploadHeads = false;
 +	_uploadAll = _uploadHD = false;
 +
 +	for (int i = 0; i < kTexCount; i++) {
@@ -27850,6 +28826,10 @@ index 00000000..f0fa7a05
 +				if (_glides[i].id == a.id) {
 +					float x, y;
 +					_glides[i].at(ms, x, y);
++					if (_glides[i].still(ms)) {
++						x = _glides[i].toX;
++						y = _glides[i].toY;
++					}
 +					f.offX = floorf((x - _glides[i].toX) * snap + 0.5f) / snap;
 +					f.offY = floorf((y - _glides[i].toY) * snap + 0.5f) / snap;
 +					for (int c = 0; c < 3; c++)
@@ -27954,6 +28934,8 @@ index 00000000..f0fa7a05
 +	glUniform1i(_uni[uFlow], kTexFlow);
 +	glUniform1i(_uni[uOld], kTexOld);
 +	glUniform1i(_uni[uUnder], kTexUnder);
++	glUniform1i(_uni[uHead], kTexHead);
++	glUniform1f(_uni[uHeadOn], _headsShown ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uUnderOn], _cur.state.maskValid && _cur.state.anyUnder && !_cur.state.video ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uLifeOn], lamps && live.living ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uSight], live.sight);
@@ -27980,6 +28962,8 @@ index 00000000..f0fa7a05
 +		for (uint i = 0; i < _glides.size(); i++) {
 +			if (_glides[i].id != a.id)
 +				continue;
++			if (_glides[i].still(ms))
++				break;
 +			float x, y;
 +			_glides[i].at(ms, x, y);
 +			x = floorf((x - _glides[i].toX) * snap + 0.5f) / snap;
@@ -28116,10 +29100,10 @@ index 00000000..f0fa7a05
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..0dedd71f
+index 00000000..9f01ed52
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,160 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -28174,7 +29158,7 @@ index 00000000..0dedd71f
 +		Snapshot() : w(0), h(0), motion(RemasterMotion::kNone), motionScale(0), ui(false) {}
 +	};
 +
-+	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexOld, kTexLimbs, kTexUnder, kTexCount };
++	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexOld, kTexLimbs, kTexUnder, kTexHead, kTexCount };
 +
 +	bool createGL();
 +	void commit();
@@ -28194,13 +29178,28 @@ index 00000000..0dedd71f
 +		byte oldMask;                ///< In the picture before this one, 0 if there is no way from it
 +		float shiftX, shiftY;        ///< From where it is now to where it was then
 +		uint32 changed;              ///< When the new picture of the animation came
++		uint32 touched;              ///< When somebody else was last beside him
 +		void at(uint32 now, float &x, float &y) const {
 +			const float t = duration ? MIN(1.0f, (now - start) / (float)duration) : 1.0f;
 +			x = fromX + (toX - fromX) * t;
 +			y = fromY + (toY - fromY) * t;
 +		}
++		/** Two who touch keep the pace of the game: then the picture is right as it was drawn. */
++		bool still(uint32 now) const { return touched && now - touched < 260; }
 +		void aim(float x, float y, uint32 now, bool jump);
 +	};
++
++	/** Puts the new heads into the enlarged picture, where the game has drawn their small ones. */
++	void drawHeads(const Common::Array<byte> &rgba, int w, const Remaster::State &s, int line, int dx, int dy);
++	bool composePicture();
++	struct Beneath {
++		int x, y, w, h;
++		Common::Array<byte> px;
++	};
++	Common::Array<Beneath> _beneath;
++	int _beneathW = 0;
++	Common::Array<byte> _headCover;    ///< Outlines of the heads, twice as fine: how much, whose, and whether it counts
++	bool _headsShown = false, _uploadHeads = false;
 +
 +	void updateMotion();
 +	void cleanMovie(Common::Array<byte> &rgba, int w, int h, const byte *last);
@@ -28259,7 +29258,7 @@ index 00000000..0dedd71f
 +	uint32 _paletteTime = 0;
 +	int _gridW, _gridH;
 +	int _texW[kTexCount], _texH[kTexCount];
-+	GLint _uni[64], _uniPresent[64];
++	GLint _uni[80], _uniPresent[80];
 +};
 +
 +} // End of namespace OpenGL
@@ -28905,10 +29904,10 @@ index 00000000..9cde13c0
 +#endif
 diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
 new file mode 100644
-index 00000000..e9e6ff0b
+index 00000000..c02bb4d0
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_sides.cpp
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,273 @@
 +/* Dig Remaster - picture beside the rooms that are narrower than the display.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_sides.h"
@@ -29117,6 +30116,65 @@ index 00000000..e9e6ff0b
 +				memcpy(rgba + at, c, 3);
 +				memcpy(back + at, c, 3);
 +			}
++	}
++	// The rocks beside the camp end where the picture begins, in a line as straight as a cut. Let the
++	// ground before them reach in, more here and less there, so that they get an edge of their own.
++	if (s.room == 15)
++		for (int side = 0; side < 2; side++) {
++			float depth = 0;
++			for (int y = 0; y < h; y++) {
++				int differs = 0;
++				for (int k = MAX(0, y - 6); k < MIN(h, y + 7); k++) {
++					const byte *a = back + (k * w + (side ? x1 - in - 1 : x0 + in)) * 4, *b = back + (k * w + (side ? x1 : x0 - 1)) * 4;
++					differs += ABS(a[0] - b[0]) + ABS(a[1] - b[1]) + ABS(a[2] - b[2]) > 60;
++				}
++				const float want = differs > 4 ? 6 + 2.6f * sinf(y * 0.19f + side) + 1.8f * sinf(y * 0.47f + 2) + 1.0f * sinf(y * 1.13f) : 0;
++				depth += CLIP(want - depth, -1.4f, 1.4f);
++				for (int i = -in; i < (int)(depth + 0.5f); i++) {
++					const int at = (y * w + (side ? x1 + i : x0 - 1 - i)) * 4, from = (y * w + (side ? x1 - 2 * in - 1 - i : x0 + 2 * in + i)) * 4;
++					if (!rgba[at + 3])
++						memcpy(rgba + at, back + from, 3);
++					memcpy(back + at, back + from, 3);
++				}
++			}
++		}
++	// Shutters that open, a lamp that goes on: objects can put the room into another light than the
++	// one its sides were painted in. Carry what differs at the join on, weaker and weaker.
++	for (int side = 0; side < 2 && s.room != 78 && s.room != 15; side++) {
++		float diff[Remaster::kHeight + 1][3], total = 0;
++		memset(diff[0], 0, sizeof(diff[0]));
++		for (int y = 0; y < h; y++)
++			for (int c = 0; c < 3; c++) {
++				int sum = 0;
++				for (int i = 0; i < 6; i++) {
++					const int inner = side ? x1 - in - 1 - i : x0 + in + i, outer = side ? x1 + i : x0 - 1 - i;
++					sum += back[(y * w + inner) * 4 + c] - back[(y * w + outer) * 4 + c];
++				}
++				diff[y + 1][c] = diff[y][c] + sum / 6.0f;
++				total += ABS(sum) / 6.0f;
++			}
++		// Small differences are the drawing itself, not the light.
++		const float much = CLIP((total / (h * 3) - 7) / 6, 0.0f, 1.0f);
++		if (much <= 0)
++			continue;
++		for (int y = 0; y < h; y++) {
++			float d[3] = { 0, 0, 0 };
++			for (int k = 1; k <= 3; k++) { // a soft average over the lines around
++				const int from = MAX(0, y - k * 5), to = MIN(h, y + k * 5 + 1);
++				for (int c = 0; c < 3; c++)
++					d[c] += (diff[to][c] - diff[from][c]) / (to - from) / 3;
++			}
++			for (int i = -in; i < MIN(border, wide); i++) {
++				const int at = (y * w + (side ? x1 + i : x0 - 1 - i)) * 4;
++				const float t = CLIP((i + in) / (float)(wide + in), 0.0f, 1.0f), fall = (1 - t) * (1 - t) * 0.85f + 0.15f * (1 - t);
++				for (int c = 0; c < 3; c++) {
++					const byte v = (byte)CLIP(back[at + c] + d[c] * fall * much, 0.0f, 255.0f);
++					if (!rgba[at + 3])
++						rgba[at + c] = v;
++					back[at + c] = v;
++				}
++			}
++		}
 +	}
 +	s.picX -= reach;
 +	s.picW += reach * 2;
@@ -30196,7 +31254,7 @@ index a7f8f313..accdb436 100644
  	/**
  	 * Display a warning to the user that the game is not fully supported.
 diff --git a/engines/scumm/actor.cpp b/engines/scumm/actor.cpp
-index 7c48e492..728bc557 100644
+index 7c48e492..a3170b14 100644
 --- a/engines/scumm/actor.cpp
 +++ b/engines/scumm/actor.cpp
 @@ -477,6 +477,16 @@ void ScummEngine::walkActors() {
@@ -30216,7 +31274,16 @@ index 7c48e492..728bc557 100644
  }
  
  void Actor::stopActorMoving() {
-@@ -2443,7 +2453,23 @@ void ScummEngine::processActors() {
+@@ -2113,6 +2123,8 @@ void Actor::adjustActorPos() {
+ }
+ 
+ int ScummEngine::getActorFromPos(int x, int y) {
++	if (_rmWide && (x < 0 || x / 8 >= ARRAYSIZE(gfxUsageBits) / 3)) // beside the room
++		return 0;
+ 	if (!testGfxAnyUsageBits(x / 8))
+ 		return 0;
+ 
+@@ -2443,7 +2455,23 @@ void ScummEngine::processActors() {
  				a->animateCostume();
  				a->drawActorCostume();
  			} else {
@@ -30240,7 +31307,17 @@ index 7c48e492..728bc557 100644
  				a->animateCostume();
  
  				if (_game.heversion >= 80) {
-@@ -2555,6 +2581,10 @@ void Actor::prepareDrawActorCostume(BaseCostumeRenderer *bcr) {
+@@ -2528,6 +2556,9 @@ void Actor::drawActorCostume(bool hitTestMode) {
+ 			return;
+ 
+ 		_needRedraw = false;
++		for (int i = (int)_vm->_rmHeads.size() - 1; i >= 0; i--)
++			if (_vm->_rmHeads[i].actor == _number)
++				_vm->_rmHeads.remove_at(i);
+ 	}
+ 
+ 	setupActorScale();
+@@ -2555,6 +2586,10 @@ void Actor::prepareDrawActorCostume(BaseCostumeRenderer *bcr) {
  	bcr->_actorID = _number;
  	bcr->_actorX = _pos.x - _vm->_virtscr[kMainVirtScreen].xstart;
  	bcr->_actorY = _pos.y - _elevation;
@@ -30269,10 +31346,254 @@ index bf53cc0c..c331718b 100644
  		return _elevation;
  	}
 diff --git a/engines/scumm/akos.cpp b/engines/scumm/akos.cpp
-index 8333a7ed..67ab8a98 100644
+index 8333a7ed..40eb0b12 100644
 --- a/engines/scumm/akos.cpp
 +++ b/engines/scumm/akos.cpp
-@@ -1567,6 +1567,9 @@ void ScummEngine_v7::akos_processQueue() {
+@@ -28,6 +28,8 @@
+ #include "scumm/he/sound_he.h"
+ #include "scumm/resource.h"
+ #include "scumm/scumm_v7.h"
++#include "common/hashmap.h"
++#include "graphics/remaster.h"
+ #include "scumm/sound.h"
+ #include "scumm/util.h"
+ #include "scumm/he/wiz_he.h"
+@@ -306,6 +308,217 @@ void AkosRenderer::setFacing(const Actor *a) {
+ 		_drawActorToRight = !_drawActorToRight;
+ }
+ 
++/** A picture of a costume with new heads instead of the old ones. */
++struct RmCel {
++	Common::Array<byte> data;
++	int dx, dy, w, h, count;
++	struct {
++		int picture, x, y;
++		uint32 there[Remaster::kHeadH];
++	} head[3];
++};
++
++static const RmCel *rmHeadCel(int costume, int cel, int codec, const byte *src, int w, int h, const byte *akpl, int colours) {
++	static Common::HashMap<uint32, RmCel *> *made = nullptr;
++	if (!made)
++		made = new Common::HashMap<uint32, RmCel *>();
++	const uint32 key = (uint32)costume << 12 | cel;
++	if (made->contains(key))
++		return (*made)[key];
++	const Remaster::HeadPlace *place = nullptr;
++	const int count = MIN(Remaster::headPlaces(costume, cel, place), 3);
++	if (!count || w < 1 || h < 1 || w > 640 || h > 480 || (codec != AKOS_BYLE_RLE_CODEC && codec != AKOS_CDAT_RLE_CODEC))
++		return nullptr;
++	const byte none = codec == AKOS_CDAT_RLE_CODEC ? 255 : 0;
++	int x0 = 0, y0 = 0, x1 = w, y1 = h;
++	for (int k = 0; k < count; k++) {
++		x0 = MIN<int>(x0, place[k].x);
++		y0 = MIN<int>(y0, place[k].y);
++		x1 = MAX<int>(x1, place[k].x + Remaster::kHeadW);
++		y1 = MAX<int>(y1, place[k].y + Remaster::kHeadH);
++	}
++	RmCel *r = new RmCel();
++	r->dx = x0;
++	r->dy = y0;
++	r->w = x1 - x0;
++	r->h = y1 - y0;
++	r->count = count;
++	Common::Array<byte> px(r->w * r->h);
++	memset(px.begin(), none, px.size());
++	const int shift = colours == 32 ? 3 : colours == 64 ? 2 : 4, mask = (1 << shift) - 1;
++	if (codec == AKOS_BYLE_RLE_CODEC) {
++		int left = 0, c = 0;
++		for (int x = 0; x < w; x++)
++			for (int y = 0; y < h; y++) {
++				if (!left) {
++					c = *src++;
++					left = c & mask;
++					c >>= shift;
++					if (!left)
++						left = *src++;
++				}
++				left--;
++				px[(y - y0) * r->w + x - x0] = c;
++			}
++	} else {
++		for (int y = 0; y < h; y++) {
++			const byte *p = src + 2;
++			src = p + READ_LE_UINT16(src);
++			for (int x = 0; x < w && p < src;) {
++				const int len = (*p >> 1) + 1, same = *p++ & 1;
++				for (int i = 0; i < len; i++, x++)
++					if (x < w)
++						px[(y - y0) * r->w + x - x0] = same ? p[0] : p[i];
++				p += same ? 1 : len;
++			}
++		}
++	}
++	byte own[256];
++	int known[256];
++	for (int i = 0; i < 256; i++)
++		known[i] = -1;
++	for (int k = 0; k < count; k++) {
++		const Remaster::HeadPicture *pic = Remaster::headPicture(place[k].picture);
++		r->head[k].picture = place[k].picture;
++		r->head[k].x = place[k].x - x0;
++		r->head[k].y = place[k].y - y0;
++		for (int y = 0; y < Remaster::kHeadH; y++) {
++			r->head[k].there[y] = 0;
++			for (int x = 0; x < Remaster::kHeadW; x++) {
++				const int bit = y * Remaster::kHeadW + x;
++				byte &d = px[(r->head[k].y + y) * r->w + r->head[k].x + x];
++				const bool old = place[k].old[bit >> 3] >> (bit & 7) & 1;
++				if (old)
++					d = none;
++				const byte want = pic ? pic->low[bit] : 0;
++				if (!want || want == 255 || d != none)
++					continue;
++				if (known[want] < 0) {
++					known[want] = 1;
++					if (codec == AKOS_CDAT_RLE_CODEC) {
++						own[want] = want;
++					} else {
++						// Costumes hold only some colours; those of one kind lie side by side.
++						int best = 1 << 30;
++						for (int i = 1; i < colours; i++) {
++							const int e = akpl[i] == want ? -1 : akpl[i] == 0 ? (want == 224 || want == 201 || want == 216 ? 0 : 500) : ABS(akpl[i] - want);
++							if (e < best) {
++								best = e;
++								own[want] = i;
++							}
++						}
++					}
++				}
++				d = own[want];
++				r->head[k].there[y] |= 1u << x;
++			}
++		}
++	}
++	if (codec == AKOS_BYLE_RLE_CODEC) {
++		for (int at = 0, all = r->w * r->h; at < all;) {
++			const byte c = px[(at % r->h) * r->w + at / r->h];
++			int len = 1;
++			while (at + len < all && len < 255 && px[((at + len) % r->h) * r->w + (at + len) / r->h] == c)
++				len++;
++			if (len <= mask) {
++				r->data.push_back(c << shift | len);
++			} else {
++				r->data.push_back(c << shift);
++				r->data.push_back(len);
++			}
++			at += len;
++		}
++	} else {
++		for (int y = 0; y < r->h; y++) {
++			const uint start = r->data.size();
++			r->data.push_back(0);
++			r->data.push_back(0);
++			for (int x = 0; x < r->w;) {
++				const byte c = px[y * r->w + x];
++				int len = 1;
++				while (x + len < r->w && len < 128 && px[y * r->w + x + len] == c)
++					len++;
++				r->data.push_back((len - 1) << 1 | 1);
++				r->data.push_back(c);
++				x += len;
++			}
++			const uint n = r->data.size() - start - 2;
++			r->data[start] = n & 255;
++			r->data[start + 1] = n >> 8;
++		}
++	}
++	(*made)[key] = r;
++	return r;
++}
++
++void AkosRenderer::rmHead(const Actor *a, int cel, int &x, int &y) {
++	if (!_vm->rmNewHeads() || a->_costume == 0)
++		return;
++	const RmCel *r = rmHeadCel(a->_costume, cel, _codec, _srcPtr, _width, _height, _akpl, _vm->getResourceDataSize(_akpl));
++	if (!r)
++		return;
++	_srcPtr = r->data.begin();
++	_width = r->w;
++	_height = r->h;
++	x += r->dx;
++	y += r->dy;
++	if (_actorHitMode)
++		return;
++	const float sx = _codec == AKOS_BYLE_RLE_CODEC ? _scaleX / 255.0f : 1.0f, sy = _codec == AKOS_BYLE_RLE_CODEC ? _scaleY / 255.0f : 1.0f;
++	for (int k = 0; k < r->count; k++) {
++		ScummEngine::RmHead q;
++		q.actor = a->_number;
++		q.room = a->_room;
++		q.picture = r->head[k].picture;
++		q.flip = !_drawActorToRight;
++		q.sx = sx;
++		q.sy = sy;
++		const float from = (x + r->head[k].x) * sx;
++		q.x = _actorX + (_vm->_virtscr[kMainVirtScreen].xstart & ~7) + (q.flip ? 1 - from - Remaster::kHeadW * sx : from);
++		q.y = _actorY + (y + r->head[k].y) * sy;
++		// A small figure leaves out whole columns and lines of its picture, and never as evenly as the scale
++		// says. Count what is left, so that the head stands above the neck as it was drawn.
++		if (const Remaster::HeadPicture *pic = (sx < 1 || sy < 1) && _vm->_game.heversion < 61 ? Remaster::headPicture(q.picture) : nullptr) {
++			const byte *table = bigCostumeScaleTable;
++			if (_vm->VAR_CUSTOMSCALETABLE != 0xFF && _vm->_res->isResourceLoaded(rtString, _vm->VAR(_vm->VAR_CUSTOMSCALETABLE)))
++				table = _vm->getStringAddressVar(_vm->VAR_CUSTOMSCALETABLE);
++			int l = Remaster::kHeadW, rr = 0, bottom = 0;
++			for (int v = 0; v < Remaster::kHeadH; v++)
++				for (int u = 0; u < Remaster::kHeadW; u++)
++					if (pic->low[v * Remaster::kHeadW + u] && pic->low[v * Remaster::kHeadW + u] != 255) {
++						l = MIN(l, u);
++						rr = MAX(rr, u + 1);
++						bottom = v + 1;
++					}
++			auto across = [&](int c) { // how far the column is away from the middle of the actor
++				int n = 0;
++				for (int i = MIN(c, 0); i < MAX(c, 0); i++)
++					n += table[CLIP(q.flip ? 384 - i : 384 + i, 0, 767)] < _scaleX;
++				return c < 0 ? -n : n;
++			};
++			auto down = [&](int c) {
++				int n = 0;
++				for (int i = MIN(c, 0); i < MAX(c, 0); i++)
++					n += table[CLIP(384 + i, 0, 767)] < _scaleY;
++				return c < 0 ? -n : n;
++			};
++			if (rr > l) {
++				const int c0 = across(x + r->head[k].x + l), c1 = across(x + r->head[k].x + rr);
++				const float base = _actorX + (_vm->_virtscr[kMainVirtScreen].xstart & ~7), middle = q.flip ? base + 1 - (c0 + c1) * 0.5f : base + (c0 + c1) * 0.5f;
++				// The size goes along with it as well, but not all the way.
++				const float grow = CLIP(0.85f * (c1 - c0) / ((rr - l) * sx), 1.0f, 1.25f);
++				q.sx *= grow;
++				q.sy *= grow;
++				const float inside = ((l + rr) * 0.5f) * q.sx;
++				q.x = q.flip ? middle - (Remaster::kHeadW * q.sx - inside) : middle - inside;
++				q.y = _actorY + down(y + r->head[k].y + bottom) - bottom * q.sy;
++			}
++		}
++		memcpy(q.there, r->head[k].there, sizeof(q.there));
++		_vm->_rmHeads.push_back(q);
++	}
++}
++
+ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
+ 	uint code;
+ 	const byte *p;
+@@ -374,6 +587,7 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
+ 		yMoveCur = _yMove + (int16)READ_LE_UINT16(&costumeInfo->relY);
+ 		_xMove += (int16)READ_LE_UINT16(&costumeInfo->moveX);
+ 		_yMove -= (int16)READ_LE_UINT16(&costumeInfo->moveY);
++		rmHead(a, code & AKC_CelMask, xMoveCur, yMoveCur);
+ 
+ 		switch (_codec) {
+ 		case AKOS_BYLE_RLE_CODEC:
+@@ -425,6 +639,8 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
+ 				_yMove -= lastDy;
+ 			}
+ 
++			rmHead(a, code & 0xFFF, xMoveCur, yMoveCur);
++
+ 			uint16 shadowMask = 0;
+ 
+ 			if (!useConditionalTable || !_akct) {
+@@ -1567,6 +1783,9 @@ void ScummEngine_v7::akos_processQueue() {
  			if (param1 != 0) {
  				if (_imuseDigital) {
  					_imuseDigital->startSfx(param1, 63);
@@ -30282,6 +31603,19 @@ index 8333a7ed..67ab8a98 100644
  				}
  			}
  			break;
+diff --git a/engines/scumm/akos.h b/engines/scumm/akos.h
+index dcfe41db..b42f10e6 100644
+--- a/engines/scumm/akos.h
++++ b/engines/scumm/akos.h
+@@ -118,6 +118,8 @@ public:
+ 
+ protected:
+ 	byte drawLimb(const Actor *a, int limb) override;
++	/** Puts the new head into the picture that is about to be drawn. */
++	void rmHead(const Actor *a, int cel, int &x, int &y);
+ 
+ 	byte paintCelByleRLE(int xMoveCur, int yMoveCur);
+ 	byte paintCelCDATRLE(int xMoveCur, int yMoveCur);
 diff --git a/engines/scumm/camera.cpp b/engines/scumm/camera.cpp
 index d8227e16..d7cc8f96 100644
 --- a/engines/scumm/camera.cpp
@@ -30411,6 +31745,26 @@ index 7f288d7b..81d1263a 100644
  	const bool _newStyle;
  	const int _direction;
  };
+diff --git a/engines/scumm/cursor.cpp b/engines/scumm/cursor.cpp
+index 21938706..21172d6e 100644
+--- a/engines/scumm/cursor.cpp
++++ b/engines/scumm/cursor.cpp
+@@ -777,6 +777,15 @@ void ScummEngine_v6::setCursorFromImg(uint img, uint room, uint imgindex) {
+ #ifdef ENABLE_SCUMM_7_8
+ void ScummEngine_v7::setCursorFromImg(uint img, uint room, uint imgindex) {
+ 	ScummEngine_v6::setCursorFromImg(img, room, imgindex);
++	if (_rmWide) {
++		_rmCursorItem = img;
++		_rmCursorImage = imgindex;
++		_rmCursorFine = rmFineItem(img);
++		if (_rmCursorFine) { // drawn by the renderer
++			memset(_grabbedCursor, 255, sizeof(_grabbedCursor));
++			updateCursor();
++		}
++	}
+ 
+ 	// There are several occasions in which the screen is not updated
+ 	// between subsequent cursor changes, and as a result we would never
 diff --git a/engines/scumm/gfx.cpp b/engines/scumm/gfx.cpp
 index bf85f13c..a58d1ff4 100644
 --- a/engines/scumm/gfx.cpp
@@ -30738,7 +32092,7 @@ index 4e8ea57e..a2a6ca02 100644
  	void clearRadioChatter();
  	int  clearMixerBuffer();
 diff --git a/engines/scumm/input.cpp b/engines/scumm/input.cpp
-index 3525910f..dc262db4 100644
+index 3525910f..199f26f5 100644
 --- a/engines/scumm/input.cpp
 +++ b/engines/scumm/input.cpp
 @@ -28,6 +28,7 @@
@@ -30767,13 +32121,18 @@ index 3525910f..dc262db4 100644
  		}
  		break;
  
-@@ -222,6 +227,16 @@ void ScummEngine::parseEvent(Common::Event event) {
+@@ -222,6 +227,21 @@ void ScummEngine::parseEvent(Common::Event event) {
  	// We update the mouse position whenever the mouse moves or a click occurs.
  	// The latter is done to accommodate systems with a touchpad / pen controller.
  	case Common::EVENT_LBUTTONDOWN:
 +		if (_rmWide && rmPlusClick(event.mouse))
 +			break;
 +		if (_rmWide) {
++			Remaster::State &rs = Remaster::g_state;
++			rs.clickX = rs.pointerX;
++			rs.clickY = rs.pointerY;
++			rs.clickKind = rs.pointerKind;
++			rs.clickTime = _system->getMillis(true);
 +			// A double click makes Commander Low run.
 +			const uint32 now = _system->getMillis();
 +			_rmRunOnce = now - _rmLastClick < 400 && ABS(event.mouse.x - _rmLastClickPos.x) + ABS(event.mouse.y - _rmLastClickPos.y) < 12;
@@ -30784,7 +32143,7 @@ index 3525910f..dc262db4 100644
  	case Common::EVENT_RBUTTONDOWN:
  	case Common::EVENT_MOUSEMOVE:
  		if (event.type == Common::EVENT_LBUTTONDOWN)
-@@ -229,7 +244,7 @@ void ScummEngine::parseEvent(Common::Event event) {
+@@ -229,7 +249,7 @@ void ScummEngine::parseEvent(Common::Event event) {
  		else if (event.type == Common::EVENT_RBUTTONDOWN)
  			_rightBtnPressed |= msClicked|msDown;
  
@@ -30793,7 +32152,7 @@ index 3525910f..dc262db4 100644
  		_mouse.y = event.mouse.y;
  
  		if (_renderMode == Common::kRenderHercA || _renderMode == Common::kRenderHercG) {
-@@ -575,10 +590,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
+@@ -575,10 +595,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
  	// a version dialog, unless VAR_VERSION_KEY is set to 0. However, the COMI
  	// version string is hard coded in the engine, hence we don't invoke
  	// versionDialog for it. Dig/FT version strings are partly hard coded, too.
@@ -31104,7 +32463,7 @@ index 7dc15ebe..6474f4d8 100644
  public:
  	NutRenderer(ScummEngine *vm, const char *filename = nullptr);
 diff --git a/engines/scumm/object.cpp b/engines/scumm/object.cpp
-index 0e97ae97..97fa150c 100644
+index 0e97ae97..64f22632 100644
 --- a/engines/scumm/object.cpp
 +++ b/engines/scumm/object.cpp
 @@ -448,7 +448,17 @@ int ScummEngine::getObjectOrActorXY(int object, int &x, int &y) {
@@ -31126,8 +32485,16 @@ index 0e97ae97..97fa150c 100644
  	ObjectData &od = _objs[idx];
  	int state;
  	const byte *ptr;
-@@ -1766,7 +1776,7 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
+@@ -1764,9 +1774,15 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
+ 	int idx = getObjectIndex(objectNumber);
+ 	assert(idx >= 0);
  
++	if (_rmWide && rmFineItem(objectNumber)) {
++		const RmItem it = { objectX + _rmMargin + _rmBorder, objectY, objectNumber, mode == 3 || image == 3 };
++		_rmItems.push_back(it);
++		return;
++	}
++
  	eo = &_blastObjectQueue[_blastObjectQueuePos++];
  	eo->number = objectNumber;
 -	eo->rect.left = objectX;
@@ -31137,10 +32504,10 @@ index 0e97ae97..97fa150c 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..74643a2b
+index 00000000..88962614
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,727 @@
+@@ -0,0 +1,889 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -31250,6 +32617,16 @@ index 00000000..74643a2b
 +	}
 +}
 +
++/** The colours that all rooms keep for the skin of the three. */
++static bool rmIsSkin(byte c) {
++	return (c >= 193 && c <= 197) || (c >= 208 && c <= 212) || (c >= 229 && c <= 235);
++}
++
++bool ScummEngine::rmNewHeads() const {
++	const Remaster::State &rs = Remaster::g_state;
++	return _rmWide && rs.style == Remaster::kStylePixel && rs.hd && rs.newHeads;
++}
++
 +void ScummEngine::rmPublish() {
 +	if (!_rmWide)
 +		return;
@@ -31260,6 +32637,17 @@ index 00000000..74643a2b
 +	rs.hold = false;
 +	Common::strlcpy(rs.sentence, _rmSentence.c_str(), sizeof(rs.sentence));
 +	_rmSentence.clear();
++	rs.numItems = 0;
++	for (uint i = 0; i < _rmItems.size() && i < ARRAYSIZE(rs.items); i++, rs.numItems++) {
++		rs.items[i].x = _rmItems[i].x;
++		rs.items[i].y = _rmItems[i].y;
++		rs.items[i].id = _rmItems[i].id;
++		rs.items[i].dim = _rmItems[i].dim;
++	}
++	_rmItems.clear();
++	if (_rmCursorItem && rmFineItem(_rmCursorItem) != _rmCursorFine)
++		((ScummEngine_v7 *)this)->setCursorFromImg(_rmCursorItem, (uint)-1, _rmCursorImage);
++	rs.pointerItem = _rmCursorFine ? _rmCursorItem : 0;
 +	rs.room = rmPlusRoomId();
 +	rs.whole = nullptr;
 +	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 672) && _roomHeight >= 200 && _roomHeight <= 600) {
@@ -31303,9 +32691,18 @@ index 00000000..74643a2b
 +		// Only characters that stand on the walkable floor cast a shadow.
 +		ai.shadow = a->rmCastsShadow() && h >= 12 && h <= 190 && ai.y >= 0 && ai.y <= _screenHeight + 20;
 +		ai.pixels = 0;
++		ai.touches = false;
 +		code[i & 255] = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * rs.numActors;
 +		rs.numActors++;
 +	}
++
++	// The style may change at any time. The old heads are a part of the old pictures.
++	if (_rmHeadsOn != rmNewHeads()) {
++		_rmHeadsOn = rmNewHeads();
++		for (int i = 1; i < _numActors; i++)
++			_actors[i]->_needRedraw = true;
++	}
++	rs.numHeads = 0;
 +
 +	const int rows = MIN<int>(_screenHeight, vs.h - _screenTop);
 +	if ((int)_rmPreBlast.size() < rows * _screenWidth || !vs.backBuf)
@@ -31364,6 +32761,81 @@ index 00000000..74643a2b
 +			if (m[x] >= Remaster::kMaskActorFirst && m[x] != Remaster::kMaskUI)
 +				rs.actors[(m[x] - Remaster::kMaskActorFirst) / Remaster::kMaskActorStep].pixels++;
 +	}
++	for (uint i = 0; i < _rmHeads.size() && _rmHeadsOn && rs.numHeads < ARRAYSIZE(rs.heads); i++) {
++		const RmHead &q = _rmHeads[i];
++		int k = 0;
++		while (k < rs.numActors && rs.actors[k].id != q.actor)
++			k++;
++		if (k == rs.numActors)
++			continue;
++		const byte code_ = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * k;
++		Remaster::State::Head &d = rs.heads[rs.numHeads++];
++		d.left = q.x - vs.xstart + _rmBorder;
++		d.top = q.y - _screenTop;
++		d.sx = q.sx;
++		d.sy = q.sy;
++		d.flip = q.flip;
++		d.picture = q.picture;
++		const Remaster::HeadPicture *pic = Remaster::headPicture(q.picture);
++		if (!pic)
++			continue;
++		if (pic->mouths == 3 && getTalkingActor() == q.actor && VAR(VAR_HAVE_MSG)) {
++			// Open, wide, shut: never the same one for long.
++			static const byte kWay[] = { 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 2, 1, 0, 1, 0, 2, 1, 1, 2, 0, 1, 2, 0 };
++			d.picture += kWay[(_system->getMillis(true) / 115 + q.actor * 5) % ARRAYSIZE(kWay)];
++		}
++		memcpy(d.there, q.there, sizeof(d.there));
++		// The shadow of the old chin lies on the neck, dark. It is part of the neck when skin goes on below it.
++		auto skinAt = [&](int px, int py) {
++			return py < rows && rs.mask[py * rs.frameW + px] == code_ && rmIsSkin(_rmPreBlast[py * _screenWidth + CLIP(px - _rmBorder, 0, _screenWidth - 1)]);
++		};
++		for (int y = 0; y < Remaster::kHeadH; y++) {
++			d.shown[y] = 0;
++			for (int x = 0; x < Remaster::kHeadW; x++) {
++				const bool neck = pic->low[y * Remaster::kHeadW + x] == 255;
++				if (!neck && !(q.there[y] >> x & 1))
++					continue;
++				const int px = (int)floorf(d.left + ((d.flip ? Remaster::kHeadW - 1 - x : x) + 0.5f) * d.sx), py = (int)floorf(d.top + (y + 0.5f) * d.sy);
++				if (px >= 0 && py >= 0 && px < rs.frameW && py < rows && rs.mask[py * rs.frameW + px] == code_ && (!neck || skinAt(px, py) || skinAt(px, py + 1) || skinAt(px, py + 2)))
++					d.shown[y] |= 1u << x;
++			}
++		}
++	}
++
++	int near[Remaster::kMaxActors] = { 0 };
++	for (int y = 0; y < rows; y++) {
++		const byte *m = rs.mask + y * rs.frameW + _rmBorder, *u = rs.underOn + y * rs.frameW + _rmBorder;
++		for (int x = 0; x < _screenWidth; x++) {
++			if (m[x] < Remaster::kMaskActorFirst || m[x] == Remaster::kMaskUI)
++				continue;
++			const int k = (m[x] - Remaster::kMaskActorFirst) / Remaster::kMaskActorStep;
++			if (u[x])
++				near[k]++;
++			static const int8 way[4][2] = { { 4, 0 }, { 0, 4 }, { 3, 3 }, { -3, 3 } };
++			for (int i = 0; i < 4; i++) {
++				const int nx = x + way[i][0], ny = y + way[i][1];
++				if (nx < 0 || nx >= _screenWidth || ny >= rows)
++					continue;
++				const byte o = rs.mask[ny * rs.frameW + _rmBorder + nx];
++				if (o >= Remaster::kMaskActorFirst && o != Remaster::kMaskUI && o != m[x]) {
++					near[k]++;
++					near[(o - Remaster::kMaskActorFirst) / Remaster::kMaskActorStep]++;
++				}
++			}
++		}
++	}
++	for (int i = 0; i < rs.numActors; i++)
++		rs.actors[i].touches = near[i] > 2;
++
++	rs.barTop = 0;
++	for (int y = 130; y < rows && !rs.barTop; y++) {
++		int ui = 0;
++		for (int x = _rmMargin + 40; x < _rmMargin + 300; x++)
++			ui += rs.mask[y * rs.frameW + _rmBorder + x] == Remaster::kMaskUI;
++		if (ui > 120)
++			rs.barTop = y;
++	}
++
 +	// The sea below the cliff is an actor. The new water needs it as a part of the scene.
 +	if (_roomResource == 101 && rs.water && rs.effects)
 +		for (int k = 0; k < rs.numActors; k++) {
@@ -31794,6 +33266,61 @@ index 00000000..74643a2b
 +	}
 +}
 +
++/** What leads to another place: number of the object * 8 + where to, as in State::pointerWay. */
++static const uint16 kExits[] = {
++	424, 432, 440, 448, 456, 472, 480, 488, 496, 512, 520, 528, 536, 560, 568, 576, 584, 616, 640, 656, 664, 760, 784, 888, 896, 904, 912, 952, 960, 1176,
++	1184, 1208, 1256, 1264, 1320, 1328, 1336, 1360, 1384, 1392, 1400, 1408, 1416, 1440, 1464, 1480, 1504, 1712, 1728, 1736, 1768, 1832, 1944, 1952, 1968,
++	1979, 1984, 1996, 2008, 2016, 2032, 2064, 2080, 2088, 2096, 2208, 2216, 2224, 2528, 2544, 2552, 2560, 2568, 2576, 2588, 2592, 2664, 2672, 2680, 2720,
++	2728, 2736, 2752, 2760, 2772, 2808, 2816, 2900, 2904, 2936, 2976, 2984, 2992, 3072, 3080, 3088, 3128, 3144, 3152, 3168, 3176, 3192, 3288, 3296, 3304, 3368,
++	3376, 3384, 3416, 3436, 3443, 3496, 3552, 3568, 3656, 3664, 3672, 3712, 3736, 3744, 3872, 3880, 3888, 3944, 3960, 3968, 4072, 4088, 4120, 4128, 4136,
++	4272, 4288, 4384, 4392, 4400, 4416, 4440, 4464, 4488, 4528, 4536, 4544, 4552, 4632, 4643, 4712, 4720, 4747, 4753, 4762, 4780, 4896, 5568, 5592, 5616,
++	5624, 5632, 5640, 5744, 5752, 5760, 5768, 5872, 5880, 5888, 5896, 6000, 6008, 6016, 6024, 6128, 6136, 6144, 6275, 6280, 6304, 6348, 6432, 6440, 6448,
++	6496, 6504, 6512, 6520, 7024, 7096, 7232, 7240, 7248, 7256, 7352, 7360, 7368, 7568, 7576, 7592, 7600, 7608, 7648, 7715, 7723, 7729, 7737, 7745, 7753,
++	7761, 7769, 7777, 7786, 7794, 7802, 7810, 7818, 7826, 7834
++};
++
++void ScummEngine::rmPointer() {
++	Remaster::State &rs = Remaster::g_state;
++	rs.pointerKind = Remaster::kPointNothing;
++	rs.pointerWay = 0;
++	rs.pointerBusy = !rs.interactive && !rs.panel;
++	const int image = _rmCursorItem ? _rmCursorItem : VAR(243) ? VAR(252) : 650;
++	rs.pointerPlain = image == 650 || image == 688;
++	if (!_rmCursorItem) { // a loaded game does not say what the cursor looks like
++		_rmCursorItem = image;
++		_rmCursorImage = 1;
++		if (!rs.pointerPlain && rmFineItem(image))
++			((ScummEngine_v7 *)this)->setCursorFromImg(image, (uint)-1, 1);
++	}
++	if (!rs.interactive || rs.hard)
++		return;
++	if (_bitVars[13 >> 3] & (1 << (13 & 7)))
++		rs.pointerKind = Remaster::kPointThing;
++	const int vx = _mouse.x + _virtscr[kMainVirtScreen].xstart, vy = _mouse.y + _screenTop;
++	for (int i = 0; i < rs.numItems; i++)
++		if (ABS(rs.items[i].x - _rmBorder - _mouse.x) < 14 && ABS(rs.items[i].y - _mouse.y) < 11)
++			return;
++	int obj = getActorFromPos(vx, vy);
++	if (obj > 0 && obj != VAR(VAR_EGO)) {
++		if (obj >= 3 && obj <= 5 && rs.pointerKind)
++			rs.pointerKind = Remaster::kPointPerson;
++		return;
++	}
++	obj = findObject(vx, vy);
++	for (uint i = 0; i < ARRAYSIZE(kExits) && obj > 0 && rs.pointerKind; i++)
++		if (kExits[i] >> 3 == obj) {
++			rs.pointerKind = Remaster::kPointExit;
++			rs.pointerWay = kExits[i] & 7;
++			const int x = _mouse.x + _rmBorder;
++			if (!rs.pointerWay)
++				rs.pointerWay = x < rs.frameW * 0.17f ? 1 : x > rs.frameW * 0.83f ? 2 : _mouse.y > 158 ? 4 : 0;
++			break;
++		}
++	for (int i = 0; i < rs.numGlints; i++)
++		if (ABS(rs.glints[i].x - _mouse.x - _rmBorder) < 12 && ABS(rs.glints[i].y - _mouse.y) < 12)
++			rs.pointerKind = Remaster::kPointThing;
++}
++
 +void ScummEngine::rmTick() {
 +	if (!_rmWide)
 +		return;
@@ -31807,10 +33334,12 @@ index 00000000..74643a2b
 +	}
 +
 +	rmPlusTick();
++	rmMedalCheck();
 +	Remaster::State &rs = Remaster::g_state;
 +	rs.interactive = rmInControl();
 +	rs.showHotspots = rs.interactive && _actionMap[kScummActionRmHighlight] && !rs.hard;
 +	rs.hover[0] = 0;
++	rmPointer();
 +	if (!rs.interactive)
 +		return;
 +
@@ -32322,10 +33851,10 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..aee07978
+index 00000000..c6f3516e
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,939 @@
+@@ -0,0 +1,970 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -32345,18 +33874,21 @@ index 00000000..aee07978
 +
 +namespace Scumm {
 +
-+enum Screen { kScreenMain, kScreenLoad, kScreenSave, kScreenOptions, kScreenOverwrite, kScreenDelete, kScreenQuit, kScreenHint, kScreenStory, kScreenPlus, kScreenMemories, kScreenPicture, kScreenSound };
++enum Screen { kScreenMain, kScreenLoad, kScreenSave, kScreenOptions, kScreenOverwrite, kScreenDelete, kScreenQuit, kScreenHint, kScreenStory, kScreenPlus, kScreenMemories, kScreenPicture, kScreenSound, kScreenMedals };
 +
 +enum MenuAction {
 +	kActNone, kActResume, kActContinue, kActNew, kActScreen, kActControls, kActCredits, kActQuit, kActBack,
 +	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory, kActJournal, kActSight,
-+	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage, kActSubtitles
++	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage, kActSubtitles, kActNothing
 +};
 +
 +struct OptionLine { const char *text, *key, *on, *off, *hint; int action; Screen page; };
 +static const OptionLine kOptions[] = {
 +	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage, kScreenOptions },
 +	{ "Art style", nullptr, nullptr, nullptr, "HD: fine and in full colour. Original: the untouched picture from 1995. Pixel art: big pixels and a small palette.", kActStyle, kScreenPicture },
++	{ "Detail of places", "remaster_detail", "Highest", "Normal", "A larger network draws the places, sharper than before. Needs a graphics card or a fast processor.", kActToggle, kScreenPicture },
++	{ "Faces", "remaster_heads", "Repainted", "Original", "New heads for all people, painted for this version. For the HD style only.", kActToggle, kScreenPicture },
++	{ "Cursor", "remaster_pointer", "Living", "From 1995", "The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.", kActToggle, kScreenPicture },
 +	{ "Picture format", "remaster_narrow", "16:9 widescreen", "4:3 original", "Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
@@ -32375,6 +33907,7 @@ index 00000000..aee07978
 +	{ "Effects", "sfx_volume", nullptr, nullptr, "", kActVolume, kScreenSound },
 +	{ "Remastered sound", "remaster_audio", "On", "Off", "Deeper bass, clearer voices, wider stereo.", kActToggle, kScreenSound },
 +	{ "Sound of places", "remaster_ambience", "On", "Off", "Wind on the cliffs, drops in the caves, the sea, the hum of old machines.", kActToggle, kScreenSound },
++	{ "Cursor and bag", "remaster_touch_sounds", "On", "Off", "Small sounds when the cursor finds something, and when a thing is taken or put away.", kActToggle, kScreenSound },
 +	{ "Footsteps", "remaster_footsteps", "On", "Off", "On rock, gravel, metal and wet stone.", kActToggle, kScreenSound },
 +	{ "Clear voices", "remaster_voices", "On", "Off", "Takes the boom and the hiss out of the recordings of 1995 and evens out loud and quiet lines.", kActToggle, kScreenSound },
 +	{ "Surround", "remaster_space", "On", "Off", "Voices and steps come from where somebody stands, and echo in caves and halls.", kActToggle, kScreenSound },
@@ -32646,11 +34179,34 @@ index 00000000..aee07978
 +			m.items.push_back(item("Memories", kActScreen, kScreenMemories));
 +		if (!m.title && rmPlusOn() && _rmPage == kRmPageMain && rmPlusSightAllowed())
 +			m.items.push_back(item(readVar(kPlusSight) ? "Look back into this world" : "Look at the other side", kActSight));
++		m.items.push_back(item("Achievements", kActScreen, kScreenMedals));
 +		m.items.push_back(item("Options", kActScreen, kScreenOptions));
 +		m.items.push_back(item("Controls", kActControls));
 +		m.items.push_back(item("Credits", kActCredits));
 +		m.items.push_back(item("Quit", m.title ? kActQuit : kActScreen, kScreenQuit));
 +		break;
++
++	case kScreenMedals: {
++		m.layout = 2;
++		int earned = 0;
++		for (int k = 0; k < 2; k++) // what is there first
++			for (int i = 0; i < Remaster::kMedals; i++) {
++				const bool have = rmHasMedal(i);
++				if (have != !k)
++					continue;
++				earned += have;
++				const bool secret = !have && i >= 20 && i <= 29 && !ConfMan.getInt("remaster_ends") && !rmHasMedal(20);
++				Remaster::MenuItem it = item(secret ? "A secret of New Game+" : Remaster::g_medals[i].name, kActNothing, i);
++				it.note = secret ? "Play it to find out." : Remaster::g_medals[i].text;
++				it.icon = have ? Remaster::medalIcon(i) : Remaster::kMedalLocked;
++				it.faint = !have;
++				m.items.push_back(it);
++			}
++		m.heading = Remaster::tr("Achievements") + Common::String::format("   %d / %d", earned, Remaster::kMedals);
++		m.items.push_back(item("Back", kActBack));
++		m.items.back().icon = -1;
++		break;
++	}
 +
 +	case kScreenLoad:
 +	case kScreenSave: {
@@ -32850,6 +34406,8 @@ index 00000000..aee07978
 +		requestLoad(list[0].getSaveSlot());
 +		return false;
 +	}
++	case kActNothing:
++		return true;
 +	case kActScreen:
 +		rmMenuBuild(it.arg);
 +		return true;
@@ -33141,7 +34699,7 @@ index 00000000..aee07978
 +				break;
 +		}
 +
-+		if (erase && m.layout == 2 && m.items[m.selected].arg > 0) {
++		if (erase && m.layout == 2 && (_rmScreen == kScreenLoad || _rmScreen == kScreenSave) && m.items[m.selected].arg > 0) {
 +			_rmOverwrite = m.items[m.selected].arg;
 +			const int from = _rmScreen;
 +			rmMenuBuild(kScreenDelete);
@@ -33222,6 +34780,8 @@ index 00000000..aee07978
 +			const Common::String verb = Remaster::tr(_rmScreen == kScreenLoad ? "load" : "save"), del = Remaster::tr("delete"), leave = Remaster::tr("back");
 +			m.hint = !rs.padActive ? Common::String::format("Enter: %s     Del: %s     Esc: %s", verb.c_str(), del.c_str(), leave.c_str())
 +				: Common::String::format("%s: %s     %s: %s     %s: %s", ps ? "Cross" : "A", verb.c_str(), ps ? "Square" : "X", del.c_str(), ps ? "Circle" : "B", leave.c_str());
++			if (_rmScreen == kScreenMedals)
++				m.hint = Common::String::format("%s: %s", !rs.padActive ? "Esc" : ps ? "Circle" : "B", leave.c_str());
 +		}
 +		if (title && ++frames == 4)
 +			_imuseDigital->diMUSESetState(1300);
@@ -33267,10 +34827,10 @@ index 00000000..aee07978
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..57d80d29
+index 00000000..e07d6047
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,1695 @@
+@@ -0,0 +1,1860 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
@@ -33428,9 +34988,12 @@ index 00000000..57d80d29
 +	bool wanted;                     ///< A new game of this kind was chosen
 +	Common::SeekableReadStream *file;
 +	Common::HashMap<int, uint32> offset, size;
-+	Audio::SoundHandle voice, rain, drone, effect, music, step[3], place_[2];
++	Audio::SoundHandle voice, rain, drone, effect, music, step[3], place_[2], touch, event, breath, hum;
 +	int placeKind[2], steps, stepAt, lastStep; ///< See rmPlaces()
 +	float placeLevel[2];
++	uint32 eventAt = 0, touchAt = 0, clickSeen = 0; ///< See rmTouches()
++	int lastEvent = -1, breathLevel = 0, humLevel = 0;
++	bool hadItems = false, hadThing = false, hadHold = false;
 +	int room;
 +	uint32 roomSince, quietSince, lastTick, lastLine, nextFlash, flashAt, thunderAt, surge;
 +	int thunder;
@@ -33996,6 +35559,77 @@ index 00000000..57d80d29
 +	_rmStoryArt = false;
 +}
 +
++/** Small sounds: of the cursor and the things in the bag, and of what happens somewhere in the distance. */
++void ScummEngine::rmTouches(uint32 now, char place, bool space) {
++	enum { kOpen = 650, kClose, kTake, kPut, kHover, kWalk, kUse, kStone = 660, kGust = 664, kMetal = 668, kBeast = 672, kSplash = 676, kCrystal = 680, kRustle = 684, kRadio = 688, kBreath = 691, kHum = 692 };
++	Remaster::State &rs = Remaster::g_state;
++	RmPlusState &p = rmPlusState();
++	const bool items = rs.numItems > 0 && getClass(rs.items[0].id, 158) && !rs.panel, thing = rs.pointerKind != 0, hold = !rs.pointerPlain && _rmCursorItem;
++	int sound = 0, loud = 0;
++	if (hold != p.hadHold)
++		sound = hold ? kTake : kPut, loud = 90;
++	else if (items != p.hadItems)
++		sound = items ? kOpen : kClose, loud = 80;
++	else if (rs.clickTime != p.clickSeen)
++		sound = rs.clickKind || hold ? kUse : kWalk, loud = rs.clickKind || hold ? 60 : 38;
++	else if (thing && !p.hadThing && now - p.touchAt > 160)
++		sound = kHover, loud = 26;
++	p.hadHold = hold;
++	p.hadItems = items;
++	p.clickSeen = rs.clickTime;
++	p.hadThing = thing;
++	if (sound && rs.touchSounds && rs.interactive && !rs.video && !Remaster::g_menu.open) {
++		play(p, _mixer, sound, p.touch, false, loud);
++		p.touchAt = now;
++	}
++
++	// The breath of who wears the helmet, and the hum of light one can walk on or holds in the hand.
++	const bool on = rs.ambience && !rs.video;
++	const int breath = on && space ? (getTalkingActor() ? 14 : 40) : 0;
++	const int hum = !on ? 0 : (_currentRoom == 75 && getState(511)) || (_currentRoom == 78 && getState(534)) ? 46 : _rmCursorItem == 660 && hold ? 20 : 0;
++	auto follow = [&](int &level, int want, Audio::SoundHandle &handle, int id) {
++		if (!level && !want)
++			return;
++		if (!level)
++			play(p, _mixer, id, handle, false, 0, 0, true);
++		level += CLIP(want - level, -2, 2);
++		if (level)
++			_mixer->setChannelVolume(handle, level);
++		else
++			_mixer->stopHandle(handle);
++	};
++	follow(p.breathLevel, breath, p.breath, kBreath);
++	follow(p.humLevel, hum, p.hum, kHum);
++
++	// Now and then something happens where nobody can see it.
++	if (!p.eventAt || !on || p.eventAt > now + 100000)
++		p.eventAt = now + 12000 + _rnd.getRandomNumber(25000);
++	if (now < p.eventAt)
++		return;
++	p.eventAt = now + 28000 + _rnd.getRandomNumber(60000);
++	if (getTalkingActor() || !rs.interactive)
++		return;
++	static const struct { char place; int first, second, third; } kEvents[] = {
++		{ 'a', kGust, kStone, kBeast }, { 'b', kSplash, kGust, kBeast }, { 'c', kStone, kStone, kRustle }, { 'd', kStone, kSplash, kStone }, { 'e', kMetal, kMetal, kCrystal },
++		{ 'f', kCrystal, kCrystal, kStone }, { 'g', kRustle, kBeast, kRustle }, { 'h', kMetal, kGust, kStone }, { 'i', kRadio, kRadio, kRadio }
++	};
++	int first = space ? (int)kRadio : 0;
++	for (uint i = 0; i < ARRAYSIZE(kEvents) && !first; i++)
++		if (kEvents[i].place == place) {
++			const int n = _rnd.getRandomNumber(5);
++			first = n < 3 ? kEvents[i].first : n < 5 ? kEvents[i].second : kEvents[i].third;
++		}
++	if (!first)
++		return;
++	const int kinds = first == kRadio ? 3 : 4;
++	int which = first + _rnd.getRandomNumber(kinds - 1);
++	if (which == p.lastEvent)
++		which = first + (which - first + 1) % kinds;
++	p.lastEvent = which;
++	const int volume = first == kStone ? 120 : first == kRustle ? 100 : first == kSplash ? 90 : first == kRadio ? 34 : first == kCrystal ? 34 : first == kBeast ? 40 : 48;
++	play(p, _mixer, which, p.event, false, volume * (80 + _rnd.getRandomNumber(40)) / 100, rs.space3d ? (int)_rnd.getRandomNumber(160) - 80 : 0);
++}
++
 +/** Every kind of place has a sound of its own. One fades into the next. */
 +void ScummEngine::rmPlaces(uint32 now) {
 +	static const char *const kPlaces =
@@ -34017,7 +35651,10 @@ index 00000000..57d80d29
 +	last = now;
 +	const int room = rmPlusRoomId();
 +	const char c = room > 0 && room < 124 ? kPlaces[room] : '.';
-+	const int kind = !rs.ambience || rs.video || c == '.' ? 0 : c - 'a' + 1;
++	int kind = !rs.ambience || rs.video || c == '.' ? 0 : c - 'a' + 1;
++	if (kind && (room & 1) && p.offset.contains(kSoundPlace + 10 + kind))
++		kind += 10; // the same kind of place, but not the same recording everywhere
++	rmTouches(now, c, room >= 4 && room <= 8);
 +	if (p.placeKind[0] != kind) {
 +		// What was fading out already makes room, the newest moves to its place.
 +		if (p.placeKind[1] == kind && kind) {
@@ -34045,7 +35682,7 @@ index 00000000..57d80d29
 +			p.placeKind[i] = 0;
 +		} else {
 +			// In a storm the rain is louder than the place.
-+			_mixer->setChannelVolume(p.place_[i], (byte)(loud[p.placeKind[i]] * p.placeLevel[i] * (1 - 0.6f * rs.storm)));
++			_mixer->setChannelVolume(p.place_[i], (byte)(loud[p.placeKind[i] % 10] * p.placeLevel[i] * (1 - 0.6f * rs.storm)));
 +		}
 +	}
 +
@@ -34965,6 +36602,94 @@ index 00000000..57d80d29
 +	}
 +}
 +
++// ---------------------------------------------------------------------------------------------
++// Pictures of things, and achievements
++// ---------------------------------------------------------------------------------------------
++
++bool ScummEngine::rmFineItem(int id) const {
++	return Remaster::g_state.style == Remaster::kStylePixel && id < 1000 && Remaster::iconPicture(id);
++}
++
++bool ScummEngine::rmHasMedal(int medal) const {
++	return (ConfMan.getInt("remaster_medals") >> medal) & 1;
++}
++
++void ScummEngine::rmMedal(int medal) {
++	if (rmHasMedal(medal))
++		return;
++	const int all = ConfMan.getInt("remaster_medals") | (1 << medal);
++	ConfMan.setInt("remaster_medals", all);
++	ConfMan.flushToDisk();
++	_rmMedalQueue.push_back(medal);
++	if (medal < Remaster::kMedals - 1 && (all & 0x3fffffff) == 0x3fffffff)
++		rmMedal(Remaster::kMedals - 1);
++}
++
++void ScummEngine::rmMedalCheck() {
++	enum { kShown = 5200 };
++	Remaster::State &rs = Remaster::g_state;
++	const uint32 now = _system->getMillis(true);
++	if (!_rmMedalQueue.empty() && (!_rmMedalTime || now - _rmMedalTime > kShown) && !rs.video) {
++		rs.medal = _rmMedalQueue.remove_at(0);
++		rs.medalCount = 1;
++		if (_rmMedalQueue.size() > 2) { // a save from before there were any
++			rs.medalCount = _rmMedalQueue.size() + 1;
++			_rmMedalQueue.clear();
++		}
++		rs.medalTime = _rmMedalTime = MAX<uint32>(now, 1);
++		RmPlusState &p = rmPlusState();
++		play(p, _mixer, kSoundChime, p.effect, false, 170);
++	}
++	static uint32 last = 0;
++	if (now - last < 700 || _currentRoom <= 0)
++		return;
++	last = now;
++	const Story q(this);
++	const PlusStory ps(this);
++	if (_currentRoom == 110 && q.B(37)) {
++		rmMedal(18);
++		if (rs.hard)
++			rmMedal(19);
++	}
++	const int ends = ConfMan.getInt("remaster_ends") & 63;
++	if (ends)
++		rmMedal(26);
++	if (ends == 63)
++		rmMedal(27);
++	if (rmPlusOn()) {
++		if (ps.records() >= 1)
++			rmMedal(20);
++		if (ps.records() >= 13)
++			rmMedal(21);
++		if (q.V(kPlusSight))
++			rmMedal(22);
++		if (q.V(kPlusWork))
++			rmMedal(23);
++		if (q.V(kPlusWork) && (q.V(kPlusDeeds) & 256) && (q.V(kPlusChapters) & 63) == 63)
++			rmMedal(24);
++		if (q.V(kPlusDeeds) & 2048)
++			rmMedal(25);
++		if (q.V(kPlusEnded) && !(q.V(kPlusUsedOn) & 16))
++			rmMedal(28);
++		if (q.V(kPlusEnded) && q.V(kPlusChoice) == 3)
++			rmMedal(29);
++	}
++	if (!rmInControl() || _currentRoom < 2)
++		return;
++	const bool there = q.B(37); // on the other world
++	if (q.S(42) == 1)
++		rmMedal(0);
++	if (q.B(25))
++		rmMedal(1);
++	if (!there)
++		return;
++	const bool done[18] = { false, false, true, q.HAD(164) && q.HAD(159), q.B(39), q.S(175) == 1, q.HAD(661) || q.V(280) > 0, q.B(18), q.C(255, 24), q.B(94),
++		q.B(85), q.B(148), q.B(39) && !q.C(427, 32) && !q.C(394, 32) && !q.C(367, 32) && !q.C(252, 32), q.B(96), q.HAD(891), q.B(76) || q.V(315) == 13, q.HAD(171), q.B(120) };
++	for (int i = 2; i < 18; i++)
++		if (done[i])
++			rmMedal(i);
++}
++
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.h b/engines/scumm/remaster_plus.h
 new file mode 100644
@@ -35461,7 +37186,7 @@ index 9145b896..e987df91 100644
  
  	resetRoomObjects();
 diff --git a/engines/scumm/saveload.cpp b/engines/scumm/saveload.cpp
-index d1d7a764..c7dd0f97 100644
+index d1d7a764..665224e3 100644
 --- a/engines/scumm/saveload.cpp
 +++ b/engines/scumm/saveload.cpp
 @@ -204,6 +204,9 @@ bool ScummEngine::canSaveGameStateCurrently(Common::U32String *msg) {
@@ -35500,6 +37225,15 @@ index d1d7a764..c7dd0f97 100644
  	}
  
  	// Before V61, we re-used the _haveMsg flag to handle "alternative" speech
+@@ -2317,6 +2323,8 @@ void ScummEngine_v8::saveLoadWithSerializer(Common::Serializer &s) {
+ }
+ 
+ void ScummEngine_v7::saveLoadWithSerializer(Common::Serializer &s) {
++	if (s.isLoading()) // the picture of the cursor is saved, but not what it is
++		_rmCursorItem = 0, _rmCursorFine = false;
+ 	ScummEngine::saveLoadWithSerializer(s);
+ 
+ 	_imuseDigital->saveLoadEarly(s);
 diff --git a/engines/scumm/script.cpp b/engines/scumm/script.cpp
 index bd3c285c..3f201865 100644
 --- a/engines/scumm/script.cpp
@@ -35563,7 +37297,7 @@ index e1e99d50..4a1a0582 100644
  			byte pixel = *vs->getPixels(args[1], args[2]);
  			push(pixel);
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..0bd05ca3 100644
+index d1baa70b..8e5a9521 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -35574,7 +37308,7 @@ index d1baa70b..0bd05ca3 100644
  #include "scumm/charset.h"
  #include "scumm/costume.h"
  #include "scumm/debugger.h"
-@@ -120,8 +121,11 @@
+@@ -120,8 +121,12 @@
  
  using Common::File;
  
@@ -35583,10 +37317,11 @@ index d1baa70b..0bd05ca3 100644
  
 +
 +
++
  // Use g_scumm from error() ONLY
  ScummEngine *g_scumm = nullptr;
  
-@@ -486,6 +490,12 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
+@@ -486,6 +491,12 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
  
  
  ScummEngine::~ScummEngine() {
@@ -35599,7 +37334,7 @@ index d1baa70b..0bd05ca3 100644
  	delete _musicEngine;
  
  	// Delete the sound object earlier than the actors
-@@ -1479,6 +1489,26 @@ Common::Error ScummEngine::init() {
+@@ -1479,6 +1490,26 @@ Common::Error ScummEngine::init() {
  		int screenWidth = _screenWidth;
  		int screenHeight = _screenHeight;
  
@@ -35626,7 +37361,7 @@ index d1baa70b..0bd05ca3 100644
  		if (_macScreen && _game.platform == Common::kPlatformMacintosh && _game.heversion == 0) {
  			screenWidth *= 2;
  			screenHeight *= 2;
-@@ -2808,7 +2838,7 @@ Common::Error ScummEngine::go() {
+@@ -2808,7 +2839,7 @@ Common::Error ScummEngine::go() {
  	// and are not autosaves (the heuristic is not optimal, but it will have to do),
  	// and performs a mass rename. Unless the user has used all 99 slots, in which case
  	// we just bail because there's no easy way to fix that...
@@ -35635,7 +37370,7 @@ index d1baa70b..0bd05ca3 100644
  		SaveStateDescriptor desc = getMetaEngine()->querySaveMetaInfos(_targetName.c_str(), 0);
  		if (desc.isValid() && !desc.isAutosave()) {
  			SaveStateList list = getMetaEngine()->listSaves(_targetName.c_str());
-@@ -2959,6 +2989,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2959,6 +2990,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	uint32 endTime, cur;
  	uint32 msecDelay = getIntegralTime(quarterFrames * (1000 / getTimerFrequency()));
  
@@ -35645,7 +37380,7 @@ index d1baa70b..0bd05ca3 100644
  	if (_fastMode & 2)
  		msecDelay = 0;
  	else if (_fastMode & 1)
-@@ -2975,6 +3008,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2975,6 +3009,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	while (!shouldQuit()) {
  		_sound->updateCD(); // Loop CD Audio if needed
  		parseEvents();
@@ -35653,7 +37388,7 @@ index d1baa70b..0bd05ca3 100644
  
  		updateScreenShakeEffect();
  
-@@ -2998,7 +3032,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2998,7 +3033,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  #endif
  		if (cur >= endTime)
  			break;
@@ -35662,7 +37397,7 @@ index d1baa70b..0bd05ca3 100644
  	}
  
  	// Set the last wait time as the expected end time, which may be different
-@@ -3422,7 +3456,12 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3422,7 +3457,12 @@ void ScummEngine::scummLoop_updateScummVars() {
  	if (_game.version >= 3) {
  		VAR(VAR_VIRT_MOUSE_X) = _virtualMouse.x;
  		VAR(VAR_VIRT_MOUSE_Y) = _virtualMouse.y;
@@ -35676,7 +37411,7 @@ index d1baa70b..0bd05ca3 100644
  		VAR(VAR_MOUSE_Y) = _mouse.y;
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
-@@ -3445,6 +3484,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3445,6 +3485,8 @@ void ScummEngine::scummLoop_updateScummVars() {
  }
  
  void ScummEngine::scummLoop_handleSaveLoad() {
@@ -35685,7 +37420,7 @@ index d1baa70b..0bd05ca3 100644
  	if (_saveLoadFlag) {
  		bool success;
  		Common::U32String errMsg;
-@@ -3479,7 +3520,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3479,7 +3521,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
  			}
  
@@ -35694,7 +37429,7 @@ index d1baa70b..0bd05ca3 100644
  				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
  		}
  
-@@ -3488,10 +3529,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3488,10 +3530,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -35715,7 +37450,7 @@ index d1baa70b..0bd05ca3 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4246,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4247,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -35723,7 +37458,7 @@ index d1baa70b..0bd05ca3 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4525,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4526,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -35735,7 +37470,7 @@ index d1baa70b..0bd05ca3 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..3ae06869 100644
+index 356a3602..0d5c8e36 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -35786,7 +37521,7 @@ index 356a3602..3ae06869 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1401,107 @@ public:
+@@ -1374,6 +1401,130 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -35801,6 +37536,29 @@ index 356a3602..3ae06869 100644
 +	void rmSetWidth(int w);
 +	void rmSetRoomWidth();
 +	int rmButtonShift() const;
++	/** The fine picture is used instead of this one of 1995. */
++	bool rmFineItem(int id) const;
++	void rmMedal(int medal);
++	void rmMedalCheck();
++	bool rmHasMedal(int medal) const;
++	Common::Array<int> _rmMedalQueue;
++	uint32 _rmMedalTime = 0;
++	int _rmCursorItem = 0, _rmCursorImage = 1;
++	bool _rmCursorFine = false;
++	/** One of the new heads, as it was drawn with its figure. */
++	struct RmHead {
++		int actor, picture, room;
++		float x, y, sx, sy; ///< In the room
++		bool flip;
++		uint32 there[15];
++	};
++	void rmPointer();
++	void rmTouches(uint32 now, char place, bool space);
++	Common::Array<RmHead> _rmHeads;
++	bool _rmHeadsOn = false;
++	bool rmNewHeads() const;
++	struct RmItem { int x, y, id; bool dim; };
++	Common::Array<RmItem> _rmItems;
 +	Common::String _rmSentence;
 +	void rmBeginVideo();
 +	void rmEndVideo();
@@ -36319,13 +38077,20 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..6e52eea1
+index 00000000..6b86b45c
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,317 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
++#include "common/archive.h"
++#include "common/compression/deflate.h"
++#include "common/endian.h"
++#include "common/hashmap.h"
++#include "common/ptr.h"
++#include "common/stream.h"
++#include "common/textconsole.h"
 +
 +namespace Remaster {
 +
@@ -36377,6 +38142,15 @@ index 00000000..6e52eea1
 +	g_state.sides = ConfMan.getBool("remaster_sides");
 +	ConfMan.registerDefault("remaster_hard", false);
 +	ConfMan.registerDefault("remaster_narrow", false);
++	ConfMan.registerDefault("remaster_medals", 0);
++	ConfMan.registerDefault("remaster_heads", true);
++	ConfMan.registerDefault("remaster_pointer", true);
++	ConfMan.registerDefault("remaster_touch_sounds", true);
++	g_state.touchSounds = ConfMan.getBool("remaster_touch_sounds");
++	g_state.newPointer = ConfMan.getBool("remaster_pointer");
++	g_state.newHeads = ConfMan.getBool("remaster_heads");
++	ConfMan.registerDefault("remaster_detail", true);
++	g_state.detail = ConfMan.getBool("remaster_detail");
 +	g_state.narrow = ConfMan.getBool("remaster_narrow");
 +	g_state.hard = ConfMan.getBool("remaster_hard");
 +	ConfMan.registerDefault("remaster_fill", false);
@@ -36453,13 +38227,183 @@ index 00000000..6e52eea1
 +	return CLIP(w, 320, 576) + 16;
 +}
 +
++/** The weights of the larger network, null without the file. */
++const unsigned char *detailModel();
++const unsigned char *detailModel() {
++	static Common::Array<uint32> data; // aligned for the network, which goes on using it
++	enum { kSize = 8943500 };
++	if (data.empty()) {
++		Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("detail.dat"));
++		if (!f || f->size() != kSize) {
++			warning("Remaster: detail.dat is missing");
++			return nullptr;
++		}
++		data.resize((kSize + 3) / 4);
++		if (f->read(data.begin(), kSize) != kSize) {
++			data.clear();
++			return nullptr;
++		}
++	}
++	return (const unsigned char *)data.begin();
++}
++
++const Picture *iconPicture(int id) {
++	static Common::HashMap<int, Picture> *all = nullptr;
++	if (!all) {
++		all = new Common::HashMap<int, Picture>();
++		Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("icons.dat"));
++		if (!f || f->readUint32BE() != MKTAG('D', 'I', 'C', 'O')) {
++			warning("Remaster: icons.dat is missing");
++			return nullptr;
++		}
++		for (int i = f->readSint32LE(); i > 0 && !f->eos(); i--) {
++			const int key = f->readSint32LE(), w = f->readSint32LE(), h = f->readSint32LE();
++			const uint32 size = f->readUint32LE();
++			if (w < 1 || h < 1 || w > 512 || h > 512 || size > 2000000)
++				break;
++			const int n = w * h;
++			Common::Array<byte> packed(size), planes(n * 4);
++			unsigned long len = planes.size();
++			if (f->read(packed.begin(), size) != size || !Common::inflateZlib(planes.begin(), &len, packed.begin(), size) || len != planes.size())
++				break;
++			Picture &p = (*all)[key];
++			p.w = w;
++			p.h = h;
++			p.rgba.resize(n * 4);
++			for (int c = 0; c < 4; c++)
++				for (int y = 0; y < h; y++) {
++					byte v = 0;
++					for (int x = 0; x < w; x++) {
++						v += planes[c * n + y * w + x];
++						p.rgba[(y * w + x) * 4 + c] = v;
++					}
++				}
++		}
++	}
++	Common::HashMap<int, Picture>::const_iterator it = all->find(id);
++	return it == all->end() ? nullptr : &it->_value;
++}
++
++static Common::Array<HeadPicture> *g_heads = nullptr;
++static Common::Array<HeadPlace> *g_headPlaces = nullptr;
++static Common::HashMap<uint32, uint32> *g_headIndex = nullptr; // first place << 4 | number of them
++
++static void loadHeads() {
++	if (g_heads)
++		return;
++	g_heads = new Common::Array<HeadPicture>();
++	g_headPlaces = new Common::Array<HeadPlace>();
++	g_headIndex = new Common::HashMap<uint32, uint32>();
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("heads.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'I', 'H', 'D')) {
++		warning("Remaster: heads.dat is missing");
++		return;
++	}
++	const uint32 pictures = f->readUint32LE(), places = f->readUint32LE(), w = f->readUint32LE(), h = f->readUint32LE(), size = f->readUint32LE(), packed = f->readUint32LE();
++	const uint32 cells = kHeadW * kHeadH, one = 4 + cells * 4 + cells * 64, place = 12 + 34;
++	if (w != kHeadW || h != kHeadH || pictures > 2000 || places > 40000 || size != pictures * one + places * place || packed > 20000000)
++		return;
++	Common::Array<byte> in(packed), out(size);
++	unsigned long len = size;
++	if (f->read(in.begin(), packed) != packed || !Common::inflateZlib(out.begin(), &len, in.begin(), packed) || len != size)
++		return;
++	const byte *p = out.begin();
++	g_heads->resize(pictures);
++	for (uint32 i = 0; i < pictures; i++) {
++		HeadPicture &q = (*g_heads)[i];
++		q.mouths = READ_LE_UINT32(p);
++		if (q.mouths != 3 || i + 3 > pictures)
++			q.mouths = 1;
++		p += 4;
++		memcpy(q.low, p, cells);
++		memcpy(q.ref, p + cells, cells * 3);
++		p += cells * 4;
++		q.rgba.resize(cells * 64);
++		for (int c = 0; c < 4; c++)
++			for (int y = 0; y < kHeadH * 4; y++) {
++				byte v = 0;
++				for (int x = 0; x < kHeadW * 4; x++) {
++					v += *p++;
++					q.rgba[(y * kHeadW * 4 + x) * 4 + c] = v;
++				}
++			}
++	}
++	g_headPlaces->resize(places);
++	for (uint32 i = 0; i < places; i++, p += place) {
++		const uint32 key = READ_LE_UINT16(p) << 12 | READ_LE_UINT16(p + 2);
++		HeadPlace &q = (*g_headPlaces)[i];
++		q.x = (int16)READ_LE_UINT16(p + 4);
++		q.y = (int16)READ_LE_UINT16(p + 6);
++		q.picture = READ_LE_UINT16(p + 8);
++		memcpy(q.old, p + 12, 34);
++		if (q.picture >= pictures)
++			q.picture = 0;
++		if (g_headIndex->contains(key))
++			(*g_headIndex)[key]++;
++		else
++			(*g_headIndex)[key] = i << 4 | 1;
++	}
++}
++
++const HeadPicture *headPicture(int picture) {
++	loadHeads();
++	return picture >= 0 && picture < (int)g_heads->size() ? &(*g_heads)[picture] : nullptr;
++}
++
++int headPlaces(int costume, int cel, const HeadPlace *&first) {
++	loadHeads();
++	Common::HashMap<uint32, uint32>::const_iterator it = g_headIndex->find((uint32)costume << 12 | cel);
++	if (it == g_headIndex->end())
++		return 0;
++	first = &(*g_headPlaces)[it->_value >> 4];
++	return it->_value & 15;
++}
++
++int medalIcon(int medal) {
++	return 1000 + (medal >= 30 ? medal + 1 : medal);
++}
++
++const Medal g_medals[kMedals] = {
++	{ "Here, Piggy", "Get the Pig down from the shuttle." },
++	{ "Loud Knock", "Blow a hole into a rock that is on its way to Earth." },
++	{ "A Perfect Fit", "Put four plates where they belong, and travel further than planned." },
++	{ "Never Rob a Grave", "Rob a grave." },
++	{ "Let There Be Light", "Give the old machines their power back." },
++	{ "Open All Hours", "Open the door of the museum." },
++	{ "It Glows", "Hold a life crystal." },
++	{ "Back From the Dead", "Bring somebody back who should have stayed away." },
++	{ "Good as New", "Put a fossil together the way it was." },
++	{ "Eclipse on Request", "Move a moon." },
++	{ "Cheese Not Included", "Build a trap that works." },
++	{ "Mind the Gap", "Take a ride below the sea." },
++	{ "Bridges of Light", "Connect all four islands." },
++	{ "House Call", "Find the way into the pyramid." },
++	{ "An Old Voice", "Talk to the one who invented it all." },
++	{ "Something in the Dark", "Survive what lives below." },
++	{ "The Missing Piece", "Find the last part of the Eye." },
++	{ "The Eye Opens", "Start the machine." },
++	{ "The Dig", "See the story through to its end." },
++	{ "The Hard Way", "See it through in hard mode." },
++	{ "First Words", "Find a record of the Keeper." },
++	{ "Thirteen Voices", "Find all thirteen records." },
++	{ "The Other Side", "Look at the world from where they are." },
++	{ "The Inventor's Secret", "Decide what becomes of his work." },
++	{ "Every Side of the Story", "Play all eight chapters." },
++	{ "The Last Row", "Let the Keeper finish her wall." },
++	{ "One Way Out", "See an ending of New Game+." },
++	{ "Six Ways Out", "See all six endings." },
++	{ "A Promise Kept", "Finish New Game+ without bringing Maggie back." },
++	{ "Full Circle", "Turn the small wheel." },
++	{ "Everything", "Earn all the others." }
++};
++
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..bc641d02
+index 00000000..3447eab3
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,293 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -36494,6 +38438,7 @@ index 00000000..bc641d02
 +	int left, right, top, bottom;
 +	bool shadow;       ///< Stands on the walkable floor
 +	int pixels;        ///< Visible size
++	bool touches;      ///< Somebody else is right beside, before or behind
 +};
 +
 +/** A small light in the scene that wants to be found. */
@@ -36535,6 +38480,23 @@ index 00000000..bc641d02
 +	bool anyUnder;
 +	struct Spot { int16 x, y; } button[600]; ///< The pixels of the inventory button
 +	int numButton;
++	struct Item { int16 x, y, id; bool dim; } items[64]; ///< Things and topics to draw in fine, top left in frame coordinates
++	int numItems;
++	int pointerItem;                 ///< What the player holds at the cursor, 0 nothing
++	int pointerX, pointerY;          ///< In window coordinates, set by the graphics backend
++	bool pointerShown;
++	struct Head {
++		float left, top, sx, sy;     ///< The window of the picture in frame coordinates
++		uint16 picture;
++		bool flip;
++		uint32 shown[15], there[15]; ///< Bits: what of it can be seen, and what of it was drawn
++	} heads[10];
++	int numHeads;
++	bool newHeads;                   ///< Redrawn heads for all people, HD only
++	int medal = -1;                  ///< Achievement to announce, -1 none
++	int medalCount;                  ///< More than one at once, after an old save
++	uint32 medalTime;
++	int barTop;                      ///< First line of the row of things or topics at the bottom, 0 for none
 +	bool sidesShown;                 ///< Set by the renderer: the picture goes on beyond the room
 +	ActorInfo actors[kMaxActors];
 +	int numActors;
@@ -36552,6 +38514,7 @@ index 00000000..bc641d02
 +	byte captionColor[3];            ///< Of who speaks, black: not known
 +	int subtitles;                   ///< SubtitleSize
 +	char sentence[256];              ///< What would be done to the thing under the cursor
++	bool detail;                     ///< The larger network draws the places
 +	bool narrow;                     ///< The whole game in 4:3
 +	int panel, panelScroll;
 +	char story[768];                 ///< What is said in New Game+, UTF-8
@@ -36586,6 +38549,13 @@ index 00000000..bc641d02
 +	int style;         ///< See Style
 +	int language;      ///< Of everything that is written; the voices are English
 +	bool hd, effects, audio, labels, fill, videoFill;
++	bool newPointer;                 ///< The cursor of this version, which shows what can be done
++	int pointerKind, pointerWay;     ///< See PointerKind; for ways out 1 left, 2 right, 3 up, 4 down, 0 into the picture
++	bool pointerBusy;                ///< Somebody else is in control
++	bool pointerPlain;               ///< Neither a thing nor something special is in the hand
++	bool pointerDrawn;               ///< Set by the renderer: the cursor of 1995 is not needed
++	int clickX, clickY, clickKind;   ///< The last click, in the window
++	uint32 clickTime;
 +	bool space3d;                    ///< Voices come from where the speaker stands, and echo in caves
 +	float echo;                      ///< 0..1, how much this place echoes
 +	bool hard;                       ///< No hints, no marks
@@ -36593,6 +38563,7 @@ index 00000000..bc641d02
 +	bool dissolve;                   ///< One place turns into the next
 +	bool traces;                     ///< Rings on the water, breath in the cold
 +	bool cleanMovies;                ///< Without the grain of a palette of 256
++	bool touchSounds;                ///< Of the cursor and the bag
 +	bool ambience, footsteps;        ///< Wind, water and halls; boots on what is there
 +	bool clearVoices;                ///< Recordings of 1995, tidied up
 +	bool hold;                       ///< The engine is on its way to another room: what it has now is half of each
@@ -36605,7 +38576,9 @@ index 00000000..bc641d02
 +	bool videoSmooth;                ///< Movies move at the rate of the display
 +};
 +
++enum PointerKind { kPointNothing, kPointThing, kPointPerson, kPointExit };
 +extern State g_state;
++
 +
 +struct MenuItem {
 +	Common::String text, value, note;
@@ -36616,7 +38589,9 @@ index 00000000..bc641d02
 +	Common::Array<byte> rgba;        ///< Its pixels
 +	int picW, picH;
 +	Common::Rect hit, bar;           ///< Where the renderer put it and its slider, in frame coordinates
-+	MenuItem() : action(0), arg(0), enabled(true), level(-1), picW(0), picH(0) {}
++	int icon;                        ///< See iconPicture(), 0 none, -1 a line without a picture among others
++	bool faint;
++	MenuItem() : action(0), arg(0), enabled(true), level(-1), picW(0), picH(0), icon(0), faint(false) {}
 +};
 +
 +/** The remaster's own menu. The engine fills it in, the renderer draws it. */
@@ -36649,6 +38624,34 @@ index 00000000..bc641d02
 +/** One picture to take from a movie while it is decoded silently, see State::captureFrame. */
 +struct Shot { int frame; Picture *to; };
 +extern Shot g_shots[4];              ///< In order; frame 0 ends the list
++
++/** Redrawn pictures of the things the player carries and of the topics; 1000 and up are the medals. Premultiplied. */
++const Picture *iconPicture(int id);
++
++/** The new heads of the people. They take the place of the old ones within the pictures of the costumes,
++ *  so that everything that moves, hides or lights a figure does the same to its head. */
++enum { kHeadW = 18, kHeadH = 15 };
++struct HeadPicture {
++	int mouths;                       ///< 3: the next two are the same with the mouth more and more open
++	byte low[kHeadW * kHeadH];        ///< In the colours of the game, 0 is nothing, 255 the neck where it goes on
++	byte ref[kHeadW * kHeadH * 3];    ///< What these colours are in plain light
++	Common::Array<byte> rgba;         ///< Four times as fine, premultiplied
++};
++struct HeadPlace {
++	int16 x, y;                       ///< Within the picture of the costume
++	uint16 picture;
++	byte old[34];                     ///< One bit for each pixel of the old head
++};
++const HeadPicture *headPicture(int picture);
++/** All heads in one picture of a costume. */
++int headPlaces(int costume, int cel, const HeadPlace *&first);
++
++/** Achievements. The text belongs to the menu, English. */
++struct Medal { const char *name, *text; };
++enum { kMedals = 31, kMedalLocked = 1030 };
++extern const Medal g_medals[kMedals];
++/** The picture that goes with one. */
++int medalIcon(int medal);
 +
 +/** Everything that was said, oldest first. */
 +extern Common::Array<Common::String> &g_log;

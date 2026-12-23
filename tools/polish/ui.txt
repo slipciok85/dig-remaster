@@ -275,7 +275,7 @@ THE END: THE MAN WHO COUNTED|KONIEC: CZŁOWIEK, KTÓRY LICZYŁ
 THE END: THE LAMPLIGHTERS|KONIEC: LATARNICY
 THE END: THE ONE WHO STAYED|KONIEC: TEN, KTÓRY ZOSTAŁ
 The other side (New Game+)|Druga strona (New Game+)
-The other side, in New Game+|Druga strona, w New Game+
+The other side, in New Game+|Druga strona, w Nowej Grze+
 Hard mode|Tryb trudny
 No hints and no marks. What wants to be found only shows itself when you stand near it.|Bez podpowiedzi i oznaczeń. To, co jest do znalezienia, pokazuje się dopiero, gdy stoisz blisko.
 Hard mode: look for yourself|Tryb trudny: poszukaj samodzielnie
@@ -371,3 +371,81 @@ The last row|Ostatni rząd postaci
 One is missing there. You have a pen that writes on everything.|Kogoś tam brakuje. Masz pióro, które pisze na wszystkim.
 Draw her into the empty place|Narysuj ją w pustym miejscu
 Leave it open|Zostaw je puste
+Highest|Najwyższa
+Normal|Zwykła
+Achievements|Osiągnięcia
+Achievement|Osiągnięcie
+A secret of New Game+|Tajemnica Nowej Gry+
+Play it to find out.|Zagraj, żeby się dowiedzieć.
+Here, Piggy|Chodź, świnko
+Get the Pig down from the shuttle.|Sprowadź Świnkę z promu.
+Loud Knock|Głośne pukanie
+Blow a hole into a rock that is on its way to Earth.|Wysadź dziurę w skale, która leci na Ziemię.
+A Perfect Fit|Pasuje idealnie
+Put four plates where they belong, and travel further than planned.|Umieść cztery płytki na swoim miejscu i poleć dalej, niż było w planie.
+Never Rob a Grave|Nigdy nie okradaj grobów
+Rob a grave.|Okradnij grób.
+Let There Be Light|Niech stanie się światło
+Give the old machines their power back.|Przywróć zasilanie starym maszynom.
+Open All Hours|Otwarte całą dobę
+Open the door of the museum.|Otwórz drzwi muzeum.
+It Glows|To świeci
+Hold a life crystal.|Weź do ręki kryształ życia.
+Back From the Dead|Powrót zza grobu
+Bring somebody back who should have stayed away.|Przywróć do życia kogoś, kto nie powinien był wracać.
+Good as New|Jak nowy
+Put a fossil together the way it was.|Złóż skamielinę tak, jak wyglądała.
+Eclipse on Request|Zaćmienie na życzenie
+Move a moon.|Przesuń księżyc.
+Cheese Not Included|Sera brak w zestawie
+Build a trap that works.|Zbuduj pułapkę, która działa.
+Mind the Gap|Uwaga na odstęp
+Take a ride below the sea.|Przejedź się pod dnem morza.
+Bridges of Light|Mosty światła
+Connect all four islands.|Połącz wszystkie cztery wyspy.
+House Call|Wizyta domowa
+Find the way into the pyramid.|Znajdź drogę do piramidy.
+An Old Voice|Stary głos
+Talk to the one who invented it all.|Porozmawiaj z tym, który to wszystko wymyślił.
+Something in the Dark|Coś w ciemności
+Survive what lives below.|Przeżyj spotkanie z tym, co mieszka w dole.
+The Missing Piece|Brakująca część
+Find the last part of the Eye.|Znajdź ostatnią część Oka.
+The Eye Opens|Oko się otwiera
+Start the machine.|Uruchom maszynę.
+The Dig|The Dig
+See the story through to its end.|Doprowadź historię do końca.
+The Hard Way|Trudna droga
+See it through in hard mode.|Doprowadź ją do końca w trybie trudnym.
+First Words|Pierwsze słowa
+Find a record of the Keeper.|Znajdź zapis Strażniczki.
+Thirteen Voices|Trzynaście głosów
+Find all thirteen records.|Znajdź wszystkie trzynaście zapisów.
+The Other Side|Druga strona
+Look at the world from where they are.|Spójrz na świat stamtąd, gdzie są oni.
+The Inventor's Secret|Tajemnica Wynalazcy
+Decide what becomes of his work.|Zdecyduj, co stanie się z jego dziełem.
+Every Side of the Story|Każda strona historii
+Play all eight chapters.|Przejdź wszystkie osiem rozdziałów.
+Let the Keeper finish her wall.|Pozwól Strażniczce dokończyć jej ścianę.
+One Way Out|Jedno wyjście
+See an ending of New Game+.|Zobacz zakończenie Nowej Gry+.
+Six Ways Out|Sześć wyjść
+See all six endings.|Zobacz wszystkie sześć zakończeń.
+A Promise Kept|Dotrzymana obietnica
+Finish New Game+ without bringing Maggie back.|Ukończ Nową Grę+, nie przywracając Maggie do życia.
+Full Circle|Pełne koło
+Turn the small wheel.|Obróć małe koło.
+Everything|Wszystko
+Earn all the others.|Zdobądź wszystkie pozostałe.
+Faces|Twarze
+Detail of places|Szczegółowość miejsc
+A larger network draws the places, sharper than before. Needs a graphics card or a fast processor.|Większa sieć rysuje miejsca ostrzej niż dotąd. Wymaga karty graficznej albo szybkiego procesora.
+New heads for all people, painted for this version. For the HD style only.|Nowe głowy wszystkich postaci, namalowane dla tej wersji. Tylko w stylu HD.
+Cursor|Kursor
+The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.|Nowy kursor zmienia się zależnie od tego, co jest pod nim: rzeczy, ludzie, wyjścia. W innych stylach zostaje kursor z 1995 roku.
+Cursor and bag|Kursor i torba
+Small sounds when the cursor finds something, and when a thing is taken or put away.|Ciche dźwięki, gdy kursor coś znajdzie i gdy bierzesz lub odkładasz rzecz.
+Repainted|Od nowa
+Living|Żywy
+From 1995|Z 1995 roku

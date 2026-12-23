@@ -24,7 +24,7 @@ inst libpng -DPNG_SHARED=OFF -DPNG_TESTS=OFF -DPNG_TOOLS=OFF -DZLIB_INCLUDE_DIR=
 inst freetype -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_ZLIB=ON
 inst SDL -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF
 # only the ncnn layers that the network needs
-KEEP=" input split convolution prelu pixelshuffle interp binaryop packing cast padding flatten innerproduct crop concat quantize dequantize requantize convert unaryop reshape permute relu "
+KEEP=" input split convolution prelu pixelshuffle interp binaryop packing cast padding flatten innerproduct crop concat quantize dequantize requantize convert unaryop reshape permute relu eltwise "
 OFF=""; for f in ncnn/src/layer/*.cpp; do n=$(basename $f .cpp); case "$KEEP" in *" $n "*) ;; *) OFF="$OFF -DWITH_LAYER_$n=OFF";; esac; done
 inst ncnn -DNCNN_VULKAN=ON -DNCNN_SIMPLEVK=ON -DNCNN_SYSTEM_GLSLANG=OFF -DNCNN_OPENMP=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TESTS=OFF -DNCNN_INT8=OFF -DNCNN_BF16=OFF -DNCNN_AVXNECONVERT=OFF -DNCNN_AVXVNNI=OFF -DNCNN_AVXVNNIINT8=OFF -DNCNN_AVXVNNIINT16=OFF -DNCNN_AVX512BF16=OFF -DNCNN_AVX512FP16=OFF -DNCNN_AVX512VNNI=OFF -DNCNN_XOP=OFF $OFF
 printf '#!/bin/sh\nfor a in "$@"; do case $a in --cflags) echo "-I%s/include/freetype2";; --libs) echo "-L%s/lib -lfreetype";; --version) echo 2.13.3;; --prefix) echo %s;; esac; done\n' "$P" "$P" "$P" > "$P/bin/freetype-config"; chmod +x "$P/bin/freetype-config"
@@ -40,6 +40,6 @@ make -j$(nproc)
 O=$ROOT/dist/DigRemaster-$T; mkdir -p "$O/data"; S=$W/scummvm
 if [ $T = windows ]; then $H-strip -o "$O/DigRemaster.exe" scummvm.exe; else strip -o "$O/DigRemaster" scummvm; fi
 cp $S/gui/themes/{scummremastered.zip,gui-icons.dat} $S/dists/engine-data/fonts.dat "$O/data/"
-# menu, light, movies60, polish, memory, sides and water: from the repository, or from the data folder of the program
-D=$ROOT/data; [ -d "$D" ] || D=$ROOT/../data; cp "$D"/{menu,light,movies60,polish,memory,sides,water}.dat "$O/data/"
+# menu, light, movies60, polish, memory, sides, water, icons, heads and detail: from the repository, or from the data folder of the program
+D=$ROOT/data; [ -d "$D" ] || D=$ROOT/../data; cp "$D"/{menu,light,movies60,polish,memory,sides,water,icons,heads,detail}.dat "$O/data/"
 echo "Done: $O"

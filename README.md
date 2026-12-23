@@ -30,6 +30,10 @@ Press **F9** in the game to switch between the two at any time.
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
+- New faces. Every head in the game was painted again in HD, also those in space suits and seen from behind, and moves with the old animations. The original ones are one switch away.
+- A larger network draws the places themselves, with finer lines and stone. It works in the background; computers without a graphics card use the small one.
+- New pictures for everything you carry and for the topics of conversation.
+- A living cursor in the style of the game: it opens over things, turns into a speech bubble over people and shows the way at exits.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground. A life crystal or a flashlight in somebody's hand gives light of its own, and so does a machine that starts up.
 - Shadows of clouds pass over the open places, and what stands in front glides a little faster than the rest.
 - New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
@@ -43,11 +47,13 @@ Press **F9** in the game to switch between the two at any time.
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
 - Every place has its own sound now: wind on the cliffs, drops in the caves, the sea, the hum of old machines. Footsteps on rock, gravel, metal and wet stone.
+- Now and then something happens where nobody can see it: a stone falls, metal groans, something calls far away. Breath in the helmet, the hum of a bridge of light, small sounds for the bag and the cursor.
 - The voices of 1995 without boom and hiss, loud and quiet lines evened out.
 - Voices and steps come from where somebody stands, with echo in caves and halls.
 
 **Play**
 - Hints in three steps, from a gentle nudge to the full solution. They know what you have done and only speak about what you can do now. Press **H**.
+- 31 achievements for the normal game and New Game+, with their own page in the menu.
 - Hard mode for those who want to look for themselves: no hints and no marks.
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
 - Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
@@ -61,6 +67,11 @@ Press **F9** in the game to switch between the two at any time.
 <tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
 <tr><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td><td><img src="docs/truepixels.jpg" alt="The pixel art style"></td></tr>
 <tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the picture"></td></tr>
+</table>
+
+<table>
+<tr><td><img src="docs/faces.jpg" alt="The new faces"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
+<tr><td><img src="docs/cursor.jpg" alt="The shapes of the new cursor"></td><td><img src="docs/medals.jpg" alt="Achievements"></td></tr>
 </table>
 
 ## New Game+: Memory of the Eye
@@ -103,7 +114,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.7, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.8, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -140,4 +151,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape, some of the sides, and the pictures, music and voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape, some of the sides, the new faces, the pictures of things, the cursor, and the pictures, sounds, music and voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
