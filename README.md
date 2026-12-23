@@ -30,13 +30,14 @@ Press **F9** in the game to switch between the two at any time.
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
-- Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground.
+- Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground. A life crystal or a flashlight in somebody's hand gives light of its own, and so does a machine that starts up.
+- Shadows of clouds pass over the open places, and what stands in front glides a little faster than the rest.
 - New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
 - Wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
-- True 16:9 in every place. Wide rooms show more of the scene, and the 81 narrow ones go on to the edge of the display, painted on by a network in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
+- True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
-- Movies without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
+- Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
 **Sound**
@@ -74,9 +75,10 @@ A second way through the game, for those who know the story. It fills some of th
 - The long evening: a town further in, where everybody stands with his back to you. Only the right word of their own language makes them turn round. Maggie's journal keeps the words you find.
 - Maggie Robbins is playable, in three chapters of her own. So is Ludger Brink, alone with his crystals.
 - What happened in orbit: Cora Miles and Ken Borden listen for a signal, and you decide how long they wait.
+- The Keeper, whose voice leads through the records, waits in her workshop. She has one place left on her wall.
 - Portraits beside what is said, and music of its own for the new scenes.
 - Brink walks along again, for those who can see him.
-- Small decisions that come back at the end, and six endings.
+- Small decisions that come back at the end, and six endings. Each of them says whether the circle ends.
 
 <table>
 <tr><td><img src="docs/plus-storm.jpg" alt="Storm"></td><td><img src="docs/plus-eclipse.jpg" alt="Eclipse"></td></tr>
@@ -84,6 +86,7 @@ A second way through the game, for those who know the story. It fills some of th
 <tr><td><img src="docs/plus-night.jpg" alt="Night"></td><td><img src="docs/plus-record.jpg" alt="One of the records"></td></tr>
 <tr><td><img src="docs/plus-evening.jpg" alt="The town of the long evening"></td><td><img src="docs/plus-orbit.jpg" alt="Cora Miles and Ken Borden in orbit"></td></tr>
 <tr><td><img src="docs/plus-brink.jpg" alt="Ludger Brink and the crystals"></td><td><img src="docs/plus-journal.jpg" alt="Maggie's journal"></td></tr>
+<tr><td><img src="docs/plus-painter.jpg" alt="The Keeper in her workshop"></td><td><img src="docs/crystal-light.jpg" alt="A life crystal lights up who holds it"></td></tr>
 </table>
 
 The story is an invention of this project. Its voices are licensed library voices, not those of the original cast. The portraits of Low, Maggie, Brink, Miles and Borden come from the movies on your own disc.
@@ -100,7 +103,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.5, tested with the USA rerelease. Neither the game nor New Game+ has been played from start to finish yet, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.6, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -137,4 +140,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape and the voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape, some of the sides, and the pictures, music and voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).

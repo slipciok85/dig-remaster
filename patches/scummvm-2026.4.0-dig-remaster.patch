@@ -512,7 +512,7 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..b6b5b83f
+index 00000000..4f5b5357
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
 @@ -0,0 +1,922 @@
@@ -726,7 +726,7 @@ index 00000000..b6b5b83f
 +}
 +
 +const RemasterHud::Label *RemasterHud::figure(int kind) {
-+	const byte *art = kind >= 0 && kind < 10 ? Remaster::g_state.figureArt[kind] : nullptr;
++	const byte *art = kind >= 0 && kind < 11 ? Remaster::g_state.figureArt[kind] : nullptr;
 +	if (!art)
 +		return nullptr;
 +	const Common::String name = Common::String::format("figure%d", kind);
@@ -1528,10 +1528,10 @@ index 00000000..dcc623ea
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..067d1bc2
+index 00000000..38d403eb
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,783 @@
+@@ -0,0 +1,909 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -1573,6 +1573,7 @@ index 00000000..067d1bc2
 +uniform vec4 puff[8];            // x, y, age 0..1, direction
 +uniform vec3 dustCol;
 +uniform float haze;
++uniform float clouds;            // how much of the sun they take when they pass
 +
 +const float K = 3.0;             // one line of floor is this many pixels deep
 +
@@ -1627,6 +1628,14 @@ index 00000000..067d1bc2
 +	return pow(clamp(1.0 - abs(v) * 0.55, 0.0, 1.0), 2.0);
 +}
 +
++// The shadow of a cloud, wide and slow, over the floor of a place under the open sky.
++float cloudShade(vec2 ground) {
++	if (clouds < 0.01) return 1.0;
++	vec2 p = vec2(ground.x * 0.0052 - time * 0.022, ground.y * 0.0105 + time * 0.006);
++	float n = noise(p) * 0.65 + noise(p * 2.3 + 7.0) * 0.35;
++	return 1.0 + clouds * (0.16 - 0.62 * smoothstep(0.40, 0.68, n));
++}
++
 +vec3 sceneLight(vec2 q) {
 +	vec2 r = q + scroll, st = r / roomSize;
 +	vec4 geo = texture2D(texGeo, st), surf = texture2D(texSurf, st);
@@ -1642,10 +1651,11 @@ index 00000000..067d1bc2
 +		if (d >= 1.0) continue;
 +		float at = (1.0 - d * d) * (1.0 - d * d), len = length(L);
 +		float nl = clamp(dot(N, L / len) * 0.8 + 0.2, 0.0, 1.0);
-+		vec3 c = lightCol[l].rgb;
++		vec3 c = lightCol[l].rgb * (lightKind[l] < -0.5 ? 2.6 : 1.0);
 +		float move = lightCol[l].a;
 +		if (lightKind[l] > 2.5) move += (caustic(vec2(r.x + H * 0.3, G * 2.2 + H)) - 0.35) * 0.9;
 +		gain += c * at * nl * (0.10 + 0.34 * move) * (1.0 - sky);
++		if (lightKind[l] < -1.5) continue; // held in a hand: whoever holds it does not stand in its way
 +		float w = at * nl * max(c.r, max(c.g, c.b));
 +		all += w;
 +		if (w > 0.015) lost += w * blocked(P, L, len, -1.0, 0.0);
@@ -1664,6 +1674,7 @@ index 00000000..067d1bc2
 +		dark = max(dark, figMove[k].w * 0.62 * (1.0 - smoothstep(0.1, 1.0, length(e))) * (1.0 - smoothstep(2.0, 8.0, H)));
 +	}
 +	gain *= 1.0 - dark * 0.78 * (1.0 - sky);
++	gain *= mix(cloudShade(vec2(r.x, G + H * 0.4)), 1.0, max(sky, smoothstep(12.0, 60.0, H)));
 +	// Glitter on water, and the wide slow swell of it.
 +	if (surf.r > 0.3) {
 +		vec2 cell = floor(vec2(r.x * 0.5, r.y * 1.0));
@@ -1709,11 +1720,11 @@ index 00000000..067d1bc2
 +		vec3 dir = L / len;
 +		dir.z = max(dir.z, -0.45); dir = normalize(dir);   // light from behind still catches the sides
 +		float nl = clamp(dot(N, dir) * 0.85 + 0.15, 0.0, 1.0);
-+		vec3 c = lightCol[l].rgb;
++		vec3 c = lightCol[l].rgb * (lightKind[l] < -0.5 ? 1.9 : 1.0);
 +		float w = at * max(c.r, max(c.g, c.b));
 +		float b = w > 0.06 ? blocked(P, L, len, f.w, 0.0) : 0.0;
 +		sum += c * at * nl * (1.0 + lightCol[l].a * 0.55) * (1.0 - 0.8 * b);
-+		all += w;
++		all += lightKind[l] < -0.5 ? 0.25 * w : w;
 +	}
 +	if (sun.w > 0.0) {
 +		vec3 dir = normalize(vec3(sun.xy, max(sun.z, -0.35)));
@@ -1723,7 +1734,7 @@ index 00000000..067d1bc2
 +	}
 +	// The sprites are painted in even light: take some of it away and give the lamps' light back.
 +	all = min(all, 1.3);
-+	return shade * (1.0 - 0.46 * all) + sum * 1.25 * mix(vec3(1.0), shade, 0.5);
++	return (shade * (1.0 - 0.46 * all) + sum * 1.25 * mix(vec3(1.0), shade, 0.5)) * cloudShade(vec2(P.x, f.y));
 +}
 +
 +vec4 air(vec2 q) {
@@ -1755,6 +1766,11 @@ index 00000000..067d1bc2
 +	}
 +	for (int l = 0; l < 5; l++) {
 +		if (l >= lightCount) break;
++		if (lightKind[l] < -0.5) {      // the air around a crystal, or a beam
++			float D = length((r - vec2(lightPos[l].x, lightPos[l].z - lightPos[l].y)) * vec2(1.0, 1.1)) / (lightPos[l].w * 0.55);
++			if (D < 1.0) o.rgb += lightCol[l].rgb * (1.0 - D) * (1.0 - D) * 0.20;
++			continue;
++		}
 +		if (lightKind[l] < 1.5 || lightKind[l] > 2.5) continue;
 +		vec2 c = vec2(lightPos[l].x, lightPos[l].z - lightPos[l].y);
 +		if (abs(r.x - c.x) > 60.0 || r.y > c.y + 30.0 || r.y < c.y - 95.0) continue;
@@ -1781,9 +1797,9 @@ index 00000000..067d1bc2
 +
 +static const char *const kNames[] = {
 +	"texMask", "texGeo", "texSurf", "frameSize", "roomSize", "scroll", "picRect", "time", "lightCount", "figCount",
-+	"lightPos", "lightCol", "lightKind", "sun", "fig", "figBox", "figMove", "figShade", "puff", "dustCol", "haze", nullptr
++	"lightPos", "lightCol", "lightKind", "sun", "fig", "figBox", "figMove", "figShade", "puff", "dustCol", "haze", "clouds", nullptr
 +};
-+enum { uMask, uGeo, uSurf, uFrame, uRoom, uScroll, uPic, uTime, uLights, uFigs, uLPos, uLCol, uLKind, uSun, uFig, uBox, uMove, uShade, uPuff, uDust, uHaze };
++enum { uMask, uGeo, uSurf, uFrame, uRoom, uScroll, uPic, uTime, uLights, uFigs, uLPos, uLCol, uLKind, uSun, uFig, uBox, uMove, uShade, uPuff, uDust, uHaze, uClouds };
 +
 +RemasterLight::RemasterLight()
 +	: _room(nullptr), _mapsOf(-1), _loaded(false), _failed(false), _glFailed(false), _upload(false), _deep(false), _back(nullptr),
@@ -1906,7 +1922,7 @@ index 00000000..067d1bc2
 +	Common::Array<int> prev(w, 0);
 +	_surf.resize(n * 4);
 +	_geo.resize(n * 4);
-+	r.water = false;
++	r.water = _near = false;
 +	for (int y = 0; y < h; y++) {
 +		int v = 0;
 +		byte far = 0;
@@ -1921,8 +1937,10 @@ index 00000000..067d1bc2
 +			const byte s = raw[3 * n + i];
 +			_surf[i * 4] = (s & 3) ? 255 : 0;
 +			_surf[i * 4 + 1] = (s & 2) ? 255 : 0;
-+			_surf[i * 4 + 2] = (s & 4) ? 255 : 0;
++			_surf[i * 4 + 2] = (s & 4) ? 160 : 0;
 +			_surf[i * 4 + 3] = raw[4 * n + i]; // what moves here: kind * 32 + strength
++			_surf[i * 4 + 2] += 95 * (s >> 4) / 15; // how much this moves with what stands in front of everybody
++			_near |= (s >> 4) != 0;
 +			r.water |= (s & 3) != 0;
 +		}
 +	}
@@ -2036,13 +2054,15 @@ index 00000000..067d1bc2
 +		l.now = fresh ? now : l.now + (now - l.now) * 0.2f;
 +	}
 +
++	watch(s, fresh);
++
 +	// Colour of the floor in view, to judge who stands in the shade.
 +	float sum[3] = { 0, 0, 0 };
 +	int count = 0;
 +	for (int y = 0; y < h; y += 3)
 +		for (int x = s.picX; x < s.picX + s.picW; x += 3) {
 +			const int rx = x + _scrollX, ry = y + _scrollY;
-+			if (rx < 0 || rx >= _room->w || ry < 0 || ry >= 200 || !_surf[(ry * _room->w + rx) * 4 + 2])
++			if (rx < 0 || rx >= _room->w || ry < 0 || ry >= 200 || _surf[(ry * _room->w + rx) * 4 + 2] < 160)
 +				continue;
 +			for (int c = 0; c < 3; c++)
 +				sum[c] += back[(y * w + x) * 4 + c] / 255.0f;
@@ -2053,6 +2073,83 @@ index 00000000..067d1bc2
 +		_floor[c] = fresh ? v : _floor[c] + (v - _floor[c]) * 0.06f;
 +	}
 +	return true;
++}
++
++/** Looks for what lights up in a room: a bridge of light, a machine, a door that opens. */
++void RemasterLight::watch(const Remaster::State &s, bool fresh) {
++	enum { kCell = 16 };
++	const int cols = (_room->w + kCell - 1) / kCell, rows = (200 + kCell - 1) / kCell;
++	if (fresh || _calm.size() != (uint)(cols * rows)) {
++		_calm.clear();
++		_calm.resize(cols * rows, -1.0f);
++		_calmFrames = 0;
++		_spark.strength = 0;
++	}
++	_calmFrames++;
++	struct Cell { int at; float level, rgb[3], x, y; };
++	Common::Array<Cell> cells;
++	float rise = 0;
++	for (int r = 0; r < rows; r++)
++		for (int c = 0; c < cols; c++) {
++			const int x0 = c * kCell - _scrollX, y0 = r * kCell - _scrollY;
++			if (x0 < s.picX || x0 + kCell > s.picX + s.picW || y0 < 0 || y0 + kCell > _h)
++				continue;
++			Cell e;
++			e.at = r * cols + c;
++			e.level = e.rgb[0] = e.rgb[1] = e.rgb[2] = 0;
++			for (int y = y0; y < y0 + kCell; y += 3)
++				for (int x = x0; x < x0 + kCell; x += 3) {
++					const byte *p = _back + (y * _w + x) * 4;
++					for (int k = 0; k < 3; k++)
++						e.rgb[k] += p[k];
++					e.level += MAX(p[0], MAX(p[1], p[2]));
++				}
++			const float n = 255.0f * 36;
++			e.level /= n;
++			for (int k = 0; k < 3; k++)
++				e.rgb[k] /= n;
++			e.x = c * kCell + kCell / 2;
++			e.y = r * kCell + kCell / 2;
++			float &calm = _calm[e.at];
++			if (calm < 0 || _calmFrames < 20)
++				calm = e.level;
++			rise += CLIP(e.level - calm, 0.0f, 0.2f);
++			cells.push_back(e);
++		}
++	if (cells.empty())
++		return;
++	rise /= cells.size(); // the whole room, when it fades in or the colours change
++	float sum = 0, x = 0, y = 0, rgb[3] = { 0, 0, 0 };
++	uint lit = 0;
++	for (uint i = 0; i < cells.size(); i++) {
++		const Cell &e = cells[i];
++		float &calm = _calm[e.at];
++		const float more = e.level - calm - rise;
++		calm += (e.level - calm) * (e.level < calm ? 0.25f : 0.003f);
++		if (more < 0.13f || e.level < 0.38f)
++			continue;
++		lit++;
++		sum += more;
++		x += e.x * more;
++		y += e.y * more;
++		for (int k = 0; k < 3; k++)
++			rgb[k] += e.rgb[k] * more;
++	}
++	float want = 0;
++	if (lit && lit < cells.size() * 2 / 5) {
++		const float top = MAX(rgb[0], MAX(rgb[1], rgb[2])) + 1e-4f;
++		const float nx = x / sum, ny = y / sum, move = _spark.strength < 0.05f ? 1.0f : 0.25f;
++		_spark.x += (nx - _spark.x) * move;
++		_spark.y += (ny - _spark.y) * move;
++		for (int k = 0; k < 3; k++)
++			_spark.color[k] += (rgb[k] / top - _spark.color[k]) * move;
++		const int at = (CLIP((int)ny, 0, 199) * _room->w + CLIP((int)nx, 0, _room->w - 1)) * 4;
++		_spark.ground = _geo[at + 3] < 0x1000 ? 150.0f : MAX(_geo[at] / 65535.0f * 512.0f, ny);
++		want = MIN(1.25f, 0.25f + sum * 0.42f);
++	}
++	_spark.strength += (want - _spark.strength) * (want > _spark.strength ? 0.45f : 0.16f);
++	if (_spark.strength < 0.02f)
++		_spark.strength = 0;
 +}
 +
 +void RemasterLight::shadeAt(int fx, int fy, float *rgb) const {
@@ -2215,14 +2312,16 @@ index 00000000..067d1bc2
 +	glUniform4f(_uni[uPic], s.picX, s.picX + s.picW, 0, 0);
 +	glUniform1f(_uni[uTime], time);
 +
-+	// The lights that matter for what is on the screen.
++	// The lights that matter for what is on the screen. What changes comes first.
++	const bool hand = s.handLight[0] + s.handLight[1] + s.handLight[2] > 0.01f, spark = _spark.strength > 0;
++	const int fixed = kMaxLights - hand - spark;
 +	int use[kMaxLights], n = 0;
 +	const float mid = s.scrollX + w / 2.0f;
 +	for (uint i = 0; i < _room->lights.size(); i++) {
 +		const Light &l = _room->lights[i];
 +		if (ABS(l.x - mid) > w / 2.0f + l.reach)
 +			continue;
-+		if (n < kMaxLights) {
++		if (n < fixed) {
 +			use[n++] = i;
 +		} else {
 +			int worst = 0;
@@ -2244,6 +2343,26 @@ index 00000000..067d1bc2
 +			col[i * 4 + c] = l.color[c] * l.strength * l.now;
 +		col[i * 4 + 3] = flicker(l.kind, time, use[i] + _room->id);
 +		kind[i] = l.kind;
++	}
++	if (spark) {
++		pos[n * 4] = _spark.x;
++		pos[n * 4 + 1] = MAX(20.0f, _spark.ground - _spark.y);
++		pos[n * 4 + 2] = _spark.ground;
++		pos[n * 4 + 3] = 120 + 70 * _spark.strength;
++		for (int c = 0; c < 3; c++)
++			col[n * 4 + c] = _spark.color[c] * _spark.strength;
++		col[n * 4 + 3] = 1;
++		kind[n++] = -1;
++	}
++	if (hand) {
++		pos[n * 4] = s.handX + s.scrollX;
++		pos[n * 4 + 1] = 30;
++		pos[n * 4 + 2] = s.handY + s.scrollY + 5; // a little in front of who holds it
++		pos[n * 4 + 3] = 78;
++		for (int c = 0; c < 3; c++)
++			col[n * 4 + c] = s.handLight[c] * (1.0f + 0.10f * sinf(time * 2.1f) + 0.05f * sinf(time * 5.3f));
++		col[n * 4 + 3] = 1;
++		kind[n++] = -2;
 +	}
 +	// What wants to be found gives light of its own.
 +	for (int i = 0; i < s.numGlints && n < kMaxLights; i++, n++) {
@@ -2304,6 +2423,13 @@ index 00000000..067d1bc2
 +	}
 +	glUniform4fv(_uni[uPuff], kMaxPuffs, puffs);
 +	glUniform3f(_uni[uDust], _floor[0], _floor[1], _floor[2]);
++	// Places under the open sky where something moves in it.
++	static const byte kOpen[] = { 15, 16, 18, 19, 20, 21, 22, 30, 31, 32, 34, 52, 53, 55, 56, 68, 70, 84, 89, 91, 105 };
++	float clouds = 0;
++	for (uint i = 0; i < ARRAYSIZE(kOpen); i++)
++		if (s.living && _room->id == kOpen[i])
++			clouds = 0.40f * (1 - MAX(s.night, s.eclipse) * 0.8f);
++	glUniform1f(_uni[uClouds], clouds);
 +	glUniform1f(_uni[uHaze], _room->id <= 8 ? 0.0f : 0.16f);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +
@@ -2317,10 +2443,10 @@ index 00000000..067d1bc2
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..fb2f3605
+index 00000000..74b8c7cb
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,125 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
@@ -2386,6 +2512,8 @@ index 00000000..fb2f3605
 +	bool bindWater(int unit);
 +	int horizon() const { return _horizon & 0xffff; } ///< Row where the plane of the water would end
 +	int waterHeight() const { return _waterH; }
++	/** How much faster what stands in front moves than the rest, 0 where nothing does. */
++	bool near() const { return _near; }
 +	float wind() const { return (_horizon >> 16) / 100.0f; } ///< Height of the waves
 +
 +private:
@@ -2422,6 +2550,12 @@ index 00000000..fb2f3605
 +	float _floor[3];                 ///< Mean colour of the floor
 +	const byte *_back;
 +	int _w, _h, _scrollX, _scrollY;
++	Common::Array<float> _calm;      ///< How bright each part of the room is when nothing happens
++	int _calmFrames;
++	struct Spark { float x, y, ground, color[3], strength; };
++	Spark _spark;                    ///< Something lit up: a bridge of light, a machine
++	void watch(const Remaster::State &s, bool fresh);
++	bool _near;
 +	Puff _puffs[kMaxPuffs];
 +	int _nextPuff;
 +	struct Ring { float x, y, strength; uint32 start; };
@@ -2432,7 +2566,7 @@ index 00000000..fb2f3605
 +
 +	GLuint _program, _fbo, _out, _texGeo, _texSurf, _texWater;
 +	int _outW, _outH;
-+	GLint _uni[24];
++	GLint _uni[26];
 +};
 +
 +} // End of namespace OpenGL
@@ -25676,10 +25810,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..2bcb2e4c
+index 00000000..e6509401
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,2128 @@
+@@ -0,0 +1,2146 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25727,7 +25861,7 @@ index 00000000..2bcb2e4c
 +uniform vec3 waves;              // height of the waves of the new water, 0 without it; its horizon; height of its map
 +uniform float lightOn;
 +uniform vec2 roomSize;
-+uniform float farShift;          // how far the distance lags behind the camera
++uniform vec2 farShift;           // how far the distance lags behind the camera, and how far the front runs ahead
 +uniform vec4 mirror[4];          // for water: line of the feet, mask value, offset
 +uniform int mirrorCount;
 +uniform float lifeOn;             // things in the background move
@@ -25913,6 +26047,13 @@ index 00000000..2bcb2e4c
 +	// A line gets a little more weight than it had in the painting.
 +	vec3 own = clamp(e.rgb + (e.rgb - best) * 0.35, 0.0, 1.0);
 +	return mix(best, own, max(line, smoothstep(0.30, 0.50, off)));
++}
++
++// How much of this spot belongs to what stands in front of everybody.
++float nearOne(vec2 c) { float b = texture2D(texSurf, c / roomSize).b * 255.0; return (b > 159.0 ? b - 160.0 : b) / 95.0; }
++float nearAt(vec2 r) {
++	vec2 c = floor(r - 0.5) + 0.5, f = r - c;
++	return mix(mix(nearOne(c), nearOne(c + vec2(1, 0)), f.x), mix(nearOne(c + vec2(0, 1)), nearOne(c + vec2(1, 1)), f.x), f.y);
 +}
 +
 +vec3 styled(vec2 p, float which) {
@@ -26208,12 +26349,16 @@ index 00000000..2bcb2e4c
 +		if (lightOn > 0.5) {
 +			surf = texture2D(texSurf, (sceneP + scroll) / roomSize);
 +			vec2 r = sceneP + scroll;
-+			if (abs(farShift) > 0.01) {
++			if (abs(farShift.x) > 0.01) {
 +				float w = 1.0 - smoothstep(0.06, 0.34, texture2D(texGeo, r / roomSize).w);
-+				vec2 q = sceneP + vec2(farShift * w, 0.0);
++				vec2 q = sceneP + vec2(farShift.x * w, 0.0);
 +				// Do not pull what stands in front along.
-+				float w2 = 1.0 - smoothstep(0.06, 0.34, texture2D(texGeo, (q + scroll + vec2(sign(farShift), 0.0)) / roomSize).w);
-+				look = sceneP + vec2(farShift * min(w, w2), 0.0);
++				float w2 = 1.0 - smoothstep(0.06, 0.34, texture2D(texGeo, (q + scroll + vec2(sign(farShift.x), 0.0)) / roomSize).w);
++				look = sceneP + vec2(farShift.x * min(w, w2), 0.0);
++			}
++			if (abs(farShift.y) > 0.01) {
++				// What stands in front bends the picture a little on its way, so that nothing comes apart.
++				look = look - vec2(farShift.y * nearAt(r), 0.0);
 +			}
 +			if (surf.r > 0.6) {
 +				float amp = surf.g > 0.5 ? 0.0 : 0.35 + 0.65 * smoothstep(60.0, 190.0, r.y);
@@ -27142,15 +27287,17 @@ index 00000000..2bcb2e4c
 +		}
 +		for (int i = 0; i < w * h * 4; i += 4) {
 +			const int d = MAX(ABS(from[i] - last[i]), MAX(ABS(from[i + 1] - last[i + 1]), ABS(from[i + 2] - last[i + 2])));
-+			if (d && d < 9)
++			// In the dark a step of the palette is larger than anywhere else.
++			const int reach = MAX(from[i], MAX(from[i + 1], from[i + 2])) < 64 ? 15 : 9;
++			if (d && d < reach)
 +				for (int c = 0; c < 3; c++)
-+					from[i + c] = (from[i + c] * 9 + last[i + c] * (9 - d) + (18 - d) / 2) / (18 - d);
++					from[i + c] = (from[i + c] * reach + last[i + c] * (reach - d) + (2 * reach - d) / 2) / (2 * reach - d);
 +		}
 +	}
-+	const int kReach = 13;
 +	for (int y = 0; y < h; y++)
 +		for (int x = 0; x < w; x++) {
 +			const byte *a = &from[(y * w + x) * 4];
++			const int level = MAX(a[0], MAX(a[1], a[2])), kReach = level < 40 ? 24 : level < 80 ? 18 : 13;
 +			int sum[3] = { a[0] * 64 * kReach, a[1] * 64 * kReach, a[2] * 64 * kReach }, all = 64 * kReach;
 +			for (int k = 0; k < count; k++) {
 +				const int u = x + (order[k] & 7) - 2, v = y + (order[k] >> 3) - 2;
@@ -27731,7 +27878,12 @@ index 00000000..2bcb2e4c
 +		const float centre = (_lamps.roomWidth() - _cur.w) / 2.0f;
 +		lag = floorf((_cur.state.scrollX + camX - centre) / MAX(centre, 1.0f) * -3.5f * snap + 0.5f) / snap;
 +	}
-+	glUniform1f(_uni[uFarShift], lag);
++	float ahead = 0;
++	if (lamps && live.living && _lamps.near() && _lamps.roomWidth() > _cur.state.picW) {
++		const float centre = (_lamps.roomWidth() - _cur.w) / 2.0f;
++		ahead = floorf((_cur.state.scrollX + camX - centre) / MAX(centre, 12.0f) * -3.5f * snap + 0.5f) / snap;
++	}
++	glUniform2f(_uni[uFarShift], lag, ahead);
 +	GLfloat mirror[4 * 4];
 +	int mirrors = 0;
 +	for (int k = 0; lamps && (waves || _lamps.smooth()) && k < numFigures && mirrors < 4; k++) {
@@ -28598,10 +28750,10 @@ index 00000000..9cde13c0
 +#endif
 diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
 new file mode 100644
-index 00000000..91173531
+index 00000000..2c8cd6d5
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_sides.cpp
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,214 @@
 +/* Dig Remaster - picture beside the rooms that are narrower than the display.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_sides.h"
@@ -28711,10 +28863,25 @@ index 00000000..91173531
 +	}
 +
 +	int room = -1;
++	// The handheld computer is held by a glove in space and by a bare hand later on: two pictures, one room.
++	int wanted = s.room;
++	if (wanted == 79 && s.whole && s.wholeW > 2 && s.wholeH > 2) {
++		const byte *c = palette + s.whole[2 * s.wholeW + 2] * 3;
++		if (c[0] + c[1] + c[2] < 6)
++			wanted = 1079;
++	}
 +	if (!load())
 +		return;
++	// The tablet hangs on the wall, or two hands hold it: the wall is an object that covers the room.
++	if (wanted == 28 && s.whole && s.wholeW >= 320 && s.wholeH >= 200) {
++		int same = 0;
++		for (int y = 20; y < 180; y += 8)
++			same += s.back[y * w + x0 + 6] == s.whole[y * s.wholeW + 6];
++		if (same > 14)
++			wanted = 1028;
++	}
 +	for (uint i = 0; i < _rooms.size(); i++)
-+		if (_rooms[i].id == s.room && s.whole && _rooms[i].w == s.wholeW && (_rooms[i].seen || _rooms[i].h == s.wholeH) && (_rooms[i].w & ~15) == s.picW)
++		if (_rooms[i].id == wanted && s.whole && _rooms[i].w == s.wholeW && (_rooms[i].seen || _rooms[i].h == s.wholeH) && (_rooms[i].w & ~15) == s.picW)
 +			room = i;
 +	if (room < 0 || !open(room))
 +		return;
@@ -29744,7 +29911,7 @@ index 87669248..6d497f20 100644
  
  	return res;
 diff --git a/base/main.cpp b/base/main.cpp
-index ef3997f1..bb0dc16e 100644
+index ef3997f1..d380a301 100644
 --- a/base/main.cpp
 +++ b/base/main.cpp
 @@ -388,7 +388,7 @@ static void setupGraphics(OSystem &system) {
@@ -29756,6 +29923,27 @@ index ef3997f1..bb0dc16e 100644
  
  	// Clear the main screen
  	system.fillScreen(0);
+@@ -870,6 +870,20 @@ extern "C" int scummvm_main(int argc, const char * const argv[]) {
+ 				GUI::displayErrorDialog(result, _("Error running game:"));
+ 			}
+ 
++			// The Dig Remaster: when the story is over, the title comes back
++			if (ConfMan.hasKey("remaster_again", Common::ConfigManager::kTransientDomain)) {
++				ConfMan.removeKey("remaster_again", Common::ConfigManager::kTransientDomain);
++				if (result.getCode() == Common::kNoError) {
++					setupGraphics(system);
++					Common::Event old;
++					while (g_system->getEventManager()->pollEvent(old)) {
++					}
++					g_system->getEventManager()->resetReturnToLauncher();
++					g_system->getEventManager()->resetQuit();
++					continue;
++				}
++			}
++
+ 			// Quit unless an error occurred, or Return to launcher was requested
+ 			if (result.getCode() == Common::kNoError && !g_system->getEventManager()->shouldReturnToLauncher() &&
+ 			    !g_system->hasFeature(OSystem::kFeatureNoQuit) && !ConfMan.getBool("gui_return_to_launcher_at_exit"))
 diff --git a/dists/scummvm.rc b/dists/scummvm.rc
 index 219cfe4e..8d4c7f4a 100644
 --- a/dists/scummvm.rc
@@ -30738,10 +30926,29 @@ index 7dc15ebe..6474f4d8 100644
  public:
  	NutRenderer(ScummEngine *vm, const char *filename = nullptr);
 diff --git a/engines/scumm/object.cpp b/engines/scumm/object.cpp
-index 0e97ae97..40ba8148 100644
+index 0e97ae97..97fa150c 100644
 --- a/engines/scumm/object.cpp
 +++ b/engines/scumm/object.cpp
-@@ -1766,7 +1766,7 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
+@@ -448,7 +448,17 @@ int ScummEngine::getObjectOrActorXY(int object, int &x, int &y) {
+  */
+ void ScummEngine::getObjectXYPos(int object, int &x, int &y, int &dir, int &width) {
+ 	int idx = getObjectIndex(object);
+-	assert(idx >= 0);
++	if (idx < 0) {
++		// A last click in the room before: the script asks for something that stayed there.
++		warning("getObjectXYPos: object %d is not here", object);
++		x = y = dir = 0;
++		if (const Actor *a = _game.version >= 7 ? derefActorSafe(VAR(VAR_EGO), "getObjectXYPos") : nullptr) {
++			x = a->getRealPos().x;
++			y = a->getRealPos().y;
++			dir = a->getFacing();
++		}
++		return;
++	}
+ 	ObjectData &od = _objs[idx];
+ 	int state;
+ 	const byte *ptr;
+@@ -1766,7 +1776,7 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
  
  	eo = &_blastObjectQueue[_blastObjectQueuePos++];
  	eo->number = objectNumber;
@@ -30752,10 +30959,10 @@ index 0e97ae97..40ba8148 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..f109a9e8
+index 00000000..9752e36c
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,641 @@
+@@ -0,0 +1,652 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -31008,6 +31215,17 @@ index 00000000..f109a9e8
 +	static const char *const kEcho =
 +		"0000000004" "0030300011" "1106566555" "4005033434" "3340544444" "0000000455" "4333455003" "0004320050" "6646000002" "4040663300" "5000000004" "0400000000";
 +	Remaster::State &rs = Remaster::g_state;
++	// A crystal in somebody's hand gives light, and so does the flashlight.
++	rs.handLight[0] = rs.handLight[1] = rs.handLight[2] = 0;
++	const Actor *who = derefActorSafe(VAR(VAR_EGO), "rmPlaceVoice");
++	if (who && who->isInCurrentRoom() && who->_visible && !rs.video && _numVariables > 243) {
++		static const struct { int16 obj; float rgb[3]; } kShines[] = { { 661, { 0.22f, 0.80f, 0.42f } }, { 231, { 0.25f, 0.50f, 0.90f } }, { 139, { 0.60f, 0.54f, 0.40f } } };
++		for (uint i = 0; i < ARRAYSIZE(kShines); i++)
++			if (_scummVars[243] == kShines[i].obj)
++				memcpy(rs.handLight, kShines[i].rgb, sizeof(rs.handLight));
++		rs.handX = who->getPos().x - _virtscr[kMainVirtScreen].xstart + _rmBorder;
++		rs.handY = who->getPos().y - _screenTop;
++	}
 +	rs.echo = _currentRoom < 120 && !rs.video ? (kEcho[_currentRoom] - '0') / 7.0f : 0;
 +
 +	const int talker = getTalkingActor();
@@ -31399,10 +31617,10 @@ index 00000000..f109a9e8
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_hints.cpp b/engines/scumm/remaster_hints.cpp
 new file mode 100644
-index 00000000..dc23061d
+index 00000000..3ce54bdd
 --- /dev/null
 +++ b/engines/scumm/remaster_hints.cpp
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,103 @@
 +/* Dig Remaster - hints. They follow what the player has done, and tell no more than was asked for.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
@@ -31421,8 +31639,17 @@ index 00000000..dc23061d
 +};
 +
 +#define HINT_IF(x) [](const Story &q) { auto B = [&](int n) { return q.B(n); }; auto V = [&](int n) { return q.V(n); }; auto S = [&](int o) { return q.S(o); }; \
-+	auto C = [&](int o, int c) { return q.C(o, c); }; auto HAS = [&](int o) { return q.HAS(o); }; auto HAD = [&](int o) { return q.HAD(o); }; auto GONE = [&](int o) { return q.GONE(o); }; \
-+	(void)B; (void)V; (void)S; (void)C; (void)HAS; (void)HAD; (void)GONE; return (bool)(x); }
++	auto C = [&](int o, int c) { return q.C(o, c); }; auto HAS = [&](int o) { return q.HAS(o); }; auto HAD = [&](int o) { return q.HAD(o); }; auto GONE = [&](int o) { return q.GONE(o); }; auto T = [&](int o) { return q.T(o); }; \
++	(void)T; (void)B; (void)V; (void)S; (void)C; (void)HAS; (void)HAD; (void)GONE; return (bool)(x); }
++
++bool Story::T(int obj) const {
++	enum { kCount = 230, kTopics = 229 };
++	ScummEngine_v7 *v7 = (ScummEngine_v7 *)vm;
++	for (int i = 1; i <= MIN(V(kCount), 69); i++)
++		if (v7->readArray(kTopics, 0, i) == obj)
++			return true;
++	return false;
++}
 +
 +static const Step kSteps[] = {
 +#include "scumm/remaster_hints.inc"
@@ -31499,10 +31726,10 @@ index 00000000..dc23061d
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_hints.inc b/engines/scumm/remaster_hints.inc
 new file mode 100644
-index 00000000..53d84a6f
+index 00000000..c9ca313a
 --- /dev/null
 +++ b/engines/scumm/remaster_hints.inc
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,337 @@
 +/* Generated from tools/hints/hints.txt. */
 +	{ "pig", { 1, 2 }, HINT_IF(!B(37)), HINT_IF(S(42) == 1),
 +		{ "Your equipment is still locked to the shuttle.",
@@ -31527,7 +31754,7 @@ index 00000000..53d84a6f
 +	{ "blast", { 2, 4, 5, 6, 7 }, HINT_IF(!B(37) && C(63, 17) && C(68, 17)), HINT_IF(B(25)),
 +		{ "Everybody should be at a safe distance now.",
 +		  "The shuttle sets off the charges. Tell them you are ready.",
-+		  "Call Ken Borden with the Pen Ultimate and choose the picture of the explosive. Afterwards go to the crack in the asteroid." }, 0, 0 },
++		  "Fly back to the shuttle, all the way to the left. There call Ken Borden with the Pen Ultimate and choose the picture of the explosive. The way inside opens by itself." }, 0, 0 },
 +	{ "plates", { 8, 9, 10, 12 }, HINT_IF(B(25) && !B(37)), HINT_IF((S(106) == 1 || HAD(106)) && (S(107) == 1 || HAD(107)) && (S(108) == 1 || HAD(108)) && (S(109) == 1 || HAD(109))),
 +		{ "The walls of this tunnel are not as natural as they look.",
 +		  "One metal plate can be pushed in. The odd projections hide three more.",
@@ -31551,7 +31778,7 @@ index 00000000..53d84a6f
 +	{ "mound", { 15, 21 }, HINT_IF(B(37) && HAD(155)), HINT_IF(HAD(168)),
 +		{ "The device from the wreck is trying to tell you something.",
 +		  "It gets louder on the slope to the right of the platform.",
-+		  "On the dirt ramp use the shovel on the small mound and take the bracelet." }, 0, 0 },
++		  "On the dirt ramp use the device from the wreck. It points at a small mound: use the shovel on it and take the bracelet." }, 0, 0 },
 +	{ "hole", { 15 }, HINT_IF(B(37) && S(152) == 1), HINT_IF(S(121) == 1),
 +		{ "The lights wanted you to see a certain spot.",
 +		  "There is a small hole in the canyon, near the platform where you landed.",
@@ -31599,7 +31826,7 @@ index 00000000..53d84a6f
 +	{ "weakdoor", { 29, 82, 95 }, HINT_IF(B(18)), HINT_IF(S(244) == 1),
 +		{ "One door at the museum tram has only been jammed by an earthquake.",
 +		  "You cannot do it alone, but you are not alone any more.",
-+		  "With Brink beside you, use the shovel or the tusk on the weakened door at the museum tram station." }, 0, 0 },
++		  "With Brink beside you, use the tusk on the weakened door at the museum tram station." }, 0, 0 },
 +	{ "canister", { 29, 82, 108 }, HINT_IF(S(244) == 1), HINT_IF(HAD(559)),
 +		{ "There is more behind that door than light.",
 +		  "Compare what stands in the chamber with the displays in the museum.",
@@ -31624,7 +31851,7 @@ index 00000000..53d84a6f
 +		{ "The path is broken, but the ground is restless.",
 +		  "When water shoots up from the gap it can carry you. Make sure you can walk the next time.",
 +		  "Wait for the rumble and click the far side to be carried across. Then use the shovel on the boulder there to make a bridge." }, 0, 0 },
-+	{ "planbridge", { 61, 59 }, HINT_IF(S(435) == 1), HINT_IF(!C(427, 32)),
++	{ "planbridge", { 61, 69 }, HINT_IF(S(435) == 1 && !C(426, 28)), HINT_IF(!C(427, 32)),
 +		{ "Bridges of light once joined the islands.",
 +		  "The device works only if its lens points the right way, and it needs a moment.",
 +		  "At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works." }, 0, 0 },
@@ -31632,10 +31859,10 @@ index 00000000..53d84a6f
 +		{ "A crack in the rock may hide more than darkness.",
 +		  "Look into the crevice next to the light bridge of the planetarium island.",
 +		  "Enter the crevice and take the blue rod. It belongs to the control room." }, 0, 0 },
-+	{ "trap", { 68 }, HINT_IF(S(435) == 1 && B(84) && !(S(438) == 2)), HINT_IF(B(85)),
++	{ "trap", { 68 }, HINT_IF(S(435) == 1 && B(84) && !B(86) && !(S(438) == 2)), HINT_IF(B(85)),
 +		{ "A small thief is faster than you.",
 +		  "The remains near the caves are parts of a trap: ribs, a rod, a dowel and a pole with a hook.",
-+		  "Use the dowel on the small round hole, take the pin from the pole, put the rib cage on the trap and hold it with the rod. Then scare the critter from one hole until it runs under the cage." }, 0, 0 },
++		  "Put the dowel into the small hole of the wheel. Free the pole, take it and touch the pin. Hang the rib cage on the hook, put the rod under it. Touch a hole: the critter comes out and sits by the wheel. Walk up to it from the left, along the wall behind the wheel. If it hides, try again." }, 0, 0 },
 +	{ "collar", { 68 }, HINT_IF(B(85) && !(S(438) == 2)), HINT_IF(B(86)),
 +		{ "The critter would lead you to its treasures if you could follow it.",
 +		  "You carry two things that belong together: one is worn, one points to it.",
@@ -31644,22 +31871,22 @@ index 00000000..53d84a6f
 +		{ "It has taken the bracelet home.",
 +		  "Its cave is too narrow for you, but not for your shovel. The device shows where to dig.",
 +		  "Use the shovel on the cave. Inside use the tracking device to find the spot, dig there with the shovel and take the machine part." }, 0, 0 },
-+	{ "panel", { 68 }, HINT_IF(S(438) == 2), HINT_IF(S(467) == 1 || HAD(447)),
++	{ "panel", { 68 }, HINT_IF(S(438) == 2 && HAD(439)), HINT_IF(S(467) == 0 || HAD(447)),
 +		{ "Now the door can be repaired.",
 +		  "A panel needs its part, its cover and somebody to press it.",
 +		  "Use the machine part on the panel beside the door, then the cover, then touch the panel." }, 0, 0 },
-+	{ "dome", { 65, 67 }, HINT_IF(HAD(439) && (S(467) == 1 || B(91))), HINT_IF(HAD(447) && HAD(449) && HAD(452)),
++	{ "dome", { 65, 67 }, HINT_IF(HAD(439) && (S(467) == 0 || B(91))), HINT_IF(HAD(447) && HAD(449) && HAD(452)),
 +		{ "The dome has been waiting for visitors for a very long time.",
 +		  "Three things in it can be taken along.",
 +		  "Take the green engraved rod, the metal plate and the twin scepters." }, 0, 0 },
 +	{ "eclipse", { 65, 67 }, HINT_IF(HAD(449)), HINT_IF(B(94)),
 +		{ "The faint light shows this world and its moons. The scepters move them.",
 +		  "Something special happens when both moons stand in one line with the planet.",
-+		  "Use a scepter on the faint light. Bring the large moon to the upper right of the planet, about two o'clock, and the small moon right in front of it, so that you see an eclipse. The button on the wall opens the door again." }, 0, 0 },
++		  "Use a scepter on the faint light. The gold scepter moves the large moon: bring it to the upper right of the planet, about two o'clock. The silver one moves the small moon: put it close to the large moon, on the side of the planet. The button on the wall opens the door again." }, 0, 0 },
 +	{ "control", { 23, 25, 26, 100 }, HINT_IF(B(39) && HAD(855)), HINT_IF(B(160)),
 +		{ "There is a command center behind the airlock below the nexus.",
 +		  "Its panel is dead because a piece is missing: long, blue, found in a crevice.",
-+		  "Go down the ramp, press the airlock button until the way is free, and use the blue rod on the glowing panel." }, 0, 0 },
++		  "Go through the dark tunnel beside the ramp. Press the outer button of the airlock, go in, and press the inner button twice: it closes one side and opens the other. Use the blue rod on the glowing panel." }, 0, 0 },
 +	{ "tram", { 26, 100 }, HINT_IF(B(160)), HINT_IF(B(148)),
 +		{ "One of the five trams still has no power.",
 +		  "Pick the dark crystal and slide the three small ones until its tip is as bright as it can be.",
@@ -31672,7 +31899,7 @@ index 00000000..53d84a6f
 +		{ "It is dark in there, and you own a light.",
 +		  "A hole in the wall has the size of a crystal.",
 +		  "Use the blue crystal from the power room on the hole in the wall of the tomb." }, 0, 0 },
-+	{ "tombbridge", { 56, 59 }, HINT_IF(S(177) == 1 && B(148)), HINT_IF(!C(394, 32)),
++	{ "tombbridge", { 56, 59 }, HINT_IF(S(177) == 1 && B(148) && !C(395, 28)), HINT_IF(!C(394, 32)),
 +		{ "This island also has a light bridge.",
 +		  "Go up from the tram. Lens and switch work as they do elsewhere.",
 +		  "Hold the switch of the strange device. If nothing happens, turn the lens once and try again." }, 0, 0 },
@@ -31684,9 +31911,17 @@ index 00000000..53d84a6f
 +		{ "The repaired panel wants a code of its own.",
 +		  "The green rod has it.",
 +		  "Set the four shapes of the green rod on the repaired panel." }, 344, 457 },
-+	{ "mapbridge", { 49, 51, 85 }, HINT_IF(S(173) == 1), HINT_IF(!C(367, 32)),
-+		{ "This light bridge is broken inside.",
-+		  "Open its panel. The light must reach the red, green and blue crystals at the same time, and every prism has a part in it.",
++	{ "mapbridge", { 49, 51 }, HINT_IF(S(173) == 1 && !C(368, 28)), HINT_IF(!C(367, 32)),
++		{ "Behind the map room stands another light bridge device.",
++		  "The lens decides where the light goes. The switch needs a moment.",
++		  "At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works." }, 0, 0 },
++	{ "mubridge", { 31, 35 }, HINT_IF(B(61) && !C(253, 28)), HINT_IF(!C(252, 32)),
++		{ "The device in front of the museum belongs to a light bridge.",
++		  "The lens decides where the light goes. The switch needs a moment.",
++		  "At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works." }, 0, 0 },
++	{ "prisms", { 31, 49, 56, 61, 85 }, HINT_IF((C(253, 28) && C(252, 32)) || (C(368, 28) && C(367, 32)) || (C(395, 28) && C(394, 32)) || (C(426, 28) && C(427, 32))), HINT_IF((C(253, 28) && !C(252, 32)) || (C(368, 28) && !C(367, 32)) || (C(395, 28) && !C(394, 32)) || (C(426, 28) && !C(427, 32))),
++		{ "The last of the light bridges is broken inside.",
++		  "Open the panel beside the device. The light must reach the red, green and blue crystals at the same time, and every prism has a part in it.",
 +		  "Starting from the untouched panel touch the source 3 times, the lower left prism 3 times, the upper right prism once and the upper left prism 3 or 4 times, until all crystals glow. Then turn the lens if needed and hold the switch." }, 0, 0 },
 +	{ "maproom", { 37, 38, 40, 42, 48, 80 }, HINT_IF(S(173) == 1), HINT_IF(B(78)),
 +		{ "Behind the pit there is a room that shows other places.",
@@ -31695,7 +31930,7 @@ index 00000000..53d84a6f
 +	{ "shutter", { 55, 58 }, HINT_IF(S(387) == 1 && B(78)), HINT_IF(S(388) >= 2 || B(179)),
 +		{ "The tomb has a skylight that will not stay open.",
 +		  "A loose stone in the floor opens it. Outside, dirt covers what it opens.",
-+		  "Walk around in the tomb until you find the loose stone and jam it with the metal rod from the trap. Then go outside and clear the dirt with the shovel." }, 0, 0 },
++		  "Walk around in the tomb until you find the loose stone and jam it with the metal rod from the trap. Then go outside and touch the glowing dirt with your bare hands; the shovel could break the lens." }, 0, 0 },
 +	{ "statue", { 55, 58, 65, 67 }, HINT_IF(S(388) == 2), HINT_IF(B(179)),
 +		{ "The lens waits for a light from the sky.",
 +		  "The planetarium can put the moons where you need them.",
@@ -31716,11 +31951,15 @@ index 00000000..53d84a6f
 +		{ "Maggie is in danger and Brink does not answer.",
 +		  "He hides in a cave on the tomb island with everything he cares about. The creatures on the ceiling hate light.",
 +		  "In the cave behind the tomb island's bridge use the flashlight on the bat creatures. While Brink runs from them, take his crystal stash. He will help you to get it back." }, 0, 0 },
-+	{ "rock", { 39, 41, 43, 44 }, HINT_IF(V(315) == 12 && B(111)), HINT_IF(S(357) >= 1),
++	{ "pass", { 39, 44 }, HINT_IF(V(315) == 12 && B(111)), HINT_IF(B(73) || S(357) >= 1),
++		{ "The monster never lets two people out of its sight at once. Or does it?",
++		  "One of you has to be loud while the other one walks by.",
++		  "In the nest talk to Brink and choose the picture of the monster. He keeps it busy, and Low slips through to the falls." }, 0, 0 },
++	{ "rock", { 41, 43, 44 }, HINT_IF(V(315) == 12 && B(73)), HINT_IF(S(357) >= 1),
 +		{ "The monster is strong, but so is water.",
 +		  "A grate in the nest is connected with the waterfall above it.",
-+		  "Go through the nest to the falls and up to their source. Push the rock there, so that the water runs to the grate." }, 0, 0 },
-+	{ "monster", { 39, 43, 44 }, HINT_IF(V(315) == 12 && S(357) >= 1), HINT_IF(B(73)),
++		  "Go from the falls up to their source. Push the rock there, so that the water runs to the grate." }, 0, 0 },
++	{ "monster", { 39, 43, 44 }, HINT_IF(V(315) == 12 && S(357) >= 1), HINT_IF(B(76) || V(315) == 13),
 +		{ "There is pressure behind the grate now.",
 +		  "Maggie can reach the grate. Brink can annoy the monster. You must tell them.",
 +		  "In the nest talk to Brink about the grate. He lures the monster and Maggie opens it." }, 0, 0 },
@@ -31744,7 +31983,7 @@ index 00000000..53d84a6f
 +		{ "You have seen such plates before. They have already sent you across the stars.",
 +		  "In the nexus an alcove with a triangle waits for four of them.",
 +		  "Use the four metal plates on the alcove in the nexus. If one does not fit, try another place." }, 0, 0 },
-+	{ "lab", { 23, 70, 73, 74, 81 }, HINT_IF(S(176) == 1), HINT_IF(B(115)),
++	{ "lab", { 23, 70, 73, 74, 81 }, HINT_IF(S(176) == 1), HINT_IF(B(115) && T(499)),
 +		{ "The last door leads to the heart of it all.",
 +		  "Take the tram behind it.",
 +		  "Take the tram to the cathedral spire and enter the laboratory. Look at the console: something is missing." }, 0, 0 },
@@ -31752,10 +31991,10 @@ index 00000000..53d84a6f
 +		{ "One light bridge is still dark.",
 +		  "Climb above the laboratory. Somebody has built a home on the lens.",
 +		  "Follow the path up from the laboratory, kick the nest off the lens, turn the lens if needed and hold the switch." }, 0, 0 },
-+	{ "creator", { 46, 89 }, HINT_IF(B(115)), HINT_IF(HAD(891)),
++	{ "creator", { 46, 89 }, HINT_IF(B(115) && T(499)), HINT_IF(HAD(891)),
 +		{ "The inventor of the machine is not beyond asking.",
 +		  "You need a life crystal, the pyramid and somebody who speaks his language.",
-+		  "With Maggie go to the pyramid under the tomb and use a glowing crystal on the dead creature. Ask about the alien device, then about the missing part, and take the engraving. More crystals are in the chamber near the museum tram." }, 0, 0 },
++		  "With Maggie go to the pyramid under the tomb, open its panel with the engraved rod from the wreck again and use a glowing crystal on the dead creature. Ask about the alien device, then about the green part that joins the row of pictures, until he gives you an engraving. Take it. More crystals are in the chamber near the museum tram." }, 0, 0 },
 +	{ "mapcode", { 40, 48 }, HINT_IF(HAD(891) && !HAD(171)), HINT_IF(!C(171, 32) || HAD(171)),
 +		{ "The engraving shows shapes again.",
 +		  "They do not open a door. They show a place.",
@@ -31767,19 +32006,19 @@ index 00000000..53d84a6f
 +	{ "console", { 73, 74 }, HINT_IF(HAD(171) && !B(116)), HINT_IF(B(116) || C(5, 12)),
 +		{ "You have what the console is missing.",
 +		  "Go back to the laboratory.",
-+		  "In the laboratory of the cathedral spire use the eye part on the gap in the console. The two slots beside it take life crystals." }, 0, 0 },
++		  "In the laboratory of the cathedral spire use the eye part on the gap in the console. Then talk to Maggie and choose the picture of the machine. She will help only when all five light bridges stand." }, 0, 0 },
 +	{ "relic", { 57, 105 }, HINT_IF(B(116)), HINT_IF(C(5, 12)),
 +		{ "There is only one man left who has crystals.",
 +		  "He has built a machine that lacks the same part as yours.",
 +		  "Take the eye part out of the console and go to Brink's cave on the tomb island. Show him the part and use it on the slot of his machine. Take the two crystals, then the part." }, 0, 0 },
-+	{ "machine", { 73, 74 }, HINT_IF(C(5, 12)), HINT_IF(B(120)),
++	{ "machine", { 73, 74 }, HINT_IF(B(116) && C(5, 12)), HINT_IF(B(120)),
 +		{ "Everything is in your hands now.",
 +		  "One part, two crystals, one console.",
-+		  "In the laboratory put the eye part into the gap and a life crystal into each of the two slots." }, 0, 0 },
++		  "In the laboratory put the eye part into the gap and a life crystal into each of the two slots. Then talk to Maggie and choose the picture of the machine." }, 0, 0 },
 +	{ "dog", { 73, 75, 76 }, HINT_IF(B(120)), HINT_IF(B(236)),
 +		{ "You can take a crystal to Maggie or keep your promise. Both ways lead on.",
 +		  "At the bridge the inventor has left a last guard. It can only stand where there is light.",
-+		  "Step onto the light bridge above the laboratory. When the creature comes, go back to the strange device and push the switch, so that the bridge vanishes under it." }, 0, 0 },
++		  "Step onto the light bridge above the laboratory. When the creature chases you back, touch the strange device at once and push the switch, so that the bridge vanishes under it. You have about half a minute. If you are too late, form the bridge and try again." }, 0, 0 },
 +	{ "eye", { 75, 76, 77, 78, 91 }, HINT_IF(B(236)), HINT_IF(false),
 +		{ "Nothing stands between you and the Eye any more.",
 +		  "All five bridges must be lit.",
@@ -31823,7 +32062,11 @@ index 00000000..53d84a6f
 +	{ "plus_pages", { 26, 34, 92 }, HINT_IF(V(500) == 1 && V(518) == 0 && B(61) && (V(517) & 7) != 7), HINT_IF(false),
 +		{ "Maggie writes everything down, and then she leaves it lying around.",
 +		  "Three loose pages wait where she had to wait herself.",
-+		  "One lies outside the museum, among the tall pillars above the water, one inside in the dark room with the glowing displays, and one in the command center below the nexus." }, 0, 0 }
++		  "One lies outside the museum, among the tall pillars above the water, one inside in the dark room with the glowing displays, and one in the command center below the nexus." }, 0, 0 },
++	{ "plus_painter", { 75 }, HINT_IF(V(500) == 1 && V(518) == 0 && (V(501) & 4096) && !(V(514) & 32)), HINT_IF(false),
++		{ "Whoever wrote on all these walls must have kept her brushes somewhere.",
++		  "There is a stair in the pyramid that you have not taken yet.",
++		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
 index 00000000..34ace306
@@ -32755,10 +32998,10 @@ index 00000000..34ace306
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..c943c6ac
+index 00000000..57d80d29
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,1642 @@
+@@ -0,0 +1,1695 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
@@ -32857,13 +33100,13 @@ index 00000000..c943c6ac
 +};
 +
 +/** What happens when the player gets there. */
-+enum { kSpotLamp = 200, kSpotGirl = 210, kSpotEcho = 220, kSpotDoor = 230, kSpotGrave = 231, kSpotEvening = 232, kSpotNote = 240, kSpotStage = 300 };
++enum { kSpotLamp = 200, kSpotGirl = 210, kSpotEcho = 220, kSpotDoor = 230, kSpotGrave = 231, kSpotEvening = 232, kSpotStair = 233, kSpotNote = 240, kSpotStage = 300 };
 +
 +struct PlusSpot { int16 room, x, y; const char *name; };
 +/** In the order of the song. */
 +static const PlusSpot kLamps[] = { { 19, 96, 108, "A cold lamp" }, { 20, 172, 128, "A cold lamp" }, { 30, 110, 98, "A cold lamp" }, { 68, 452, 116, "A cold lamp" }, { 44, 352, 108, "A cold lamp" } };
 +static const PlusSpot kEchoes[] = { { 26, 560, 122, "A voice" }, { 34, 300, 122, "A voice" }, { 92, 205, 122, "A voice" } };
-+static const PlusSpot kGirl = { 23, 566, 112, "A child" }, kDoor = { 30, 246, 146, "A door in the rock" }, kGrave = { 20, 248, 122, "The open grave" }, kEvening = { 68, 374, 98, "A street that was not there" };
++static const PlusSpot kGirl = { 23, 566, 112, "A child" }, kDoor = { 30, 246, 146, "A door in the rock" }, kGrave = { 20, 248, 122, "The open grave" }, kEvening = { 68, 374, 98, "A street that was not there" }, kStair = { 75, 340, 100, "A stair behind the wall" };
 +/** Pages of Maggie's journal, each with a word. */
 +static const PlusSpot kNotes[] = { { 26, 160, 138, "A page from a notebook" }, { 34, 150, 150, "A page from a notebook" }, { 92, 230, 142, "A page from a notebook" } };
 +
@@ -32878,7 +33121,7 @@ index 00000000..c943c6ac
 +	bool still;                     ///< Nobody walks: the player looks around and points
 +};
 +enum { kActLook, kActChoose, kActLeave };
-+enum { kStageChamber, kStageWords, kStageWatchers, kStageOther, kStageBrink, kStageEvening, kStageOrbit };
++enum { kStageChamber, kStageWords, kStageWatchers, kStageOther, kStageBrink, kStageEvening, kStageOrbit, kStagePainter };
 +enum { kMusicChamber = 500, kMusicMaggie, kMusicBrink, kMusicEvening, kMusicOrbit };
 +static const PlusStage kStages[] = {
 +	{ 48, 120, 3, 300, 176, 224, false, "ch_in", nullptr, nullptr,
@@ -32901,11 +33144,14 @@ index 00000000..c943c6ac
 +		{ { 0, 276, 172, 3, false }, { 0, 236, 154, 4, false }, { 0, 104, 152, 5, false }, { 0, 396, 154, 6, false } }, kMusicEvening, false },
 +	{ 48, 122, 3, 224, 176, 224, false, "orb_in", "Day Nine", "Space shuttle Atlantis, in orbit. Cora Miles and Ken Borden.",
 +		{ { 61, 226, 26, "The empty spot" }, { 62, 25, 66, "The receiver" }, { 63, 28, 150, "A photograph" }, { 64, 230, 174, "The power" }, { 0, 0, 0, nullptr }, { 0, 0, 0, nullptr } },
-+		{ { 0, 0, 0, -1, false } }, kMusicOrbit, true }
++		{ { 0, 0, 0, -1, false } }, kMusicOrbit, true },
++	{ 48, 123, 3, 110, 174, 200, false, "kp_in", "The Last Row", "Boston Low, below the pyramid.",
++		{ { 71, 196, 66, "The painted wall" }, { 72, 84, 128, "Brushes" }, { 73, 332, 84, "The empty place" }, { 74, 256, 122, "The painter" }, { 75, 50, 96, "The way back" }, { 0, 0, 0, nullptr } },
++		{ { 0, 262, 176, 10, false } }, kMusicChamber, false }
 +};
 +
 +/** What follows when somebody has finished talking. */
-+enum { kThenNothing, kThenChamberIn, kThenGirl, kThenGrave, kThenMaggie, kThenQuestions, kThenWork, kThenLeave, kThenSong, kThenCallOut, kThenPassage, kThenEveningOut, kThenOrbit, kThenSpeak };
++enum { kThenNothing, kThenChamberIn, kThenGirl, kThenGrave, kThenMaggie, kThenQuestions, kThenWork, kThenLeave, kThenSong, kThenCallOut, kThenPassage, kThenEveningOut, kThenOrbit, kThenPainter, kThenSpeak };
 +
 +enum { kSoundRain = 100, kSoundThunder = 101, kSoundChime = 104, kSoundDrone = 105 };
 +
@@ -32936,7 +33182,7 @@ index 00000000..c943c6ac
 +	int then;                        ///< See above
 +	int seen;                        ///< Places looked at in the side scene
 +	uint32 followAt, stagedAt;
-+	Common::Array<byte> picture[10], place;
++	Common::Array<byte> picture[11], place;
 +	RmPlusState() : placeKind(), steps(0), stepAt(0), lastStep(0), placeLevel(), wanted(false), file(nullptr), room(0), roomSince(0), quietSince(0), lastTick(0), lastLine(0), nextFlash(0), flashAt(0), thunderAt(0), surge(0), thunder(0),
 +		speaker(0), lineEnd(0), locked(false), userPut(0), cursor(0), walkTo(-1), walkSince(0), freeing(false), fadeSince(0),
 +		stage(0), stageWanted(-1), leaving(false), returning(false), fading(0), then(0), seen(0), followAt(0), stagedAt(0) { memset(kept, 0, sizeof(kept)); }
@@ -33008,7 +33254,7 @@ index 00000000..c943c6ac
 +}
 +
 +/** Number of the recording of a line. The numbers from 100 on belong to other sounds. */
-+static int recording(int line) { return line >= 100 ? line + 100 : line; }
++static int recording(int line) { return line >= 205 ? line + 800 : line >= 100 ? line + 100 : line; }
 +
 +/** Play one sound of the file. Returns how long it takes, in ms. */
 +static uint32 play(RmPlusState &p, Audio::Mixer *mixer, int id, Audio::SoundHandle &handle, bool voice, int volume = 255, int pan = 0, bool loop = false) {
@@ -33040,6 +33286,9 @@ index 00000000..c943c6ac
 +void ScummEngine::rmPlusMirror() {
 +	static const int16 keys[] = { 337, 344, 349, 360, 364 };
 +	for (uint i = 0; i < ARRAYSIZE(keys); i++) {
++		// -1: the game has not made up this key yet and looks for the mark in the first place.
++		if (_scummVars[keys[i]] == -1)
++			continue;
 +		SWAP(_scummVars[keys[i]], _scummVars[keys[i] + 3]);
 +		SWAP(_scummVars[keys[i] + 1], _scummVars[keys[i] + 2]);
 +	}
@@ -33149,11 +33398,11 @@ index 00000000..c943c6ac
 +	if (q.V(kPlusFreed))
 +		s += " " + Remaster::tr("Brink opened his own hand.");
 +	int chapters = (q.V(kPlusWork) != 0) + ((q.V(kPlusDeeds) & 256) != 0), ends = 0;
-+	for (int i = 0; i < 5; i++)
++	for (int i = 0; i < 6; i++)
 +		chapters += (q.V(kPlusChapters) >> i) & 1;
 +	for (int i = 0; i < 6; i++)
 +		ends += (ConfMan.getInt("remaster_ends") >> i) & 1;
-+	s += " " + Common::String::format(Remaster::tr("Chapters seen: %d of 7. Endings seen: %d of 6.").c_str(), chapters, ends);
++	s += " " + Common::String::format(Remaster::tr("Chapters seen: %d of 8. Endings seen: %d of 6.").c_str(), chapters, ends);
 +	return s;
 +}
 +
@@ -33173,7 +33422,7 @@ index 00000000..c943c6ac
 +		const int seen = _rmPlus->seen;
 +		for (uint i = 0; i < ARRAYSIZE(st.spots); i++) {
 +			const int act = st.spots[i].room;
-+			if (!act || ((act == 14 || act == 23) && (seen & 7) != (act == 14 ? 7 : 3)) || (act == 33 && (seen & 3) != 3) || (act == 64 && (seen & 3) != 3) || (act >= 52 && act <= 54 && (!(seen & 1) || (seen & (8 << (act - 52))))) || (act == 4 && q.V(kPlusWork)))
++			if (!act || ((act == 14 || act == 23) && (seen & 7) != (act == 14 ? 7 : 3)) || (act == 33 && (seen & 3) != 3) || ((act == 64 || act == 74) && (seen & 3) != 3) || (act >= 52 && act <= 54 && (!(seen & 1) || (seen & (8 << (act - 52))))) || (act == 4 && q.V(kPlusWork)))
 +				continue;
 +			add(kSpotStage + i, st.spots[i]);
 +		}
@@ -33195,6 +33444,8 @@ index 00000000..c943c6ac
 +		add(kSpotGrave, kGrave);
 +	if (kEvening.room == _currentRoom && q.V(kPlusSight) && q.V(kPlusLamps) >= 5 && !(q.V(kPlusDeeds) & 256))
 +		add(kSpotEvening, kEvening);
++	if (kStair.room == _currentRoom && q.REC(12) && !(q.V(kPlusChapters) & 32) && _rmPlus && _rmPlus->offset.contains(403))
++		add(kSpotStair, kStair);
 +	for (uint i = 0; i < ARRAYSIZE(kNotes); i++)
 +		if (kNotes[i].room == _currentRoom && q.records() >= 2 && !(q.V(kPlusWords) & (1 << i)))
 +			add(kSpotNote + i, kNotes[i]);
@@ -33384,7 +33635,10 @@ index 00000000..c943c6ac
 +	static const char *const kHead = "Memory of the Eye";
 +	const int used = q.V(kPlusUsed);
 +	const PlusScene &tier = kCalls[call(used <= 2 ? "end_clean" : used <= 4 ? "end_mid" : "end_heavy")];
-+	rmPlusPage(kHead, "Boston Low", Remaster::tr(kLines[tier.first].text), tier.first, nullptr);
++	const bool all = q.V(kPlusFreed) && q.records() == 13, chooses = all || q.V(kPlusWork);
++	auto home = [&]() { rmPlusPage(kHead, "Boston Low", Remaster::tr(kLines[tier.first].text), tier.first, nullptr); };
++	if (!chooses)
++		home();
 +	if (q.V(kPlusUsedOn) & 16) {
 +		const int l = kCalls[call("end_maggie")].first;
 +		rmPlusPage(kHead, "Maggie Robbins", Remaster::tr(kLines[l].text), l, nullptr);
@@ -33411,17 +33665,20 @@ index 00000000..c943c6ac
 +		tell("end_page");
 +	if (deeds & 256)
 +		tell("end_evening");
++	if (deeds & 2048)
++		tell("end_wall");
 +	if (deeds & 512)
 +		tell("end_waited");
 +	else if (deeds & 1024)
 +		tell("end_beacon");
 +	const char *end = "THE END";
-+	const bool all = q.V(kPlusFreed) && q.records() == 13;
 +	if (used >= 5 && (deeds & 8) && !q.V(kPlusWork)) {
++		if (chooses)
++			home();
 +		tell("end_count"); // nobody asks him any more
 +		end = "THE END: THE MAN WHO COUNTED";
 +		_scummVars[kPlusChoice] = 5;
-+	} else if (all || q.V(kPlusWork)) {
++	} else if (chooses) {
 +		const char *items[5];
 +		int what[5], n = 0;
 +		if (all) {
@@ -33447,12 +33704,22 @@ index 00000000..c943c6ac
 +		_scummVars[kPlusChoice] = pick;
 +		static const char *const scenes[] = { nullptr, "end_break", "end_keep", "end_work", "end_stay" };
 +		static const char *const ends[] = { "THE END", "THE END: MORNING ON COCYTUS", "THE END: ONE FOR THE ROAD", "THE END: THE LAMPLIGHTERS", "THE END: THE ONE WHO STAYED" };
++		const bool carried = pick == 3 && (q.V(kPlusUsedOn) & 16); // what about the one who walked on a crystal herself?
++		if (carried)
++			tell("end_wheel1");
 +		if (scenes[pick])
 +			tell(scenes[pick]);
++		if (carried)
++			tell("end_wheel2");
 +		if (pick == 3 && !(deeds & 16))
 +			tell("end_soft");
++		if (pick != 4) // who stays has no desk to go back to
++			home();
 +		end = ends[pick];
 +	}
++	// Whether the Eye sends him back once more.
++	static const char *const loops[] = { "loop0", "loop1", "loop2", "loop3", "loop4", "loop5" };
++	tell(loops[CLIP<int>(_scummVars[kPlusChoice], 0, 5)]);
 +	const int ends = ConfMan.getInt("remaster_ends") | (1 << _scummVars[kPlusChoice]);
 +	ConfMan.setInt("remaster_ends", ends);
 +	ConfMan.flushToDisk();
@@ -33466,12 +33733,12 @@ index 00000000..c943c6ac
 +		"...........b..eah.agaabehheefhdabcbachac"
 +		"edcdc.f.ca.aahbaacfahabcce..gah..fedaee."
 +		"hhfhbe..ffabf.hheeeeeb...b.ef..........."
-+		"..i";
++		"..ic";
 +	static const char *const kFloors =
 +		"..............mgm.gggrgmrmmmrmwrwwgrrmgr"
 +		"mwrwrrrrrrrrrmggrrrrmggrrmrrgrmrrrrrrmmr"
 +		"mmrmwmrrrrrrrrmmrrrrrrrrrrrmrrrrrrrrrrrr"
-+		"rr.";
++		"rr.r";
 +	enum { kSoundPlace = 600, kSoundStep = 620, kStepsEach = 6 };
 +	static const byte loud[] = { 0, 60, 62, 105, 58, 46, 50, 52, 50, 44 };
 +	Remaster::State &rs = Remaster::g_state;
@@ -33480,7 +33747,7 @@ index 00000000..c943c6ac
 +	const float dt = MIN<uint32>(now - last, 200) / 1000.0f;
 +	last = now;
 +	const int room = rmPlusRoomId();
-+	const char c = room > 0 && room < 123 ? kPlaces[room] : '.';
++	const char c = room > 0 && room < 124 ? kPlaces[room] : '.';
 +	const int kind = !rs.ambience || rs.video || c == '.' ? 0 : c - 'a' + 1;
 +	if (p.placeKind[0] != kind) {
 +		// What was fading out already makes room, the newest moves to its place.
@@ -33516,7 +33783,7 @@ index 00000000..c943c6ac
 +	if (p.steps == rs.steps)
 +		return;
 +	p.steps = rs.steps;
-+	const char f = room > 0 && room < 123 ? kFloors[room] : '.';
++	const char f = room > 0 && room < 124 ? kFloors[room] : '.';
 +	if (!rs.footsteps || rs.video || f == '.')
 +		return;
 +	const int floor = f == 'g' ? 1 : f == 'm' ? 2 : f == 'w' ? 3 : 0;
@@ -33858,7 +34125,7 @@ index 00000000..c943c6ac
 +			PlusFigure f = kStages[p.stage - 1].figures[i];
 +			if (!f.x)
 +				continue;
-+			if (f.kind > 3) { // their backs, until somebody finds the right word
++			if (f.kind > 3 && f.kind < 7) { // their backs, until somebody finds the right word
 +				if (p.seen & (8 << (i - 1)))
 +					f.kind += 3;
 +				if (!rs.figureArt[f.kind])
@@ -34005,6 +34272,23 @@ index 00000000..c943c6ac
 +		case 64:
 +			rmPlusCall("orb_power", kThenOrbit);
 +			break;
++		case 71:
++			p.seen |= 1;
++			rmPlusCall("kp_wall");
++			break;
++		case 72:
++			rmPlusCall("kp_brush");
++			break;
++		case 73:
++			p.seen |= 2;
++			rmPlusCall("kp_gap");
++			break;
++		case 74:
++			rmPlusCall("kp_talk", kThenPainter);
++			break;
++		case 75:
++			rmPlusThen(kThenLeave);
++			break;
 +		default:
 +			break;
 +		}
@@ -34039,6 +34323,9 @@ index 00000000..c943c6ac
 +		rmPlusCall("graveask", kThenGrave);
 +	} else if (what == kSpotEvening) {
 +		p.stageWanted = kStageEvening;
++		p.fading = -1;
++	} else if (what == kSpotStair) {
++		p.stageWanted = kStagePainter;
 +		p.fading = -1;
 +	} else if (what >= kSpotNote && what < kSpotNote + 3) {
 +		static const char *const pages[] = { "jp_tam", "jp_sel", "jp_ven" };
@@ -34166,6 +34453,15 @@ index 00000000..c943c6ac
 +		} else {
 +			rmPlusCall("orb_bad");
 +		}
++		break;
++	}
++	case kThenPainter: {
++		static const char *const kItems[] = { "Draw her into the empty place", "Leave it open", nullptr };
++		const bool draw = rmPlusAsk("The last row", "One is missing there. You have a pen that writes on everything.", kItems) == 0;
++		v[kPlusChapters] |= 32;
++		if (draw)
++			v[kPlusDeeds] |= 2048;
++		rmPlusCall(draw ? "kp_draw" : "kp_open", kThenLeave);
 +		break;
 +	}
 +	case kThenLeave:
@@ -34403,10 +34699,10 @@ index 00000000..c943c6ac
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.h b/engines/scumm/remaster_plus.h
 new file mode 100644
-index 00000000..7d22ed23
+index 00000000..6a31ca99
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.h
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,40 @@
 +/* Dig Remaster - what hints and New Game+ know about the story.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef SCUMM_REMASTER_PLUS_H
@@ -34440,6 +34736,7 @@ index 00000000..7d22ed23
 +	bool C(int obj, int cls) const { return vm->getClass(obj, cls); }
 +	bool HAS(int obj) const { return vm->getOwner(obj) == vm->VAR(vm->VAR_EGO); }
 +	bool HAD(int obj) const { return vm->getOwner(obj) != 0xFF && vm->getOwner(obj) != 0x0F; } ///< Taken at some time
++	bool T(int obj) const;                                             ///< Can be talked about
 +	bool GONE(int obj) const { return HAD(obj) && !HAS(obj); }
 +};
 +
@@ -34448,10 +34745,10 @@ index 00000000..7d22ed23
 +#endif
 diff --git a/engines/scumm/remaster_plus.inc b/engines/scumm/remaster_plus.inc
 new file mode 100644
-index 00000000..966b9de4
+index 00000000..cdc34363
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.inc
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,411 @@
 +/* Generated from tools/plus/story.txt. */
 +static const PlusLine kLines[] = {
 +	{ 'K', "You stand inside the ship of the first ones who heard me. They came from a dry world, nine of them, and they were kind. I showed them the crystals before I showed them the graves. That was my mistake. When the first of them died, the others brought him back. When the third came back, they no longer spoke to one another. They only counted. I closed the last pair of eyes myself." },
@@ -34659,6 +34956,34 @@ index 00000000..966b9de4
 +	{ 'B', "You found my page. I was afraid the other one had torn it up." },
 +	{ 'Q', "Day nineteen. One heater, half a sandwich, and then the sky coughed, and there was the rock again, right where it belonged. Ken said, twenty dollars. It was all he could say." },
 +	{ 'H', "They found them by my beacon, thirty-one hours after the rock came back. I wasn't up there. Cora says nobody blames us. She says it every year." },
++	{ 'L', "A workshop. Pots of paint, dried hard as stone, and a wall that stops in the middle. Somebody is sitting in front of it. I know who she is before she says a word." },
++	{ 'K', "So you found the stairs. Nobody has come down here since I washed my last brush." },
++	{ 'L', "Hundreds of them, and they all have the same smile. It's the kid. She gave every single one of them the kid's smile." },
++	{ 'K', "They wanted smiles, and there were none left. So the child sat for me. She lit her lamps, and then she came here and sat still for almost a minute." },
++	{ 'L', "A brush for a hand I don't have. The small one next to it has tooth marks on the end." },
++	{ 'L', "There's a gap in the last row. One person wide." },
++	{ 'K', "I know. I have looked at it for longer than your sun has had a name." },
++	{ 'K', "I taught her to draw. And on the last evening I put out her lamps, all five, and she was already on the other side. I knew it. Everything else I told you on the walls. That I could not." },
++	{ 'L', "So you didn't stay behind to guard the door." },
++	{ 'K', "I stayed because I could not look at her." },
++	{ 'L', "And me? Why do I get to do all of this twice?" },
++	{ 'K', "The Eye forgets nobody who goes through it with a closed hand. It puts him back where he began, and it waits. That is not cruelty. It does not know what else to do. Let go of what you carry, and there will be a next morning. An ordinary one." },
++	{ 'L', "Hold still. I should warn you, I draw like an engineer." },
++	{ 'K', "Is that my nose?" },
++	{ 'L', "It's a work in progress." },
++	{ 'L', "I'll leave it open. Somebody might still want to stand there." },
++	{ 'K', "Then I will keep it clean." },
++	{ 'K', "They have found my workshop. The children come to see the last row, and the woman with the crooked nose, and they laugh until somebody sends them home. I never painted anything half as good." },
++	{ 'M', "Wait. One of those was mine, Boston. I walked around on it. If you turn that wheel, what happens to me?" },
++	{ 'L', "He said that everyone they carry will fall." },
++	{ 'M', "They took mine out, back at the Eye. They told me the way a surgeon tells you. So turn it. I'd rather know than wonder." },
++	{ 'M', "I'm still here. And Boston? I'm thirsty. I'm really thirsty. Somebody get me a glass of water." },
++	{ 'L', "The first morning at home I reach for my coffee. It isn't warm, and it isn't cold. I guess the Eye hasn't made up its mind about me yet." },
++	{ 'L', "The next morning my coffee is stone cold. It has never been cold before. I drink the whole cup, and then I go outside, because it's a day I haven't had yet." },
++	{ 'L', "I close my eyes, just for a second. And then I'm in the shuttle, and somebody hands me a cup, and it's still warm. I know this rock." },
++	{ 'L', "They tell me the Eye has gone dark. It's only a door now, and it doesn't remember anybody. I leave my cup on the porch, and in the morning there's a leaf in it." },
++	{ 'L', "For a week I wait for it. The shuttle, the warm cup, the rock. It doesn't come. What comes is a Tuesday. I had forgotten how good a Tuesday is." },
++	{ 'L', "Sometimes I wake up in the shuttle, and the coffee is warm, and I'm glad. It's all still ahead of me. And I know where every single one of them lies." },
 +};
 +static const PlusRecord kRecords[] = {
 +	{ 19, 236, 96, "The Strangers", 0 },
@@ -34818,6 +35143,22 @@ index 00000000..966b9de4
 +	{ "end_page", nullptr, 202, 1 },
 +	{ "end_waited", nullptr, 203, 1 },
 +	{ "end_beacon", nullptr, 204, 1 },
++	{ "kp_in", nullptr, 205, 2 },
++	{ "kp_wall", nullptr, 207, 2 },
++	{ "kp_brush", nullptr, 209, 1 },
++	{ "kp_gap", nullptr, 210, 2 },
++	{ "kp_talk", nullptr, 212, 5 },
++	{ "kp_draw", nullptr, 217, 3 },
++	{ "kp_open", nullptr, 220, 2 },
++	{ "end_wall", nullptr, 222, 1 },
++	{ "end_wheel1", nullptr, 223, 3 },
++	{ "end_wheel2", nullptr, 226, 1 },
++	{ "loop0", nullptr, 227, 1 },
++	{ "loop1", nullptr, 228, 1 },
++	{ "loop2", nullptr, 229, 1 },
++	{ "loop3", nullptr, 230, 1 },
++	{ "loop4", nullptr, 231, 1 },
++	{ "loop5", nullptr, 232, 1 },
 +};
 diff --git a/engines/scumm/room.cpp b/engines/scumm/room.cpp
 index 9145b896..e987df91 100644
@@ -34923,7 +35264,7 @@ index bd3c285c..3f201865 100644
  		runScript(VAR(VAR_ENTRY_SCRIPT), 0, 0, nullptr);
  	if (_ENCD_offs) {
 diff --git a/engines/scumm/script_v6.cpp b/engines/scumm/script_v6.cpp
-index e1e99d50..420a8456 100644
+index e1e99d50..4a1a0582 100644
 --- a/engines/scumm/script_v6.cpp
 +++ b/engines/scumm/script_v6.cpp
 @@ -1021,7 +1021,7 @@ void ScummEngine_v6::o6_cursorCommand() {
@@ -34935,7 +35276,16 @@ index e1e99d50..420a8456 100644
  		verbMouseOver(0);
  		break;
  	case SO_CURSOR_SOFT_OFF:		// Turn soft cursor off
-@@ -3019,6 +3019,7 @@ void ScummEngine_v6::o6_kernelGetFunctions() {
+@@ -2475,6 +2475,8 @@ void ScummEngine_v6::o6_systemOps() {
+ 		break;
+ 	case SO_QUIT:
+ 		_quitFromScriptCmd = true;
++		if (_rmWide)
++			ConfMan.setBool("remaster_again", true, Common::ConfigManager::kTransientDomain);
+ 		quitGame();
+ 		break;
+ 	default:
+@@ -3019,6 +3021,7 @@ void ScummEngine_v6::o6_kernelGetFunctions() {
  		// in Sam & Max use hard coded values for the maximum height and width.
  		// This causes problems in rooms (ie. Credits) where their values are
  		// lower, so we set result to zero if out of bounds.
@@ -35268,6 +35618,18 @@ index 356a3602..5a6a9632 100644
  	int _screenTop = 0;
  	bool _forceBannerVirtScreen = false;
  
+diff --git a/engines/scumm/scumm_v6.h b/engines/scumm/scumm_v6.h
+index 24677f5e..81de0c27 100644
+--- a/engines/scumm/scumm_v6.h
++++ b/engines/scumm/scumm_v6.h
+@@ -27,6 +27,7 @@
+ namespace Scumm {
+ 
+ class ScummEngine_v6 : public ScummEngine {
++	friend struct Story; // the remaster looks into the arrays of the scripts
+ protected:
+ 	enum ArrayType {
+ 		kBitArray = 1,
 diff --git a/engines/scumm/scumm_v7.h b/engines/scumm/scumm_v7.h
 index 0e5aa900..7130448d 100644
 --- a/engines/scumm/scumm_v7.h
@@ -35786,10 +36148,10 @@ index 00000000..09041a82
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..5e11e73e
+index 00000000..28a7fa8f
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,219 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -35879,7 +36241,8 @@ index 00000000..5e11e73e
 +	int face;                        ///< Who says it: index of g_faces, -1 nobody
 +	Figure figures[4];
 +	int numFigures;
-+	const byte *figureArt[10];       ///< Width, height, then coverage of every pixel
++	float handX, handY, handLight[3]; ///< Something that shines in somebody's hand, black for nothing
++	const byte *figureArt[11];       ///< Width, height, then coverage of every pixel
 +	float sight;                     ///< 1: this world is seen from the other side
 +	int numGlints;
 +	float night, storm, eclipse;     ///< The weather of New Game+, 0..1

@@ -41,8 +41,8 @@ Everybody should be at a safe distance now.
 Teraz wszyscy powinni być w bezpiecznej odległości.
 The shuttle sets off the charges. Tell them you are ready.
 Ładunki odpala prom. Powiedz im, że wszystko gotowe.
-Call Ken Borden with the Pen Ultimate and choose the picture of the explosive. Afterwards go to the crack in the asteroid.
-Wywołaj Kena Bordena przez Pen Ultimate i wybierz obrazek ładunku. Potem wejdź w szczelinę w asteroidzie.
+Fly back to the shuttle, all the way to the left. There call Ken Borden with the Pen Ultimate and choose the picture of the explosive. The way inside opens by itself.
+Wróć aż do promu, na sam lewy skraj. Tam wywołaj Kena Bordena przez Pen Ultimate i wybierz obrazek ładunku. Droga do środka otworzy się sama.
 @plates | 8 9 10 12 | B(25) && !B(37) | (S(106) == 1 || HAD(106)) && (S(107) == 1 || HAD(107)) && (S(108) == 1 || HAD(108)) && (S(109) == 1 || HAD(109))
 The walls of this tunnel are not as natural as they look.
 Ściany tego tunelu nie są tak naturalne, jak się wydają.
@@ -83,8 +83,8 @@ The device from the wreck is trying to tell you something.
 Urządzenie z wraku próbuje ci coś powiedzieć.
 It gets louder on the slope to the right of the platform.
 Odzywa się głośniej na zboczu na prawo od platformy.
-On the dirt ramp use the shovel on the small mound and take the bracelet.
-Na ziemnym zboczu użyj łopaty na małym kopczyku i weź bransoletę.
+On the dirt ramp use the device from the wreck. It points at a small mound: use the shovel on it and take the bracelet.
+Na ziemnym zboczu włącz urządzenie z wraku. Wskaże mały kopczyk: użyj na nim łopaty i weź bransoletę.
 @hole | 15 | B(37) && S(152) == 1 | S(121) == 1
 The lights wanted you to see a certain spot.
 Światła chciały, żebyś zobaczył pewne miejsce.
@@ -167,8 +167,8 @@ One door at the museum tram has only been jammed by an earthquake.
 Jedne z drzwi przy kolejce do muzeum zablokowało tylko trzęsienie ziemi.
 You cannot do it alone, but you are not alone any more.
 Sam nie dasz rady, ale nie jesteś już sam.
-With Brink beside you, use the shovel or the tusk on the weakened door at the museum tram station.
-Gdy Brink jest obok, użyj łopaty lub kła na nadwątlonych drzwiach na stacji kolejki muzealnej.
+With Brink beside you, use the tusk on the weakened door at the museum tram station.
+Gdy Brink jest obok, użyj kła na nadwątlonych drzwiach na stacji kolejki muzealnej.
 @canister | 29 82 108 | S(244) == 1 | HAD(559)
 There is more behind that door than light.
 Za tymi drzwiami jest coś więcej niż światło.
@@ -211,7 +211,7 @@ When water shoots up from the gap it can carry you. Make sure you can walk the n
 Gdy z przepaści tryska woda, może cię ponieść. Zadbaj, by następnym razem dało się przejść.
 Wait for the rumble and click the far side to be carried across. Then use the shovel on the boulder there to make a bridge.
 Zaczekaj na dudnienie i kliknij drugą stronę, a woda cię przeniesie. Potem użyj łopaty na głazie, żeby zrobić most.
-@planbridge | 61 59 | S(435) == 1 | !C(427, 32)
+@planbridge | 61 69 | S(435) == 1 && !C(426, 28) | !C(427, 32)
 Bridges of light once joined the islands.
 Wyspy łączyły kiedyś mosty ze światła.
 The device works only if its lens points the right way, and it needs a moment.
@@ -225,13 +225,13 @@ Look into the crevice next to the light bridge of the planetarium island.
 Zajrzyj do szczeliny obok świetlnego mostu na wyspie planetarium.
 Enter the crevice and take the blue rod. It belongs to the control room.
 Wejdź do szczeliny i weź niebieski pręt. Jest potrzebny w sterowni.
-@trap | 68 | S(435) == 1 && B(84) && !(S(438) == 2) | B(85)
+@trap | 68 | S(435) == 1 && B(84) && !B(86) && !(S(438) == 2) | B(85)
 A small thief is faster than you.
 Mały złodziej jest szybszy od ciebie.
 The remains near the caves are parts of a trap: ribs, a rod, a dowel and a pole with a hook.
 Szczątki przy norach to części pułapki: żebra, pręt, kołek i drążek z hakiem.
-Use the dowel on the small round hole, take the pin from the pole, put the rib cage on the trap and hold it with the rod. Then scare the critter from one hole until it runs under the cage.
-Włóż kołek w mały okrągły otwór, zdejmij pręt z drążka, połóż na pułapce klatkę piersiową i podeprzyj ją prętem. Potem płosz stworka z nor, aż wpadnie pod klatkę.
+Put the dowel into the small hole of the wheel. Free the pole, take it and touch the pin. Hang the rib cage on the hook, put the rod under it. Touch a hole: the critter comes out and sits by the wheel. Walk up to it from the left, along the wall behind the wheel. If it hides, try again.
+Włóż kołek w mały otwór koła. Uwolnij drążek, weź go i dotknij kołka. Zawieś na haku klatkę żebrową i podeprzyj ją prętem. Dotknij nory: stworek wyjdzie i siądzie przy kole. Podejdź do niego z lewej, wzdłuż ściany za kołem. Jeśli się schowa, spróbuj jeszcze raz.
 @collar | 68 | B(85) && !(S(438) == 2) | B(86)
 The critter would lead you to its treasures if you could follow it.
 Stworek zaprowadziłby cię do swoich skarbów, gdybyś umiał za nim pójść.
@@ -246,14 +246,14 @@ Its cave is too narrow for you, but not for your shovel. The device shows where 
 Jego jaskinia jest dla ciebie za wąska, ale nie dla łopaty. Urządzenie pokaże, gdzie kopać.
 Use the shovel on the cave. Inside use the tracking device to find the spot, dig there with the shovel and take the machine part.
 Użyj łopaty na jaskini. W środku znajdź miejsce urządzeniem namierzającym, kop tam łopatą i weź część maszyny.
-@panel | 68 | S(438) == 2 | S(467) == 1 || HAD(447)
+@panel | 68 | S(438) == 2 && HAD(439) | S(467) == 0 || HAD(447)
 Now the door can be repaired.
 Teraz można naprawić drzwi.
 A panel needs its part, its cover and somebody to press it.
 Panel potrzebuje swojej części, pokrywy i kogoś, kto go naciśnie.
 Use the machine part on the panel beside the door, then the cover, then touch the panel.
 Użyj części maszyny na panelu obok drzwi, potem pokrywy, a potem dotknij panelu.
-@dome | 65 67 | HAD(439) && (S(467) == 1 || B(91)) | HAD(447) && HAD(449) && HAD(452)
+@dome | 65 67 | HAD(439) && (S(467) == 0 || B(91)) | HAD(447) && HAD(449) && HAD(452)
 The dome has been waiting for visitors for a very long time.
 Kopuła bardzo długo czekała na gości.
 Three things in it can be taken along.
@@ -265,15 +265,15 @@ The faint light shows this world and its moons. The scepters move them.
 Słabe światło pokazuje ten świat i jego księżyce. Berła je poruszają.
 Something special happens when both moons stand in one line with the planet.
 Coś niezwykłego dzieje się, gdy oba księżyce staną w jednej linii z planetą.
-Use a scepter on the faint light. Bring the large moon to the upper right of the planet, about two o'clock, and the small moon right in front of it, so that you see an eclipse. The button on the wall opens the door again.
-Użyj berła na słabym świetle. Ustaw duży księżyc w prawym górnym rogu planety, mniej więcej na godzinie drugiej, a mały dokładnie przed nim, aż zobaczysz zaćmienie. Przycisk na ścianie znów otwiera drzwi.
+Use a scepter on the faint light. The gold scepter moves the large moon: bring it to the upper right of the planet, about two o'clock. The silver one moves the small moon: put it close to the large moon, on the side of the planet. The button on the wall opens the door again.
+Użyj berła na słabym świetle. Złote berło przesuwa duży księżyc: ustaw go w prawym górnym rogu planety, mniej więcej na godzinie drugiej. Srebrne przesuwa mały: postaw go tuż przy dużym, od strony planety. Przycisk na ścianie znów otwiera drzwi.
 @control | 23 25 26 100 | B(39) && HAD(855) | B(160)
 There is a command center behind the airlock below the nexus.
 Za śluzą pod węzłem jest centrum dowodzenia.
 Its panel is dead because a piece is missing: long, blue, found in a crevice.
 Jego panel nie działa, bo brakuje w nim części: długiej, niebieskiej, z szczeliny.
-Go down the ramp, press the airlock button until the way is free, and use the blue rod on the glowing panel.
-Zejdź rampą, naciskaj przycisk śluzy, aż droga będzie wolna, i użyj niebieskiego pręta na świecącym panelu.
+Go through the dark tunnel beside the ramp. Press the outer button of the airlock, go in, and press the inner button twice: it closes one side and opens the other. Use the blue rod on the glowing panel.
+Przejdź przez ciemny tunel obok rampy. Naciśnij zewnętrzny przycisk śluzy, wejdź do środka i dwa razy naciśnij wewnętrzny: zamknie jedną stronę i otworzy drugą. Użyj niebieskiego pręta na świecącym panelu.
 @tram | 26 100 | B(160) | B(148)
 One of the five trams still has no power.
 Jedna z pięciu kolejek wciąż nie ma zasilania.
@@ -295,7 +295,7 @@ A hole in the wall has the size of a crystal.
 Otwór w ścianie ma rozmiar kryształu.
 Use the blue crystal from the power room on the hole in the wall of the tomb.
 Użyj niebieskiego kryształu z maszynowni na otworze w ścianie grobowca.
-@tombbridge | 56 59 | S(177) == 1 && B(148) | !C(394, 32)
+@tombbridge | 56 59 | S(177) == 1 && B(148) && !C(395, 28) | !C(394, 32)
 This island also has a light bridge.
 Ta wyspa też ma świetlny most.
 Go up from the tram. Lens and switch work as they do elsewhere.
@@ -316,11 +316,25 @@ The green rod has it.
 Zna go zielony pręt.
 Set the four shapes of the green rod on the repaired panel.{code 344 457}
 Ustaw na naprawionym panelu cztery kształty z zielonego pręta.{code 344 457}
-@mapbridge | 49 51 85 | S(173) == 1 | !C(367, 32)
-This light bridge is broken inside.
-Ten świetlny most jest uszkodzony w środku.
-Open its panel. The light must reach the red, green and blue crystals at the same time, and every prism has a part in it.
-Otwórz jego panel. Światło musi jednocześnie dotrzeć do czerwonego, zielonego i niebieskiego kryształu, a każdy pryzmat ma w tym udział.
+@mapbridge | 49 51 | S(173) == 1 && !C(368, 28) | !C(367, 32)
+Behind the map room stands another light bridge device.
+Za salą mapy stoi kolejne urządzenie świetlnego mostu.
+The lens decides where the light goes. The switch needs a moment.
+Soczewka decyduje, dokąd pójdzie światło. Przełącznik potrzebuje chwili.
+At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works.
+Przy dziwnym urządzeniu przytrzymaj przełącznik. Jeśli most nie powstaje, wyjdź, obróć raz soczewkę i spróbuj znowu. Zadziała najpóźniej po trzecim obrocie.
+@mubridge | 31 35 | B(61) && !C(253, 28) | !C(252, 32)
+The device in front of the museum belongs to a light bridge.
+Urządzenie przed muzeum należy do świetlnego mostu.
+The lens decides where the light goes. The switch needs a moment.
+Soczewka decyduje, dokąd pójdzie światło. Przełącznik potrzebuje chwili.
+At the strange device hold the switch down. If no bridge forms, leave it, turn the lens once and try again. After three turns at most it works.
+Przy dziwnym urządzeniu przytrzymaj przełącznik. Jeśli most nie powstaje, wyjdź, obróć raz soczewkę i spróbuj znowu. Zadziała najpóźniej po trzecim obrocie.
+@prisms | 31 49 56 61 85 | (C(253, 28) && C(252, 32)) || (C(368, 28) && C(367, 32)) || (C(395, 28) && C(394, 32)) || (C(426, 28) && C(427, 32)) | (C(253, 28) && !C(252, 32)) || (C(368, 28) && !C(367, 32)) || (C(395, 28) && !C(394, 32)) || (C(426, 28) && !C(427, 32))
+The last of the light bridges is broken inside.
+Ostatni ze świetlnych mostów jest uszkodzony w środku.
+Open the panel beside the device. The light must reach the red, green and blue crystals at the same time, and every prism has a part in it.
+Otwórz panel obok urządzenia. Światło musi jednocześnie dotrzeć do czerwonego, zielonego i niebieskiego kryształu, a każdy pryzmat ma w tym udział.
 Starting from the untouched panel touch the source 3 times, the lower left prism 3 times, the upper right prism once and the upper left prism 3 or 4 times, until all crystals glow. Then turn the lens if needed and hold the switch.
 Na nietkniętym panelu dotknij źródła 3 razy, lewego dolnego pryzmatu 3 razy, prawego górnego raz, a lewego górnego 3 lub 4 razy, aż zaświecą wszystkie kryształy. Potem w razie potrzeby obróć soczewkę i przytrzymaj przełącznik.
 @maproom | 37 38 40 42 48 80 | S(173) == 1 | B(78)
@@ -335,8 +349,8 @@ The tomb has a skylight that will not stay open.
 Grobowiec ma świetlik, który nie chce pozostać otwarty.
 A loose stone in the floor opens it. Outside, dirt covers what it opens.
 Otwiera go luźny kamień w podłodze. Na zewnątrz ziemia zakrywa to, co się otwiera.
-Walk around in the tomb until you find the loose stone and jam it with the metal rod from the trap. Then go outside and clear the dirt with the shovel.
-Chodź po grobowcu, aż znajdziesz luźny kamień, i zablokuj go metalowym prętem z pułapki. Potem wyjdź na zewnątrz i usuń ziemię łopatą.
+Walk around in the tomb until you find the loose stone and jam it with the metal rod from the trap. Then go outside and touch the glowing dirt with your bare hands; the shovel could break the lens.
+Chodź po grobowcu, aż znajdziesz luźny kamień, i zablokuj go metalowym prętem z pułapki. Potem wyjdź na zewnątrz i dotknij świecącej ziemi gołymi rękami; łopata mogłaby zniszczyć soczewkę.
 @statue | 55 58 65 67 | S(388) == 2 | B(179)
 The lens waits for a light from the sky.
 Soczewka czeka na światło z nieba.
@@ -372,14 +386,21 @@ He hides in a cave on the tomb island with everything he cares about. The creatu
 Ukrywa się w jaskini na wyspie grobowca ze wszystkim, na czym mu zależy. Stworzenia pod sufitem nie znoszą światła.
 In the cave behind the tomb island's bridge use the flashlight on the bat creatures. While Brink runs from them, take his crystal stash. He will help you to get it back.
 W jaskini za mostem na wyspie grobowca użyj latarki na nietoperzach. Gdy Brink będzie przed nimi uciekał, zabierz jego kryształy. Pomoże ci, żeby je odzyskać.
-@rock | 39 41 43 44 | V(315) == 12 && B(111) | S(357) >= 1
+@pass | 39 44 | V(315) == 12 && B(111) | B(73) || S(357) >= 1
+The monster never lets two people out of its sight at once. Or does it?
+Potwór nie spuszcza z oka dwóch osób naraz. A może jednak?
+One of you has to be loud while the other one walks by.
+Jeden z was musi hałasować, a drugi przejdzie obok.
+In the nest talk to Brink and choose the picture of the monster. He keeps it busy, and Low slips through to the falls.
+W gnieździe porozmawiaj z Brinkiem i wybierz obrazek potwora. On go zajmie, a Low przemknie do wodospadu.
+@rock | 41 43 44 | V(315) == 12 && B(73) | S(357) >= 1
 The monster is strong, but so is water.
 Potwór jest silny, ale woda też.
 A grate in the nest is connected with the waterfall above it.
 Krata w gnieździe łączy się z wodospadem nad nim.
-Go through the nest to the falls and up to their source. Push the rock there, so that the water runs to the grate.
-Idź przez gniazdo do wodospadu i w górę do jego źródła. Popchnij tam głaz, żeby woda popłynęła do kraty.
-@monster | 39 43 44 | V(315) == 12 && S(357) >= 1 | B(73)
+Go from the falls up to their source. Push the rock there, so that the water runs to the grate.
+Idź od wodospadu w górę, do jego źródła. Popchnij tam głaz, żeby woda popłynęła do kraty.
+@monster | 39 43 44 | V(315) == 12 && S(357) >= 1 | B(76) || V(315) == 13
 There is pressure behind the grate now.
 Za kratą jest teraz ciśnienie.
 Maggie can reach the grate. Brink can annoy the monster. You must tell them.
@@ -421,7 +442,7 @@ In the nexus an alcove with a triangle waits for four of them.
 W węźle na cztery takie czeka wnęka z trójkątem.
 Use the four metal plates on the alcove in the nexus. If one does not fit, try another place.
 Użyj czterech metalowych płyt na wnęce w węźle. Jeśli któraś nie pasuje, spróbuj w innym miejscu.
-@lab | 23 70 73 74 81 | S(176) == 1 | B(115)
+@lab | 23 70 73 74 81 | S(176) == 1 | B(115) && T(499)
 The last door leads to the heart of it all.
 Ostatnie drzwi prowadzą do serca wszystkiego.
 Take the tram behind it.
@@ -435,13 +456,13 @@ Climb above the laboratory. Somebody has built a home on the lens.
 Wejdź nad laboratorium. Ktoś założył sobie dom na soczewce.
 Follow the path up from the laboratory, kick the nest off the lens, turn the lens if needed and hold the switch.
 Idź ścieżką w górę od laboratorium, zrzuć gniazdo z soczewki, w razie potrzeby obróć ją i przytrzymaj przełącznik.
-@creator | 46 89 | B(115) | HAD(891)
+@creator | 46 89 | B(115) && T(499) | HAD(891)
 The inventor of the machine is not beyond asking.
 Wynalazcę maszyny wciąż można zapytać.
 You need a life crystal, the pyramid and somebody who speaks his language.
 Potrzebujesz kryształu życia, piramidy i kogoś, kto zna jego język.
-With Maggie go to the pyramid under the tomb and use a glowing crystal on the dead creature. Ask about the alien device, then about the missing part, and take the engraving. More crystals are in the chamber near the museum tram.
-Idź z Maggie do piramidy pod grobowcem i użyj świecącego kryształu na martwej istocie. Zapytaj o urządzenie, potem o brakującą część, i weź grawerunek. Więcej kryształów jest w komorze przy kolejce muzealnej.
+With Maggie go to the pyramid under the tomb, open its panel with the engraved rod from the wreck again and use a glowing crystal on the dead creature. Ask about the alien device, then about the green part that joins the row of pictures, until he gives you an engraving. Take it. More crystals are in the chamber near the museum tram.
+Idź z Maggie do piramidy pod grobowcem, znów otwórz jej panel grawerowanym prętem z wraku i użyj świecącego kryształu na martwej istocie. Pytaj o obce urządzenie, a potem o zieloną część, która pojawi się wśród obrazków, aż da ci grawerunek. Weź go. Więcej kryształów jest w komorze przy kolejce muzealnej.
 @mapcode | 40 48 | HAD(891) && !HAD(171) | !C(171, 32) || HAD(171)
 The engraving shows shapes again.
 Grawerunek znów przedstawia kształty.
@@ -461,8 +482,8 @@ You have what the console is missing.
 Masz to, czego brakuje w konsoli.
 Go back to the laboratory.
 Wróć do laboratorium.
-In the laboratory of the cathedral spire use the eye part on the gap in the console. The two slots beside it take life crystals.
-W laboratorium iglicy katedry użyj części Oka na luce w maszynie. Dwa gniazda obok są na kryształy życia.
+In the laboratory of the cathedral spire use the eye part on the gap in the console. Then talk to Maggie and choose the picture of the machine. She will help only when all five light bridges stand.
+W laboratorium iglicy katedry użyj części Oka na luce w maszynie. Potem porozmawiaj z Maggie i wybierz obrazek maszyny. Pomoże dopiero, gdy stoi wszystkie pięć świetlnych mostów.
 @relic | 57 105 | B(116) | C(5, 12)
 There is only one man left who has crystals.
 Został tylko jeden człowiek, który ma kryształy.
@@ -470,20 +491,20 @@ He has built a machine that lacks the same part as yours.
 Zbudował maszynę, w której brakuje tej samej części co w twojej.
 Take the eye part out of the console and go to Brink's cave on the tomb island. Show him the part and use it on the slot of his machine. Take the two crystals, then the part.
 Wyjmij część Oka z konsoli i idź do jaskini Brinka na wyspie grobowca. Pokaż mu ją i użyj na otworze jego maszyny. Weź dwa kryształy, a potem część.
-@machine | 73 74 | C(5, 12) | B(120)
+@machine | 73 74 | B(116) && C(5, 12) | B(120)
 Everything is in your hands now.
 Teraz masz wszystko w rękach.
 One part, two crystals, one console.
 Jedna część, dwa kryształy, jedna konsola.
-In the laboratory put the eye part into the gap and a life crystal into each of the two slots.
-W laboratorium włóż część Oka w lukę w maszynie, a w każde z dwóch gniazd kryształ życia.
+In the laboratory put the eye part into the gap and a life crystal into each of the two slots. Then talk to Maggie and choose the picture of the machine.
+W laboratorium włóż część Oka w lukę w maszynie, a w każde z dwóch gniazd kryształ życia. Potem porozmawiaj z Maggie i wybierz obrazek maszyny.
 @dog | 73 75 76 | B(120) | B(236)
 You can take a crystal to Maggie or keep your promise. Both ways lead on.
 Możesz użyć kryształu na Maggie albo dotrzymać obietnicy. Obie drogi prowadzą dalej.
 At the bridge the inventor has left a last guard. It can only stand where there is light.
 Przy moście wynalazca zostawił ostatniego strażnika. Może stać tylko tam, gdzie jest światło.
-Step onto the light bridge above the laboratory. When the creature comes, go back to the strange device and push the switch, so that the bridge vanishes under it.
-Wejdź na świetlny most nad laboratorium. Gdy zjawi się stwór, wróć do dziwnego urządzenia i naciśnij przełącznik, żeby most zniknął mu spod łap.
+Step onto the light bridge above the laboratory. When the creature chases you back, touch the strange device at once and push the switch, so that the bridge vanishes under it. You have about half a minute. If you are too late, form the bridge and try again.
+Wejdź na świetlny most nad laboratorium. Gdy stwór cię odgoni, od razu dotknij dziwnego urządzenia i naciśnij przełącznik, żeby most zniknął mu spod łap. Masz około pół minuty. Jeśli nie zdążysz, uformuj most i spróbuj jeszcze raz.
 @eye | 75 76 77 78 91 | B(236) | false
 Nothing stands between you and the Eye any more.
 Nic już nie stoi między tobą a Okiem.
@@ -562,3 +583,10 @@ Three loose pages wait where she had to wait herself.
 Trzy luźne kartki czekają tam, gdzie i ona musiała czekać.
 One lies outside the museum, among the tall pillars above the water, one inside in the dark room with the glowing displays, and one in the command center below the nexus.
 Jedna leży przed muzeum, wśród wysokich filarów nad wodą, druga w środku, w ciemnej sali ze świecącymi ekspozycjami, a trzecia w centrum dowodzenia pod węzłem.
+@plus_painter | 75 | V(500) == 1 && V(518) == 0 && (V(501) & 4096) && !(V(514) & 32) | false
+Whoever wrote on all these walls must have kept her brushes somewhere.
+Ktoś, kto zapisał te wszystkie ściany, musiał gdzieś trzymać pędzle.
+There is a stair in the pyramid that you have not taken yet.
+W piramidzie są schody, którymi jeszcze nie szedłeś.
+Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter.
+W piramidzie dotknij światła w pobliżu ostatniego wspomnienia. Na dole obejrzyj ścianę i puste miejsce, a potem porozmawiaj z malarką.

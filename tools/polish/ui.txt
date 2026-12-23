@@ -334,7 +334,7 @@ The light opens. That must be the morning.|Światło się otwiera. To musi być 
 A name. As a question: who are you, what are you called?|Imię. Jako pytanie: kim jesteś, jak masz na imię?
 Not a word. A boy.|To nie słowo. To chłopiec.
 Loose pages found: %d of 3. She lost them where she had to wait for somebody.|Znalezione luźne kartki: %d z 3. Gubiła je tam, gdzie musiała na kogoś czekać.
-Chapters seen: %d of 7. Endings seen: %d of 6.|Poznane rozdziały: %d z 7. Poznane zakończenia: %d z 6.
+Chapters seen: %d of 8. Endings seen: %d of 6.|Poznane rozdziały: %d z 8. Poznane zakończenia: %d z 6.
 Getting the portraits from your copy of the game...|Pobieram portrety z twojej kopii gry...
 Ken Borden|Ken Borden
 Movie picture|Obraz filmów
@@ -353,3 +353,14 @@ Footsteps|Kroki
 On rock, gravel, metal and wet stone.|Na skale, żwirze, metalu i mokrym kamieniu.
 Clear voices|Wyraźne głosy
 Takes the boom and the hiss out of the recordings of 1995 and evens out loud and quiet lines.|Usuwa dudnienie i szum z nagrań z 1995 roku oraz wyrównuje głośne i ciche kwestie.
+The Last Row|Ostatni rząd
+Boston Low, below the pyramid.|Boston Low, pod piramidą.
+The painted wall|Malowana ściana
+Brushes|Pędzle
+The empty place|Puste miejsce
+The painter|Malarka
+A stair behind the wall|Schody za ścianą
+The last row|Ostatni rząd postaci
+One is missing there. You have a pen that writes on everything.|Kogoś tam brakuje. Masz pióro, które pisze na wszystkim.
+Draw her into the empty place|Narysuj ją w pustym miejscu
+Leave it open|Zostaw je puste

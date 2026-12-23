@@ -12,10 +12,10 @@ for i,w in who.items():
     if str(i) not in C: print('no recording yet',i,w) if i%20==0 else None; continue
     f,s,e=C[str(i)]; fl=(GHOST if w=='G' else ALIEN if w in 'KCOUW' else 'highpass=f=80,')+'loudnorm=I=-19:TP=-2:LRA=9,aresample=%d,aformat=sample_fmts=s16'%SR
     x=subprocess.run(['ffmpeg','-loglevel','error','-ss',str(s),'-t',str(e-s),'-i','/home/claude/work/plus/raw/%s.mp3'%f,'-filter_complex',fl,'-f','s16le','-ac','1','-'],capture_output=True); assert not x.stderr,x.stderr
-    a=np.frombuffer(x.stdout,np.int16).astype(float); g=np.where(np.abs(a)>250)[0]; a=a[max(0,g[0]-1200):g[-1]+(9000 if w in 'KCGOUW' else 3600)]; n=min(400,len(a)); a[:n]*=np.linspace(0,1,n); a[-2400:]*=np.linspace(1,0,2400); B[i+100 if i>=100 else i]=wav(a.astype(np.int16).tobytes())
+    a=np.frombuffer(x.stdout,np.int16).astype(float); g=np.where(np.abs(a)>250)[0]; a=a[max(0,g[0]-1200):g[-1]+(9000 if w in 'KCGOUW' else 3600)]; n=min(400,len(a)); a[:n]*=np.linspace(0,1,n); a[-2400:]*=np.linspace(1,0,2400); B[i+800 if i>=205 else i+100 if i>=100 else i]=wav(a.astype(np.int16).tobytes())
 for k,x in S.items(): B[k]=wav((np.clip(x,-1,1)*32000).astype(np.int16).tobytes())
 B[300]=open('/home/claude/work/plus/figures2.bin','rb').read(); B[400]=open('/home/claude/work/plus/room.bin','rb').read()
-for k in (121,122):
+for k in (121,122,123):
     f='/home/claude/work/nowa/place%d.bin'%k
     if os.path.exists(f): B[280+k]=open(f,'rb').read()
 for k in range(500,505):
