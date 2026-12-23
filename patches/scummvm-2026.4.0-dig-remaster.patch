@@ -512,10 +512,10 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..4f5b5357
+index 00000000..0ef50aad
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,922 @@
+@@ -0,0 +1,940 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -543,7 +543,7 @@ index 00000000..4f5b5357
 +	"varying vec2 uv;\n"
 +	"void main() { gl_FragColor = texture2D(tex, uv) * alpha; }\n";
 +
-+enum LabelStyle { kStyleTag, kStyleCaption, kStyleToast };
++enum LabelStyle { kStyleTag, kStyleCaption, kStyleToast, kStyleName };
 +
 +// Amber on deep blue-black, taken from the mood of the game's own interface.
 +static const byte kInk[3] = { 255, 226, 178 }, kPaper[3] = { 12, 14, 22 }, kLine[3] = { 226, 142, 60 };
@@ -566,7 +566,7 @@ index 00000000..4f5b5357
 +	{ "F1", "L3", "This page" },
 +	{ "F6 / F7", "", "Quick save / quick load" },
 +	{ "F2", "", "Movies 16:9 or 4:3, narrow places" },
-+	{ "F8 / F12", "", "Large subtitles / names under the cursor" },
++	{ "F8 / F12", "", "Size of subtitles / names under the cursor" },
 +	{ "F9 / F10", "", "Graphics style / lighting, shadows, particles" },
 +	{ "F11", "", "Remastered sound" },
 +	{ "Alt + Enter", "", "Window / full screen" },
@@ -580,9 +580,10 @@ index 00000000..4f5b5357
 +	delete _small;
 +	delete _normal;
 +	delete _large;
++	delete _fine;
 +	delete _serif;
 +	delete _serifBig;
-+	_small = _normal = _large = _serif = _serifBig = nullptr;
++	_small = _normal = _large = _fine = _serif = _serifBig = nullptr;
 +}
 +
 +void RemasterHud::contextLost(bool contextStillValid) {
@@ -618,6 +619,7 @@ index 00000000..4f5b5357
 +		_small = Graphics::loadTTFFontFromArchive("NotoSans-Regular.ttf", MAX(12, windowH / 48));
 +		_normal = Graphics::loadTTFFontFromArchive("NotoSans-Bold.ttf", MAX(12, windowH / 46));
 +		_large = Graphics::loadTTFFontFromArchive("NotoSans-Bold.ttf", MAX(16, windowH / 26));
++		_fine = Graphics::loadTTFFontFromArchive("NotoSans-Bold.ttf", MAX(13, windowH / 38));
 +		_serif = Graphics::loadTTFFontFromArchive("LiberationSerif-Bold.ttf", MAX(14, windowH / 25));
 +		_serifBig = Graphics::loadTTFFontFromArchive("LiberationSerif-Bold.ttf", MAX(18, windowH / 15));
 +#endif
@@ -701,8 +703,10 @@ index 00000000..4f5b5357
 +	}
 +};
 +
-+const RemasterHud::Label &RemasterHud::label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth) {
-+	const Common::String key = Common::String::format("%d|", style) + text;
++const RemasterHud::Label &RemasterHud::label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth, const byte *ink) {
++	if (!ink)
++		ink = kInk;
++	const Common::String key = Common::String::format("%d|%d|%02x%02x%02x|", style, font->getFontHeight(), ink[0], ink[1], ink[2]) + text;
 +	LabelMap::iterator it = _labels.find(key);
 +	if (it != _labels.end()) {
 +		it->_value.used = g_system->getMillis(true);
@@ -714,13 +718,15 @@ index 00000000..4f5b5357
 +	const int w = textW + 2 * padX + 2, h = lines.size() * lh + 2 * padY;
 +	Canvas c(w, h);
 +	const int cut = MAX(2, _height / 400); // stepped corners, like the pixels around it
-+	c.box(cut, 0, w - cut, h, kPaper, style == kStyleCaption ? 0.72f : 0.80f);
-+	c.box(0, cut, cut, h - cut, kPaper, 0.72f);
-+	c.box(w - cut, cut, w, h - cut, kPaper, 0.72f);
-+	if (style != kStyleCaption)
-+		c.box(cut, h - cut, w - cut, h, kLine, 0.9f);
++	if (style != kStyleName) {
++		c.box(cut, 0, w - cut, h, kPaper, style == kStyleCaption ? 0.55f : 0.80f);
++		c.box(0, cut, cut, h - cut, kPaper, style == kStyleCaption ? 0.55f : 0.72f);
++		c.box(w - cut, cut, w, h - cut, kPaper, style == kStyleCaption ? 0.55f : 0.72f);
++		if (style != kStyleCaption)
++			c.box(cut, h - cut, w - cut, h, kLine, 0.9f);
++	}
 +	for (uint i = 0; i < lines.size(); i++)
-+		c.text(font, lines[i], padX, padY + i * lh, textW + 2, kInk, Graphics::kTextAlignCenter, style == kStyleCaption);
++		c.text(font, lines[i], padX, padY + i * lh, textW + 2, ink, Graphics::kTextAlignCenter, style == kStyleCaption || style == kStyleName);
 +	_labels[key] = upload(c.rgba, w, h);
 +	return _labels[key];
 +}
@@ -1320,13 +1326,13 @@ index 00000000..4f5b5357
 +	}
 +	const float toastAge = (int32)(now - rs.toastTime) / 1000.0f;
 +	const float toast = (rs.toast[0] && toastAge > 0 && toastAge < 2.4f) ? CLIP(MIN(toastAge * 8, (2.4f - toastAge) * 3), 0.0f, 1.0f) : 0.0f;
-+	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.story[0] && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
++	if (_hotFade <= 0 && _hoverFade <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open) {
 +		if (_menuFade > 0)
 +			_scene.release(true);
 +		_menuFade = 0;
 +		return;
 +	}
-+	if (!setup(windowH) || !_small || !_normal || !_large || !_serif || !_serifBig)
++	if (!setup(windowH) || !_small || !_normal || !_large || !_fine || !_serif || !_serifBig)
 +		return;
 +	_winW = windowW;
 +	_winH = windowH;
@@ -1416,13 +1422,25 @@ index 00000000..4f5b5357
 +				ty = y + 11 * sy;
 +			blit(l, CLIP<float>(x - l.w / 2, 4, windowW - l.w - 4), ty, _hoverFade);
 +		}
++		float bottom = windowH - windowH / 28.0f;
++		if (rs.sentence[0]) {
++			const Label l = label(rs.sentence, _fine, kStyleName, windowW * 8 / 10);
++			bottom -= l.h;
++			blit(l, (windowW - l.w) / 2, bottom, 1);
++			bottom -= windowH / 200.0f;
++		}
 +		if (rs.caption[0] || rs.story[0]) {
-+			const Label l = label(rs.caption[0] ? rs.caption : rs.story, _large, kStyleCaption, MIN(windowW * 9 / 10 - (rs.caption[0] ? 0 : windowH / 5), windowH * 14 / 10));
++			const bool large = rs.subtitles == Remaster::kSubtitlesLarge;
++			byte ink[3] = { kInk[0], kInk[1], kInk[2] };
++			if (rs.caption[0] && rs.captionColor[0] + rs.captionColor[1] + rs.captionColor[2] > 90)
++				for (int k = 0; k < 3; k++) // whoever speaks keeps his colour, a little paler
++					ink[k] = (rs.captionColor[k] * 5 + 255 * 3) / 8;
++			const Label l = label(rs.caption[0] ? rs.caption : rs.story, large ? _large : _fine, kStyleCaption, MIN(windowW * 9 / 10 - (rs.caption[0] ? 0 : windowH / 5), windowH * (large ? 14 : 11) / 10), ink);
 +			const Label *who = rs.caption[0] ? nullptr : face(rs.face, windowH * 17 / 100);
 +			const int room = who ? who->w + windowH / 60 : 0; // the portrait stands to the left of what is said
-+			blit(l, (windowW - l.w + room) / 2, windowH - l.h - windowH / 18, 1);
++			blit(l, (windowW - l.w + room) / 2, MIN<float>(bottom, windowH - windowH / 18) - l.h, 1);
 +			if (who)
-+				blit(*who, (windowW - l.w - room) / 2, windowH - who->h - windowH / 18, 1);
++				blit(*who, (windowW - l.w - room) / 2, MIN<float>(bottom, windowH - windowH / 18) - who->h, 1);
 +		}
 +	}
 +
@@ -1440,7 +1458,7 @@ index 00000000..4f5b5357
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..dcc623ea
+index 00000000..f855a2d3
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
 @@ -0,0 +1,82 @@
@@ -1462,7 +1480,7 @@ index 00000000..dcc623ea
 +
 +class RemasterHud {
 +public:
-+	RemasterHud() : _height(0), _program(0), _small(nullptr), _normal(nullptr), _large(nullptr), _hotFade(0), _hoverFade(0), _last(0), _panelTex(nullptr) {}
++	RemasterHud() : _height(0), _program(0), _small(nullptr), _normal(nullptr), _large(nullptr), _fine(nullptr), _hotFade(0), _hoverFade(0), _last(0), _panelTex(nullptr) {}
 +	~RemasterHud() { freeFonts(); }
 +
 +	void contextLost(bool contextStillValid);
@@ -1481,7 +1499,7 @@ index 00000000..dcc623ea
 +	/** Free pictures that were not used for @p age ms. */
 +	void forget(uint32 age, const char *prefix);
 +	bool setup(int windowH);
-+	const Label &label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth);
++	const Label &label(const Common::String &text, const Graphics::Font *font, int style, int maxWidth, const byte *ink = nullptr);
 +	const Label &panel(int windowW, int windowH);
 +	const Label &marker();
 +	/** One of those who are only seen from the other side. */
@@ -1505,7 +1523,7 @@ index 00000000..dcc623ea
 +	int _height, _winW, _winH;
 +	GLuint _program;
 +	GLint _uRect, _uAlpha, _uTex;
-+	Graphics::Font *_small, *_normal, *_large;
++	Graphics::Font *_small, *_normal, *_large, *_fine;
 +	float _hotFade, _hoverFade;
 +	uint32 _last;
 +	Common::String _lastHover;
@@ -25248,10 +25266,10 @@ index 00000000..9e7396f6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..537eda48
+index 00000000..d8cb1c77
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,513 @@
+@@ -0,0 +1,588 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "remaster_nn.h"
 +
@@ -25311,6 +25329,7 @@ index 00000000..537eda48
 +	int x, y;
 +	FramePtr frame;
 +	int place;
++	int px, py;
 +};
 +
 +static std::mutex g_mutex;
@@ -25319,6 +25338,7 @@ index 00000000..537eda48
 +static std::vector<std::thread> g_threads;
 +static bool g_quit = false, g_running = false, g_gpu = false;
 +static ncnn::Net *g_net = nullptr;
++static ncnn::Net *g_spare = nullptr; // on the processor, for what the graphics card gets wrong
 +static std::string g_desc = "off";
 +
 +static std::list<uint64_t> g_lru;
@@ -25417,7 +25437,7 @@ index 00000000..537eda48
 +	return t;
 +}
 +
-+static void workerCPU() {
++static void workerCPU(const ncnn::Net *net) {
 +	std::vector<uint8_t> in, out;
 +	for (;;) {
 +		Job job;
@@ -25431,7 +25451,7 @@ index 00000000..537eda48
 +		}
 +		const int w = kTileW + 2 * kPad, h = kTileH + 2 * kPad;
 +		grab(*job.frame, job.x - kPad, job.y - kPad, w, h, in);
-+		if (!infer(*g_net, in.data(), w, h, out))
++		if (!infer(*net, in.data(), w, h, out))
 +			continue;
 +		TilePtr t = cut(out, w, kPad, kPad, job);
 +		std::lock_guard<std::mutex> lock(g_mutex);
@@ -25440,46 +25460,100 @@ index 00000000..537eda48
 +	}
 +}
 +
-+// A graphics card is faster with few large pieces than with many small ones.
++/** The network adds detail, it never changes how bright or how coloured a place is on average.
++ *  A graphics driver that miscalculates does. */
++static bool plausible(const Tile &t) {
++	static const int kBlock = 8;
++	int bad = 0;
++	for (int by = 0; by < kTileH; by += kBlock)
++		for (int bx = 0; bx < kTileW; bx += kBlock) {
++			int src[3] = { 0, 0, 0 }, out[3] = { 0, 0, 0 };
++			for (int y = by; y < by + kBlock; y++) {
++				const uint8_t *a = &t.src[((y + kPad) * kSrcW + bx + kPad) * 4];
++				for (int x = 0; x < kBlock; x++, a += 4)
++					for (int c = 0; c < 3; c++)
++						src[c] += a[c];
++			}
++			for (int y = by * kS + 1; y < (by + kBlock) * kS; y += 2) {
++				const uint8_t *a = &t.px[(y * kTileW * kS + bx * kS) * 4];
++				for (int x = 0; x < kBlock * kS; x += 2, a += 8)
++					for (int c = 0; c < 3; c++)
++						out[c] += a[c];
++			}
++			for (int c = 0; c < 3; c++)
++				if (abs(src[c] / (kBlock * kBlock) - out[c] / (kBlock * kBlock * kS * kS / 4)) > 22) {
++					bad++;
++					break;
++				}
++		}
++	return bad < 3;
++}
++
++// A graphics card is faster with few large pieces than with many small ones. All pieces have the
++// same size, the one that was compared with the processor at the start.
++static const int kBlockX = 4, kBlockY = 3;
++static const int kBlockW = kBlockX * kTileW + 2 * kPad, kBlockH = kBlockY * kTileH + 2 * kPad;
++
 +static void workerGPU() {
 +	std::vector<uint8_t> in, out;
++	int wrong = 0;
 +	for (;;) {
-+		std::deque<Job> jobs;
++		std::vector<Job> jobs;
 +		{
 +			std::unique_lock<std::mutex> lock(g_mutex);
 +			g_wake.wait(lock, [] { return g_quit || !g_jobs.empty(); });
 +			if (g_quit)
 +				return;
-+			jobs.swap(g_jobs);
++			// The most urgent one, and whatever is wanted around it.
++			const Job lead = g_jobs.front();
++			int left = lead.x, up = lead.y, most = 0;
++			for (int oy = 0; oy < kBlockY; oy++)
++				for (int ox = 0; ox < kBlockX; ox++) {
++					const int x = lead.x - ox * kTileW, y = lead.y - oy * kTileH;
++					int n = 0;
++					for (const Job &j : g_jobs)
++						n += j.x >= x && j.x < x + kBlockX * kTileW && j.y >= y && j.y < y + kBlockY * kTileH;
++					if (n > most) {
++						most = n;
++						left = x;
++						up = y;
++					}
++				}
++			std::deque<Job> rest;
++			for (const Job &j : g_jobs)
++				if (j.x >= left && j.x < left + kBlockX * kTileW && j.y >= up && j.y < up + kBlockY * kTileH)
++					jobs.push_back(j);
++				else
++					rest.push_back(j);
++			g_jobs.swap(rest);
++			grab(*lead.frame, left - kPad, up - kPad, kBlockW, kBlockH, in);
++			for (Job &j : jobs) { // from here on: where it is in the block
++				j.px = j.x - left + kPad;
++				j.py = j.y - up + kPad;
++			}
 +		}
-+		int x0 = 1 << 20, y0 = 1 << 20, x1 = -x0, y1 = -y0;
++		if (!infer(*g_net, in.data(), kBlockW, kBlockH, out))
++			continue;
 +		for (const Job &j : jobs) {
-+			x0 = std::min(x0, j.x);
-+			y0 = std::min(y0, j.y);
-+			x1 = std::max(x1, j.x + kTileW);
-+			y1 = std::max(y1, j.y + kTileH);
-+		}
-+		const int w = x1 - x0 + 2 * kPad, h = y1 - y0 + 2 * kPad;
-+		const bool whole = jobs.size() * 2 * (kTileW + 2 * kPad) * (kTileH + 2 * kPad) > (size_t)(w * h);
-+		if (whole) {
-+			grab(*jobs[0].frame, x0 - kPad, y0 - kPad, w, h, in);
-+			if (!infer(*g_net, in.data(), w, h, out))
-+				continue;
-+		}
-+		for (const Job &j : jobs) {
-+			TilePtr t;
-+			if (whole) {
-+				t = cut(out, w, j.x - x0 + kPad, j.y - y0 + kPad, j);
-+			} else {
-+				const int tw = kTileW + 2 * kPad, th = kTileH + 2 * kPad;
-+				grab(*j.frame, j.x - kPad, j.y - kPad, tw, th, in);
-+				if (!infer(*g_net, in.data(), tw, th, out))
-+					continue;
-+				t = cut(out, tw, kPad, kPad, j);
++			TilePtr t = cut(out, kBlockW, j.px, j.py, j);
++			if (!plausible(*t)) {
++				std::vector<uint8_t> small, fine;
++				grab(*j.frame, j.x - kPad, j.y - kPad, kSrcW, kSrcH, small);
++				if (g_spare && infer(*g_spare, small.data(), kSrcW, kSrcH, fine)) {
++					TilePtr u = cut(fine, kSrcW, kPad, kPad, j);
++					if (plausible(*u) && ++wrong == 1)
++						fprintf(stderr, "Remaster: the graphics card miscalculates, the processor helps out\n");
++					t = u;
++				}
 +			}
 +			std::lock_guard<std::mutex> lock(g_mutex);
 +			cachePut(j.key, t);
 +			g_latest[j.place] = t;
++		}
++		if (wrong > 40) {
++			fprintf(stderr, "Remaster: too many mistakes, the processor takes over\n");
++			workerCPU(g_spare);
++			return;
 +		}
 +	}
 +}
@@ -25489,8 +25563,14 @@ index 00000000..537eda48
 +	net->opt.num_threads = 1;
 +	net->opt.use_vulkan_compute = gpu;
 +	net->opt.lightmode = true;
-+	if (gpu)
++	if (gpu) {
++		// Half precision and the newest extensions are where drivers differ. What they save is little.
++		net->opt.use_fp16_arithmetic = false;
++		net->opt.use_bf16_storage = false;
++		net->opt.use_int8_arithmetic = false;
++		net->opt.use_cooperative_matrix = false;
 +		net->set_vulkan_device(device);
++	}
 +	if (net->load_param_mem((const char *)remaster_model_param) != 0 || net->load_model(remaster_model_bin) == 0) {
 +		delete net;
 +		return nullptr;
@@ -25523,12 +25603,15 @@ index 00000000..537eda48
 +		const ncnn::GpuInfo &info = ncnn::get_gpu_info(dev);
 +		if (info.type() != 3 || getenv("REMASTER_SOFT_GPU")) {
 +			ncnn::Net *net = load(true, dev);
-+			const int w = 96, h = 96;
++			const int w = kBlockW, h = kBlockH;
 +			std::vector<uint8_t> img(w * h * 4), a, b;
 +			for (int y = 0; y < h; y++)
 +				for (int x = 0; x < w; x++)
 +					for (int c = 0; c < 4; c++)
 +						img[(y * w + x) * 4 + c] = (uint8_t)(128 + 100 * sin(x * (0.11 + 0.05 * c)) * cos(y * 0.13) + ((x / 9 + y / 7) & 1) * 25);
++			for (int y = 20; y < 60; y++) // flat, very bright and very dark areas as well
++				for (int x = 20; x < 120; x++)
++					memset(&img[(y * w + x) * 4], x < 70 ? 255 : y < 40 ? 0 : 232, 4);
 +			const double tCPU = benchmark(*g_net, img, w, h, a);
 +			const double tGPU = net ? benchmark(*net, img, w, h, b) : -1;
 +			double err = 1e9;
@@ -25537,10 +25620,19 @@ index 00000000..537eda48
 +				for (size_t i = 0; i < a.size(); i++)
 +					err += abs((int)a[i] - (int)b[i]);
 +				err /= a.size();
++				for (int by = 0; by + 16 <= h * kS && err < 1e8; by += 16) // nowhere far off
++					for (int bx = 0; bx + 16 <= w * kS; bx += 16) {
++						double e = 0;
++						for (int y = 0; y < 16; y++)
++							for (int x = 0; x < 64; x++)
++								e += abs((int)a[((by + y) * w * kS + bx) * 4 + x] - (int)b[((by + y) * w * kS + bx) * 4 + x]);
++						if (e / 1024 > 8)
++							err = 1e9;
++					}
 +			}
 +			fprintf(stderr, "Remaster: %s, %.1f ms (CPU core %.1f ms), difference %.3f\n", info.device_name(), tGPU, tCPU, err);
 +			if (err < 1.5 && (tGPU * 2 < tCPU || getenv("REMASTER_SOFT_GPU"))) {
-+				delete g_net;
++				g_spare = g_net;
 +				g_net = net;
 +				g_gpu = true;
 +				g_desc = std::string("GPU: ") + info.device_name();
@@ -25572,7 +25664,7 @@ index 00000000..537eda48
 +	} else {
 +		const int n = std::min(16, std::max(1, (int)std::thread::hardware_concurrency() - 1));
 +		for (int i = 0; i < n; i++)
-+			g_threads.push_back(std::thread(workerCPU));
++			g_threads.push_back(std::thread(workerCPU, g_net));
 +		g_desc = "CPU x" + std::to_string(n);
 +	}
 +	fprintf(stderr, "Remaster: neural upscaler on %s\n", g_desc.c_str());
@@ -25591,7 +25683,8 @@ index 00000000..537eda48
 +		t.join();
 +	g_threads.clear();
 +	delete g_net;
-+	g_net = nullptr;
++	delete g_spare;
++	g_net = g_spare = nullptr;
 +	if (g_gpu)
 +		ncnn::destroy_gpu_instance();
 +	g_cache.clear();
@@ -25631,7 +25724,7 @@ index 00000000..537eda48
 +			const int stale = it == g_latest.end() ? kTileW * kTileH : staleMap(*g_frame, s.x, s.y, *it->second, map);
 +			// The scene itself comes first: it is needed once and stays.
 +			const int first = s.y >= 460 ? 1000000 : s.y >= 220 ? -1000000 : 0;
-+			jobs.push_back(std::make_pair(first - (stale / 128) * 1000 + abs(s.x - cx) + abs(s.y % 240 - cy), Job{ s.key, s.x, s.y, g_frame, s.place }));
++			jobs.push_back(std::make_pair(first - (stale / 128) * 1000 + abs(s.x - cx) + abs(s.y % 240 - cy), Job{ s.key, s.x, s.y, g_frame, s.place, 0, 0 }));
 +		}
 +	std::sort(jobs.begin(), jobs.end(), [](const std::pair<int, Job> &a, const std::pair<int, Job> &b) { return a.first < b.first; });
 +	for (const std::pair<int, Job> &j : jobs)
@@ -25758,7 +25851,7 @@ index 00000000..537eda48
 +
 +bool upscale(const uint8_t *rgba, int w, int h, uint8_t *out) {
 +	std::vector<uint8_t> res;
-+	if (!g_running || !infer(*g_net, rgba, w, h, res))
++	if (!g_running || !infer(g_spare ? *g_spare : *g_net, rgba, w, h, res))
 +		return false;
 +	memcpy(out, res.data(), res.size());
 +	return true;
@@ -25810,10 +25903,10 @@ index 00000000..1e34a865
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..e6509401
+index 00000000..f0fa7a05
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,2146 @@
+@@ -0,0 +1,2207 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -25872,6 +25965,8 @@ index 00000000..e6509401
 +uniform vec2 actTween[6];        // how far on the way from the old picture, its mask value; 1 for none
 +uniform vec2 actFrom[6];         // where the character was then, from where it is now
 +uniform sampler2D texFlow;       // see RemasterMotion
++uniform sampler2D texUnder;      // who is hidden behind somebody else
++uniform float underOn;
 +uniform vec2 tween;              // how far on the way to the new frame of a movie, -1 if at once; step of the flow
 +uniform vec2 pixelGrid;          // x: cells per game pixel in the pixel art styles, 4 or 1, y: left edge of the grid in game pixels
 +
@@ -26286,8 +26381,9 @@ index 00000000..e6509401
 +	// Which spot of the game's frame is seen here, once camera and actors glide?
 +	vec2 inP = p + camShift, sceneP = inP;
 +	float glide = 0.0;
-+	bool uncovered = false;
-+	vec2 shadowP = inP, oldP = vec2(0.0);
++	bool uncovered = false, found = false;
++	vec2 shadowP = inP, oldP = vec2(0.0), was = inP;
++	float mover = -1.0;              // mask value of who has glided to this spot
 +	float oldPart = 0.0;             // share of the old picture, while a limb moves
 +	if (low(p).a > 0.95 && p.x > picRect.x && p.x < picRect.y) {
 +		inP = p; // the interface does not move with the scene
@@ -26295,7 +26391,7 @@ index 00000000..e6509401
 +		float here = low(inP).a;
 +		// Smoothing carries colours one pixel over the outline, so take that along.
 +		vec4 around = actCount > 0 ? vec4(low(inP + vec2(1, 0)).a, low(inP - vec2(1, 0)).a, low(inP + vec2(0, 1)).a, low(inP - vec2(0, 1)).a) : vec4(0.0);
-+		bool found = false, leaves = here > 0.95; // the interface was drawn over this spot
++		bool leaves = here > 0.95; // the interface was drawn over this spot
 +		for (int k = 0; k < 6; k++) {
 +			if (k >= actCount) break;
 +			vec2 q = inP - actOff[k];
@@ -26305,7 +26401,7 @@ index 00000000..e6509401
 +				float t = actTween[k].x;
 +				if (t >= 1.0) {
 +					float c = idCover(q, actId[k]);
-+					if (c > glide) { found = true; inP = q; glide = c; oldPart = 0.0; }
++					if (c > glide) { found = true; inP = q; glide = c; oldPart = 0.0; mover = actId[k]; }
 +				} else {
 +					// Where the way of a limb is not known, the old picture stays until half time.
 +					vec3 l = texture2D(texLimbs, q / frameSize).rgb;
@@ -26314,7 +26410,7 @@ index 00000000..e6509401
 +					vec2 a = q + actFrom[k] - 2.0 * t * d, b = q + 2.0 * (1.0 - t) * d;
 +					float ca = oldCover(a, actTween[k].y) * (1.0 - t), cb = idCover(b, actId[k]) * t;
 +					float c = smoothstep(0.30, 0.70, ca + cb);
-+					if (c > glide) { found = true; inP = b; glide = c; oldP = a; oldPart = ca / max(ca + cb, 1e-4); }
++					if (c > glide) { found = true; inP = b; glide = c; oldP = a; oldPart = ca / max(ca + cb, 1e-4); mover = actId[k]; }
 +				}
 +			}
 +			if (abs(here - actId[k]) < 0.01 || any(lessThan(abs(around - vec4(actId[k])), vec4(0.01)))) leaves = true;
@@ -26435,6 +26531,24 @@ index 00000000..e6509401
 +			vec2 in1 = vec2(fract(r.x), fract(fall)) - 0.5;
 +			veil += vec3(0.85, 0.95, 1.0) * step(0.965, hash(vec2(row, floor(fall)))) * max(0.0, 1.0 - 4.0 * dot(in1, in1)) * life.y * 0.30;
 +			col = 1.0 - (1.0 - col) * (1.0 - clamp(veil, 0.0, 1.0));
++		}
++		if (front < 0.999 && (found || uncovered)) {
++			// Between two who touch, or where one of them has moved on, the other one is seen and not the scene.
++			float o = low(was).a;
++			if (found && isActor(o) && abs(o - mover) > 0.01) {
++				float c = idCover(was, o);
++				vec3 other = styled(was, 0.0);
++				if (lightOn > 0.5) other = expose(other, lit(was, 1.0).rgb * 2.0);
++				col = mix(col, other, c); m.x = max(m.x, c);
++			} else if (underOn > 0.5) {
++				vec4 u = texture2D(texUnder, was / frameSize);
++				float c = smoothstep(0.25, 0.6, u.a);
++				if (c > 0.0) {
++					vec3 other = u.rgb / u.a;
++					if (lightOn > 0.5) other = expose(other, lit(was, 1.0).rgb * 2.0);
++					col = mix(col, other, c); m.x = max(m.x, c);
++				}
++			}
 +		}
 +		if (front > 0.001) {
 +			vec3 who = oldPart < 0.996 ? styled(inP, 0.0) : vec3(0.0);
@@ -26618,11 +26732,11 @@ index 00000000..e6509401
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -26891,8 +27005,44 @@ index 00000000..e6509401
 +				b[3] = 0;
 +		}
 +	}
++	if (mask && s.state.anyUnder) {
++		s.under.resize(s.w * s.h * 4);
++		for (int i = 0; i < s.w * s.h; i++) {
++			const byte *c = palette + s.state.under[i] * 3;
++			for (int k = 0; k < 3; k++)
++				s.under[i * 4 + k] = s.state.underOn[i] ? c[k] : 0;
++			s.under[i * 4 + 3] = s.state.underOn[i];
++		}
++	}
 +	if (s.w == s.state.frameW)
 +		_sides.apply(s.rgba.begin(), s.back.begin(), s.w, s.h, palette, s.state);
++	Remaster::g_state.sidesShown = s.state.picX < Remaster::g_state.picX && s.state.picX < 8;
++	if (mask && Remaster::g_state.sidesShown) {
++		// The inventory button belongs into the corner of the whole picture.
++		const int far = Remaster::g_state.picX - 8;
++		for (int i = 0; i < s.state.numButton && far > 0; i++) {
++			const int at = (s.state.button[i].y * s.w + s.state.button[i].x) * 4;
++			if (s.state.button[i].x < far || s.rgba[at + 3] != Remaster::kMaskUI)
++				continue;
++			memcpy(&s.rgba[at - far * 4], &s.rgba[at], 4);
++			memcpy(&s.rgba[at], &s.back[at], 3);
++			s.rgba[at + 3] = 0;
++		}
++	}
++
++	if (mask && Remaster::g_state.sidesShown && s.state.room == 56) {
++		// The spray at the foot of the crystals was cut off by the edge of the screen of 1995. Over
++		// the water it is left out, that has foam of its own now.
++		const int edge = Remaster::g_state.picX;
++		for (int y = 100; y < s.h; y++)
++			for (int x = edge; x < edge + 42; x++) {
++				byte *d = &s.rgba[(y * s.w + x) * 4];
++				if (d[3] == Remaster::kMaskScene || d[3] == Remaster::kMaskUI)
++					continue;
++				memcpy(d, &s.back[(y * s.w + x) * 4], 3);
++				d[3] = Remaster::kMaskScene;
++			}
++	}
 +
 +	s.motion = RemasterMotion::kNone;
 +	if (s.state.video && s.state.hd) {
@@ -27634,6 +27784,8 @@ index 00000000..e6509401
 +			uploadTexture(kTexOld, _cur.w, _cur.h, _oldShifted.begin());
 +			uploadTexture(kTexLimbs, _cur.w / 2, _cur.h / 2, _limbs.begin());
 +		}
++		if (_cur.state.maskValid && _cur.state.anyUnder)
++			uploadTexture(kTexUnder, _cur.w, _cur.h, _cur.under.begin());
 +		if (_cur.motion == RemasterMotion::kMotion)
 +			uploadTexture(kTexFlow, RemasterMotion::kWidth, RemasterMotion::kHeight * 2, _cur.flow);
 +	}
@@ -27801,6 +27953,8 @@ index 00000000..e6509401
 +	glUniform2f(_uni[uPixelGrid], pixel ? cells : 0.0f, gridLeft);
 +	glUniform1i(_uni[uFlow], kTexFlow);
 +	glUniform1i(_uni[uOld], kTexOld);
++	glUniform1i(_uni[uUnder], kTexUnder);
++	glUniform1f(_uni[uUnderOn], _cur.state.maskValid && _cur.state.anyUnder && !_cur.state.video ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uLifeOn], lamps && live.living ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uSight], live.sight);
 +	glUniform4f(_uni[uMood], live.night, live.storm, live.eclipse, live.flash);
@@ -27962,10 +28116,10 @@ index 00000000..e6509401
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..8ffb67e3
+index 00000000..0dedd71f
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,145 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -28011,6 +28165,7 @@ index 00000000..8ffb67e3
 +		int w, h;
 +		Common::Array<byte> rgba;   ///< A holds the mask, see Remaster::MaskValue
 +		Common::Array<byte> back;   ///< Without actors
++		Common::Array<byte> under;  ///< Who is hidden behind somebody else, premultiplied
 +		RemasterMotion::Kind motion; ///< Of a movie: back is the frame before this one
 +		float motionScale;
 +		byte flow[RemasterMotion::kWidth * RemasterMotion::kHeight * 2 * 4];
@@ -28019,7 +28174,7 @@ index 00000000..8ffb67e3
 +		Snapshot() : w(0), h(0), motion(RemasterMotion::kNone), motionScale(0), ui(false) {}
 +	};
 +
-+	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexOld, kTexLimbs, kTexCount };
++	enum { kTexLow, kTexHD, kTexLight, kTexAmbient, kTexBack, kTexFlow, kTexOld, kTexLimbs, kTexUnder, kTexCount };
 +
 +	bool createGL();
 +	void commit();
@@ -28750,7 +28905,7 @@ index 00000000..9cde13c0
 +#endif
 diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
 new file mode 100644
-index 00000000..2c8cd6d5
+index 00000000..e9e6ff0b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_sides.cpp
 @@ -0,0 +1,214 @@
@@ -28836,7 +28991,7 @@ index 00000000..2c8cd6d5
 +
 +void RemasterSides::apply(byte *rgba, byte *back, int w, int h, const byte *palette, Remaster::State &s) {
 +	const int x0 = s.picX, x1 = s.picX + s.picW, border = x0;
-+	if (!s.sides || s.video || s.style == Remaster::kStyleOriginal || border < 2 || x1 > w || s.picW < 40 || h != Remaster::kHeight)
++	if (!s.sides || s.narrow || s.video || s.style == Remaster::kStyleOriginal || border < 2 || x1 > w || s.picW < 40 || h != Remaster::kHeight)
 +		return;
 +
 +	if (s.whole && s.wholeW == 1808) {
@@ -30041,7 +30196,7 @@ index a7f8f313..accdb436 100644
  	/**
  	 * Display a warning to the user that the game is not fully supported.
 diff --git a/engines/scumm/actor.cpp b/engines/scumm/actor.cpp
-index 7c48e492..180364f0 100644
+index 7c48e492..728bc557 100644
 --- a/engines/scumm/actor.cpp
 +++ b/engines/scumm/actor.cpp
 @@ -477,6 +477,16 @@ void ScummEngine::walkActors() {
@@ -30061,27 +30216,51 @@ index 7c48e492..180364f0 100644
  }
  
  void Actor::stopActorMoving() {
-@@ -2443,7 +2453,11 @@ void ScummEngine::processActors() {
+@@ -2443,7 +2453,23 @@ void ScummEngine::processActors() {
  				a->animateCostume();
  				a->drawActorCostume();
  			} else {
 +				if (_rmWide)
 +					rmTrackActor(nullptr);
++				const bool draws = a->_needRedraw && a->_costume;
  				a->drawActorCostume();
-+				if (_rmWide)
-+					rmTrackActor(a);
++				if (_rmWide) {
++					const bool again = a->_needRedraw;
++					if (draws && rmBeginCoverage(a)) {
++						// A pixel that has the colour of what it hides leaves no trace. Drawn once more on
++						// other colours, every pixel of the costume shows itself.
++						a->_needRedraw = true;
++						a->drawActorCostume();
++						a->_needRedraw = again;
++						rmEndCoverage(a);
++					} else {
++						rmTrackActor(a);
++					}
++				}
  				a->animateCostume();
  
  				if (_game.heversion >= 80) {
+@@ -2555,6 +2581,10 @@ void Actor::prepareDrawActorCostume(BaseCostumeRenderer *bcr) {
+ 	bcr->_actorID = _number;
+ 	bcr->_actorX = _pos.x - _vm->_virtscr[kMainVirtScreen].xstart;
+ 	bcr->_actorY = _pos.y - _elevation;
++	if (_vm->_rmWide && rmIsButton()) {
++		bcr->_actorX -= _vm->rmButtonShift();
++		bcr->_actorY += 5;
++	}
+ 
+ 	if (_vm->_game.version == 4 && (_boxscale & 0x8000)) {
+ 		bcr->_scaleX = bcr->_scaleY = _vm->getScaleFromSlot((_boxscale & 0x7fff) + 1, _pos.x, _pos.y);
 diff --git a/engines/scumm/actor.h b/engines/scumm/actor.h
-index bf53cc0c..b7efc3ad 100644
+index bf53cc0c..c331718b 100644
 --- a/engines/scumm/actor.h
 +++ b/engines/scumm/actor.h
-@@ -309,6 +309,11 @@ public:
+@@ -309,6 +309,12 @@ public:
  		return _animProgress;
  	}
  
 +	bool rmCastsShadow() const { return _visible && _costume && !_ignoreBoxes && getElevation() == 0; }
++	bool rmIsButton() const { return _number == 2 && _elevation == 900; } ///< The inventory button is an actor
 +	bool rmVisible() const { return _visible && _costume; }
 +	bool rmMoving() const { return _moving != 0; }
 +	int rmTop() const { return _top; }
@@ -30630,7 +30809,7 @@ index 3525910f..dc262db4 100644
  		// Skip cutscene (or active SMUSH video).
  		if (_smushActive) {
 diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
-index d6bf12f6..5d9e33f6 100644
+index d6bf12f6..4095ecfd 100644
 --- a/engines/scumm/metaengine.cpp
 +++ b/engines/scumm/metaengine.cpp
 @@ -238,6 +238,8 @@ bool ScummMetaEngine::hasFeature(MetaEngineFeature f) const {
@@ -30642,7 +30821,7 @@ index d6bf12f6..5d9e33f6 100644
  #ifdef ENABLE_REBEL2_PSX
  	if (_game.id == GID_REBEL2 && _game.platform == Common::kPlatformPSX &&
  			(f == kSupportsLoadingDuringRuntime || f == kSupportsSavingDuringRuntime))
-@@ -986,6 +988,24 @@ const ExtraGuiOptions ScummMetaEngine::getExtraGuiOptions(const Common::String &
+@@ -986,6 +988,23 @@ const ExtraGuiOptions ScummMetaEngine::getExtraGuiOptions(const Common::String &
  	const Common::Platform platform = Common::parsePlatform(ConfMan.get("platform", target));
  	const Common::String language = ConfMan.get("language", target);
  
@@ -30652,7 +30831,6 @@ index d6bf12f6..5d9e33f6 100644
 +			{ "Fill the screen in narrow places", "remaster_fill", false },
 +			{ "Lighting, shadows and particles", "remaster_effects", true },
 +			{ "Remastered sound", "remaster_audio", true },
-+			{ "Large subtitles", "remaster_big_subtitles", false },
 +			{ "Names under the cursor", "remaster_labels", false },
 +			{ "Use the graphics card for the picture (after a restart)", "remaster_gpu", true }
 +		};
@@ -30667,7 +30845,7 @@ index d6bf12f6..5d9e33f6 100644
  	if (target.empty() || guiOptions.contains(GAMEOPTION_ORIGINALGUI)) {
  		options.push_back(enableOriginalGUI);
  
-@@ -1136,6 +1156,91 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
+@@ -1136,6 +1155,91 @@ Common::KeymapArray ScummMetaEngine::initKeymaps(const char *target) const {
  		}
  	}
  
@@ -30738,7 +30916,7 @@ index d6bf12f6..5d9e33f6 100644
 +			{ "RMHINT",  "Hint",                    kScummActionRmHint,        { "h", nullptr, nullptr } },
 +			{ "RMHELP",  "Controls",                kScummActionRmHelp,        { "F1", "JOY_LEFT_STICK", nullptr } },
 +			{ "RMFILL",  "Fill the screen in narrow places", kScummActionRmFill, { "F2", nullptr, nullptr } },
-+			{ "RMSUBS",  "Large subtitles",         kScummActionRmSubtitles,   { "F8", nullptr, nullptr } },
++			{ "RMSUBS",  "Size of subtitles",       kScummActionRmSubtitles,   { "F8", nullptr, nullptr } },
 +			{ "RMSTYLE", "Graphics style",          kScummActionRmStyle,       { "F9", nullptr, nullptr } },
 +			{ "RMFX",    "Lighting, shadows, particles", kScummActionRmEffects, { "F10", nullptr, nullptr } },
 +			{ "RMAUDIO", "Remastered sound",        kScummActionRmAudio,       { "F11", nullptr, nullptr } },
@@ -30959,10 +31137,10 @@ index 0e97ae97..97fa150c 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..9752e36c
+index 00000000..74643a2b
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,652 @@
+@@ -0,0 +1,727 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -31027,7 +31205,7 @@ index 00000000..9752e36c
 +void ScummEngine::rmSetRoomWidth() {
 +	if (!_rmWide)
 +		return;
-+	int w = CLIP(_roomWidth & ~15, 320, _rmMaxWidth);
++	int w = CLIP(_roomWidth & ~15, 320, Remaster::g_state.narrow && !rmPlusStaged() ? 320 : _rmMaxWidth);
 +	// The ring corridor: its scripts jump from one end of the picture to the other when the camera
 +	// gets to the very end, and the two ends overlap by no more than one original screen.
 +	if (_roomWidth == 1808)
@@ -31035,6 +31213,11 @@ index 00000000..9752e36c
 +	rmSetWidth(w);
 +	_rmAutosave = true;
 +	_rmHotspot = -1;
++}
++
++/** The inventory button sits in the corner of the 4:3 picture. How far it goes to be in ours. */
++int ScummEngine::rmButtonShift() const {
++	return _rmWide ? MAX(0, _rmMargin - (_rmBorder > 0 ? 0 : 8)) : 0; // beyond a narrow room the renderer takes it further
 +}
 +
 +void ScummEngine::rmBeginVideo() {
@@ -31075,6 +31258,8 @@ index 00000000..9752e36c
 +	const VirtScreen &vs = _virtscr[kMainVirtScreen];
 +
 +	rs.hold = false;
++	Common::strlcpy(rs.sentence, _rmSentence.c_str(), sizeof(rs.sentence));
++	_rmSentence.clear();
 +	rs.room = rmPlusRoomId();
 +	rs.whole = nullptr;
 +	if (_roomResource > 0 && (_roomWidth == 1808 || _roomWidth <= 672) && _roomHeight >= 200 && _roomHeight <= 600) {
@@ -31100,6 +31285,10 @@ index 00000000..9752e36c
 +		Actor *a = _actors[i];
 +		if (!a->isInCurrentRoom() || !a->rmVisible())
 +			continue;
++		if (a->rmIsButton()) { // a part of the interface
++			code[i & 255] = Remaster::kMaskUI;
++			continue;
++		}
 +		Remaster::ActorInfo &ai = rs.actors[rs.numActors];
 +		ai.id = i;
 +		ai.x = a->getPos().x - vs.xstart + _rmBorder;
@@ -31123,6 +31312,10 @@ index 00000000..9752e36c
 +		return;
 +
 +	const bool owners = _rmOwner.size() == (uint)(vs.pitch * (vs.h + 8));
++	const bool behind = owners && _rmUnder.size() == _rmOwner.size();
++	rs.anyUnder = false;
++	rs.numButton = 0;
++	memset(rs.underOn, 0, sizeof(rs.underOn));
 +	for (int y = 0; y < rows; y++) {
 +		const byte *now = (const byte *)vs.getBasePtr(vs.xstart, y + _screenTop);
 +		const byte *back = vs.getBackPixels(0, y + _screenTop);
@@ -31133,8 +31326,22 @@ index 00000000..9752e36c
 +		for (int x = 0; x < _screenWidth; x++) {
 +			if (now[x] != pre[x])
 +				m[x] = Remaster::kMaskUI;
-+			else if (pre[x] != back[x] && !(rs.effects && _shadowPalette && pre[x] == _shadowPalette[back[x]])) // sprites bring a flat shadow, ours is better
++			else if (pre[x] != back[x] && !(rs.effects && _roomResource > 8 && _shadowPalette && pre[x] == _shadowPalette[back[x]])) // sprites bring a flat shadow, ours is better
 +				m[x] = own ? code[own[x]] : (byte)Remaster::kMaskActorOther;
++			else if (own && own[x] && pre[x] == back[x] && code[own[x]] != Remaster::kMaskActorOther)
++				m[x] = code[own[x]]; // in the very colour of what is behind him
++			if (own && own[x] == 2 && m[x] == Remaster::kMaskUI && code[2] == Remaster::kMaskUI && rs.numButton < ARRAYSIZE(rs.button)) {
++				rs.button[rs.numButton].x = x + _rmBorder;
++				rs.button[rs.numButton++].y = y;
++			}
++			if (behind && m[x] >= Remaster::kMaskActorFirst && m[x] != Remaster::kMaskUI) {
++				const uint at = (y + _screenTop) * vs.pitch + vs.xstart + x;
++				if (_rmUnderOn[at]) {
++					rs.under[y * rs.frameW + _rmBorder + x] = _rmUnder[at];
++					rs.underOn[y * rs.frameW + _rmBorder + x] = 255;
++					rs.anyUnder = true;
++				}
++			}
 +		}
 +	}
 +
@@ -31197,6 +31404,53 @@ index 00000000..9752e36c
 +				if (now[x] != pre[x])
 +					own[x] = a->_number;
 +		}
++	}
++}
++
++/** What the costume was drawn on, in colours that it does not have there. */
++static inline byte rmOther(byte c) {
++	return c ^ 0xA5;
++}
++
++bool ScummEngine::rmBeginCoverage(const Actor *a) {
++	const VirtScreen &vs = _virtscr[kMainVirtScreen];
++	const int y0 = MAX(0, _screenTop), y1 = MIN<int>(vs.h, _screenTop + _screenHeight);
++	if (_rmOwner.size() != (uint)(vs.pitch * (vs.h + 8)))
++		return false;
++	for (uint i = 0; i < _rmOwner.size(); i++) // where he was before
++		if (_rmOwner[i] == a->_number)
++			_rmOwner[i] = 0;
++	if (_rmUnder.size() != _rmOwner.size()) {
++		_rmUnder.resize(_rmOwner.size());
++		_rmUnderOn.resize(_rmOwner.size());
++		memset(_rmUnderOn.begin(), 0, _rmUnderOn.size());
++	}
++	_rmPostActor.resize(vs.w * vs.h);
++	for (int y = y0; y < y1; y++) {
++		byte *now = (byte *)const_cast<void *>(vs.getBasePtr(vs.xstart, y));
++		const byte *pre = &_rmPreActor[y * vs.w];
++		memcpy(&_rmPostActor[y * vs.w], now, vs.w);
++		for (int x = 0; x < vs.w; x++)
++			now[x] = rmOther(pre[x]);
++	}
++	return true;
++}
++
++void ScummEngine::rmEndCoverage(const Actor *a) {
++	const VirtScreen &vs = _virtscr[kMainVirtScreen];
++	const int y0 = MAX(0, _screenTop), y1 = MIN<int>(vs.h, _screenTop + _screenHeight);
++	for (int y = y0; y < y1; y++) {
++		byte *now = (byte *)const_cast<void *>(vs.getBasePtr(vs.xstart, y));
++		const byte *pre = &_rmPreActor[y * vs.w], *post = &_rmPostActor[y * vs.w], *back = vs.getBackPixels(0, y);
++		byte *own = &_rmOwner[y * vs.pitch + vs.xstart];
++		for (int x = 0; x < vs.w; x++)
++			if (now[x] != rmOther(pre[x]) || post[x] != pre[x]) {
++				const uint at = y * vs.pitch + vs.xstart + x;
++				_rmUnderOn[at] = own[x] != a->_number && pre[x] != back[x];
++				_rmUnder[at] = pre[x];
++				own[x] = a->_number;
++			}
++		memcpy(now, post, vs.w);
 +	}
 +}
 +
@@ -31487,9 +31741,8 @@ index 00000000..9752e36c
 +		msg = rs.fill ? "Narrow places: fill the screen" : "Narrow places: whole picture";
 +		break;
 +	case kScummActionRmSubtitles:
-+		rs.bigSubtitles = !rs.bigSubtitles;
-+		ConfMan.setBool("remaster_big_subtitles", rs.bigSubtitles);
-+		msg = rs.bigSubtitles ? "Large subtitles: on" : "Large subtitles: off";
++		Remaster::stepSubtitles(1);
++		msg = rs.subtitles == Remaster::kSubtitlesSmall ? "Subtitles: small" : rs.subtitles == Remaster::kSubtitlesLarge ? "Subtitles: large" : "Subtitles: as in 1995";
 +		break;
 +	default:
 +		break;
@@ -32069,10 +32322,10 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..34ace306
+index 00000000..aee07978
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,923 @@
+@@ -0,0 +1,939 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -32097,20 +32350,21 @@ index 00000000..34ace306
 +enum MenuAction {
 +	kActNone, kActResume, kActContinue, kActNew, kActScreen, kActControls, kActCredits, kActQuit, kActBack,
 +	kActLoadSlot, kActSaveSlot, kActOverwrite, kActDelete, kActHintMore, kActHintOther, kActStory, kActPlus, kActMemory, kActJournal, kActSight,
-+	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage
++	kActStyle, kActToggle, kActToggleInverted, kActVolume, kActVoice, kActSpeed, kActFullscreen, kActLanguage, kActSubtitles
 +};
 +
 +struct OptionLine { const char *text, *key, *on, *off, *hint; int action; Screen page; };
 +static const OptionLine kOptions[] = {
 +	{ "Language", "remaster_language", "Polski", "English", "Of everything that is written. The voices are always English.", kActLanguage, kScreenOptions },
 +	{ "Art style", nullptr, nullptr, nullptr, "HD: fine and in full colour. Original: the untouched picture from 1995. Pixel art: big pixels and a small palette.", kActStyle, kScreenPicture },
++	{ "Picture format", "remaster_narrow", "16:9 widescreen", "4:3 original", "Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
 +	{ "Movie picture", "remaster_clean_movies", "Clean", "Grainy", "Takes away the grain and the small squares that came with the 256 colours of 1995.", kActToggle, kScreenPicture },
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
 +	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by the pixel art style.", kActToggle, kScreenPicture },
 +	{ "Light, shadows and particles", "remaster_effects", "On", "Off", "Light from lamps, crystals and the sun, real shadows, moving water, dust in the air.", kActToggle, kScreenPicture },
-+	{ "Water", "remaster_water", "Real waves", "Classic", "Waves, reflections that break on them, and glitter, or the calmer water of before.", kActToggle, kScreenPicture },
++	{ "Water surface", "remaster_water", "Real waves", "Classic", "Waves, reflections that break on them, and glitter, or the calmer water of before.", kActToggle, kScreenPicture },
 +	{ "Breath and ripples", "remaster_traces", "On", "Off", "Rings on still water, and breath that shows in the cold.", kActToggle, kScreenPicture },
 +	{ "Between two places", "remaster_dissolve", "Dissolve", "Cut", "One place turns into the next, or changes at once as in 1995. Not used by the original art style.", kActToggle, kScreenPicture },
 +	{ "Painted sides", "remaster_sides", "On", "Off", "Narrow rooms go on to the edge of the display. What is there was painted by a network, on the model of the room.", kActToggle, kScreenPicture },
@@ -32126,7 +32380,7 @@ index 00000000..34ace306
 +	{ "Surround", "remaster_space", "On", "Off", "Voices and steps come from where somebody stands, and echo in caves and halls.", kActToggle, kScreenSound },
 +	{ "Dialogue", nullptr, nullptr, nullptr, "Voices, subtitles, or both.", kActVoice, kScreenSound },
 +	{ "Text speed", "talkspeed", nullptr, nullptr, "How long subtitles stay when there is no voice.", kActSpeed, kScreenSound },
-+	{ "Large subtitles", "remaster_big_subtitles", "On", "Off", "Subtitles in a clear, large font at the bottom of the screen.", kActToggle, kScreenSound },
++	{ "Subtitles", nullptr, nullptr, nullptr, "Small or large at the bottom of the screen, or in the letters of 1995 above who speaks.", kActSubtitles, kScreenSound },
 +	{ "Names under the cursor", "remaster_labels", "On", "Off", "Hold Tab to see everything in the room at once.", kActToggle, kScreenOptions },
 +	{ "Hard mode", "remaster_hard", "On", "Off", "No hints and no marks. What wants to be found only shows itself when you stand near it.", kActToggle, kScreenOptions },
 +	{ "Gamepad vibration", "remaster_vibration", "On", "Off", "Feel it when the ground shakes.", kActToggle, kScreenOptions },
@@ -32472,6 +32726,9 @@ index 00000000..34ace306
 +				it.level = ConfMan.getInt(o.key) / 256.0f;
 +				it.value = Common::String::format("%d%%", (int)(it.level * 100 + 0.5f));
 +				break;
++			case kActSubtitles:
++				it.value = Remaster::subtitlesName();
++				break;
 +			case kActVoice:
 +				it.value = ConfMan.getBool("speech_mute") ? "Subtitles only" : ConfMan.getBool("subtitles") ? "Voices and subtitles" : "Voices only";
 +				break;
@@ -32686,10 +32943,22 @@ index 00000000..34ace306
 +		Remaster::stepStyle(dir);
 +		_virtscr[kMainVirtScreen].setDirtyRange(0, _virtscr[kMainVirtScreen].h);
 +		break;
++	case kActSubtitles:
++		Remaster::stepSubtitles(dir);
++		break;
 +	case kActToggle:
 +	case kActToggleInverted:
 +		ConfMan.setBool(key, !ConfMan.getBool(key));
 +		Remaster::loadSettings();
++		if (!strcmp(key, "remaster_narrow") && _roomResource > 0 && !_rmSavedWidth) {
++			const int was = _screenWidth;
++			rmSetRoomWidth();
++			if (was != _screenWidth) {
++				initBGBuffers(_roomHeight);
++				cameraMoved();
++				_fullRedraw = true;
++			}
++		}
 +		_virtscr[kMainVirtScreen].setDirtyRange(0, _virtscr[kMainVirtScreen].h);
 +		break;
 +	case kActLanguage:
@@ -35294,7 +35563,7 @@ index e1e99d50..4a1a0582 100644
  			byte pixel = *vs->getPixels(args[1], args[2]);
  			push(pixel);
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..02076838 100644
+index d1baa70b..0bd05ca3 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -35393,19 +35662,21 @@ index d1baa70b..02076838 100644
  	}
  
  	// Set the last wait time as the expected end time, which may be different
-@@ -3422,7 +3456,10 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3422,7 +3456,12 @@ void ScummEngine::scummLoop_updateScummVars() {
  	if (_game.version >= 3) {
  		VAR(VAR_VIRT_MOUSE_X) = _virtualMouse.x;
  		VAR(VAR_VIRT_MOUSE_Y) = _virtualMouse.y;
 -		VAR(VAR_MOUSE_X) = _mouse.x;
 +		VAR(VAR_MOUSE_X) = _mouse.x - _rmMargin;
 +		// Scripts take everything left of 32 in the bottom lines for the inventory button.
-+		if (_rmMargin && _mouse.x < _rmMargin && _mouse.y > 170)
-+			VAR(VAR_MOUSE_X) = 32;
++		if (_rmWide && _mouse.y > 170) {
++			const int x = Remaster::g_state.sidesShown ? _system->getEventManager()->getMousePos().x - 8 : _mouse.x - (_rmMargin - rmButtonShift());
++			VAR(VAR_MOUSE_X) = x < 32 ? MAX(0, x) : MAX<int>(32, _mouse.x - _rmMargin);
++		}
  		VAR(VAR_MOUSE_Y) = _mouse.y;
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
-@@ -3445,6 +3482,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3445,6 +3484,8 @@ void ScummEngine::scummLoop_updateScummVars() {
  }
  
  void ScummEngine::scummLoop_handleSaveLoad() {
@@ -35414,7 +35685,7 @@ index d1baa70b..02076838 100644
  	if (_saveLoadFlag) {
  		bool success;
  		Common::U32String errMsg;
-@@ -3479,7 +3518,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3479,7 +3520,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
  			}
  
@@ -35423,7 +35694,7 @@ index d1baa70b..02076838 100644
  				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
  		}
  
-@@ -3488,10 +3527,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3488,10 +3529,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -35444,7 +35715,7 @@ index d1baa70b..02076838 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4244,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4246,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -35452,7 +35723,7 @@ index d1baa70b..02076838 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4523,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4525,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -35464,7 +35735,7 @@ index d1baa70b..02076838 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..5a6a9632 100644
+index 356a3602..3ae06869 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -35515,7 +35786,7 @@ index 356a3602..5a6a9632 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1401,102 @@ public:
+@@ -1374,6 +1401,107 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -35529,6 +35800,8 @@ index 356a3602..5a6a9632 100644
 +	int _rmMaxWidth = 320, _rmMargin = 0, _rmBorder = 0, _rmSavedWidth = 0;
 +	void rmSetWidth(int w);
 +	void rmSetRoomWidth();
++	int rmButtonShift() const;
++	Common::String _rmSentence;
 +	void rmBeginVideo();
 +	void rmEndVideo();
 +	void applyGameSettings() override;
@@ -35610,6 +35883,9 @@ index 356a3602..5a6a9632 100644
 +	Common::Point _rmLastClickPos;
 +	int _rmHotspot = -1;
 +	void rmTrackActor(const Actor *a);
++	bool rmBeginCoverage(const Actor *a);
++	void rmEndCoverage(const Actor *a);
++	Common::Array<byte> _rmPostActor, _rmUnder, _rmUnderOn;
 +	int rmPan(const Actor *a);
 +	void rmPlaceVoice();
 +	int _rmVoicePan = -1;
@@ -35643,7 +35919,7 @@ index 0e5aa900..7130448d 100644
  	friend class Insane;
  	friend class InsaneRebel1;
 diff --git a/engines/scumm/smush/smush_player.cpp b/engines/scumm/smush/smush_player.cpp
-index 1c646316..cd2f4039 100644
+index 1c646316..1bf04590 100644
 --- a/engines/scumm/smush/smush_player.cpp
 +++ b/engines/scumm/smush/smush_player.cpp
 @@ -33,6 +33,7 @@
@@ -35723,16 +35999,18 @@ index 1c646316..cd2f4039 100644
  		// Handled by game-specific renderer
  	} else {
  		SmushFont *sf = getFont(fontId);
-@@ -1031,6 +1055,8 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
+@@ -1031,6 +1055,10 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
  	debugC(DEBUG_SMUSH, "SmushPlayer::handleFrame(%d)", _frame);
  	uint8 *audioChunk = nullptr;
  	_skipNext = false;
-+	if (_vm->_rmWide)
++	if (_vm->_rmWide) {
 +		Remaster::g_state.caption[0] = 0;
++		memset(Remaster::g_state.captionColor, 0, 3);
++	}
  	handleGameFrameStart();
  
  	if (_insanity) {
-@@ -1342,7 +1368,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
+@@ -1342,7 +1370,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
  	if (_vm->_macScreen) {
  		_vm->mac_drawBufferToScreen(src, srcPitch, 0, 0, width, height);
  	} else {
@@ -35741,7 +36019,7 @@ index 1c646316..cd2f4039 100644
  	}
  }
  
-@@ -1465,6 +1491,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1465,6 +1493,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  
  	int skipped = 0;
  
@@ -35752,7 +36030,7 @@ index 1c646316..cd2f4039 100644
  	for (;;) {
  		bool skipFrame = false;
  
-@@ -1499,11 +1529,21 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1499,11 +1531,21 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  				elapsed = now - _startTime;
  			}
  
@@ -35774,7 +36052,7 @@ index 1c646316..cd2f4039 100644
  				timerCallback();
  			}
  
-@@ -1570,11 +1610,40 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1570,11 +1612,40 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  					frameHeight = MIN(_height, _vm->_screenHeight);
  					dst = _dst + _scrollY * _width + _scrollX;
  
@@ -35816,7 +36094,7 @@ index 1c646316..cd2f4039 100644
  			}
  		}
  
-@@ -1598,9 +1667,12 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1598,9 +1669,12 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  			_vm->_system->updateScreen();
  		}
  
@@ -35895,7 +36173,7 @@ index ebb998ec..7f1c481c 100644
  		if (((_game.id == GID_DIG) && !(_game.features & GF_DEMO)) || _game.version == 8) {
  			// Replace any '%___' (or '%<var-name>%' for v8) by the corresponding special codes in the source text
 diff --git a/engines/scumm/string_v7.cpp b/engines/scumm/string_v7.cpp
-index 9088be07..b1caa2b9 100644
+index 9088be07..7f9698d2 100644
 --- a/engines/scumm/string_v7.cpp
 +++ b/engines/scumm/string_v7.cpp
 @@ -28,6 +28,7 @@
@@ -35906,7 +36184,7 @@ index 9088be07..b1caa2b9 100644
  
  namespace Scumm {
  
-@@ -436,8 +437,18 @@ void ScummEngine_v7::enqueueText(const byte *text, int x, int y, byte color, byt
+@@ -436,8 +437,29 @@ void ScummEngine_v7::enqueueText(const byte *text, int x, int y, byte color, byt
  		return;
  	}
  
@@ -35920,13 +36198,24 @@ index 9088be07..b1caa2b9 100644
 +		Remaster::capital((char *)c);
 +	}
 +
++	if (_rmWide && !ttsIsSubtitle && y >= 180 && (flags & kStyleAlignCenter) && Remaster::fineSubtitles()) {
++		// What the player points at: written at the resolution of the display.
++		const byte *c = bt.text;
++		while (*c == '^' && (c[1] == 'f' || c[1] == 'c' || c[1] == 'l'))
++			for (c += 2; *c >= '0' && *c <= '9'; c++) {}
++		while (*c == ' ')
++			c++;
++		_rmSentence = (const char *)c;
++		return;
++	}
++
  	_blastTextQueuePos++;
 -	bt.xpos = x;
 +	bt.xpos = x + _rmMargin;
  	bt.ypos = y;
  	bt.color = color;
  	bt.charset = charset;
-@@ -453,7 +464,7 @@ void ScummEngine_v7::drawTextImmediately(const byte *text, Common::Rect *clipRec
+@@ -453,7 +475,7 @@ void ScummEngine_v7::drawTextImmediately(const byte *text, Common::Rect *clipRec
  	// drawn on the screen without having to enqueueing it.
  	byte msg[256];
  	Common::Rect rect = clipRect ? *clipRect : _defaultTextClipRect;
@@ -35935,7 +36224,7 @@ index 9088be07..b1caa2b9 100644
  	TextStyleFlags effFlags = flags;
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
  
-@@ -488,9 +499,11 @@ void ScummEngine_v7::drawBlastTexts() {
+@@ -488,9 +510,11 @@ void ScummEngine_v7::drawBlastTexts() {
  
  			// This is for the "narrow" paragraph wrapping type that the older interpreters (e. g. FT, DIG English) do.
  			if (!_newTextRenderStyle) {
@@ -35949,7 +36238,7 @@ index 9088be07..b1caa2b9 100644
  				if (bt.flags & kStyleAlignCenter) {
  					if (maxWidth > bt.xpos)
  						maxWidth = bt.xpos;
-@@ -605,12 +618,24 @@ void ScummEngine_v7::showMessageDialog(const byte *msg) {
+@@ -605,12 +629,25 @@ void ScummEngine_v7::showMessageDialog(const byte *msg) {
  #pragma mark -
  
  void ScummEngine_v7::processSubtitleQueue() {
@@ -35961,7 +36250,7 @@ index 9088be07..b1caa2b9 100644
  		if (!st->actorSpeechMsg && (!ConfMan.getBool("subtitles") || VAR(VAR_VOICE_MODE) == 0))
  			// no subtitles and there's a speech variant of the message, don't display the text
  			continue;
-+		if (_rmWide && Remaster::g_state.bigSubtitles) {
++		if (_rmWide && Remaster::fineSubtitles()) {
 +			byte line[256];
 +			convertMessageToString(st->text, line, sizeof(line));
 +			Common::String cap = Remaster::g_state.caption;
@@ -35969,12 +36258,13 @@ index 9088be07..b1caa2b9 100644
 +				cap += '\n';
 +			cap += (const char *)line;
 +			Common::strlcpy(Remaster::g_state.caption, cap.c_str(), sizeof(Remaster::g_state.caption));
++			memcpy(Remaster::g_state.captionColor, _currentPalette + 3 * st->color, 3);
 +			continue;
 +		}
  		if (usingOldSystem) {
  			if (st->center || VAR(VAR_VOICE_MODE)) {
  				enqueueText(st->text, st->xpos, st->ypos, st->color, st->charset, (TextStyleFlags)0, (st->actorSpeechMsg || ConfMan.getBool("speech_mute") || VAR(VAR_VOICE_MODE) == 2), true);
-@@ -626,6 +651,8 @@ void ScummEngine_v7::processSubtitleQueue() {
+@@ -626,6 +663,8 @@ void ScummEngine_v7::processSubtitleQueue() {
  
  void ScummEngine_v7::addSubtitleToQueue(const byte *text, const Common::Point &pos, byte color, byte charset, bool center, bool wrap) {
  	if (text[0] && strcmp((const char *)text, " ") != 0) {
@@ -35983,7 +36273,7 @@ index 9088be07..b1caa2b9 100644
  		assert(_subtitleQueuePos < ARRAYSIZE(_subtitleQueue));
  		SubtitleText *st = &_subtitleQueue[_subtitleQueuePos];
  		int i = 0;
-@@ -670,7 +697,7 @@ void ScummEngine_v7::displayDialog() {
+@@ -670,7 +709,7 @@ void ScummEngine_v7::displayDialog() {
  	StringTab saveStr = _string[0];
  	if (a && _string[0].overhead) {
  		int s;
@@ -36029,10 +36319,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..09041a82
+index 00000000..6e52eea1
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,131 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -36086,15 +36376,18 @@ index 00000000..09041a82
 +	g_state.water = ConfMan.getBool("remaster_water");
 +	g_state.sides = ConfMan.getBool("remaster_sides");
 +	ConfMan.registerDefault("remaster_hard", false);
++	ConfMan.registerDefault("remaster_narrow", false);
++	g_state.narrow = ConfMan.getBool("remaster_narrow");
 +	g_state.hard = ConfMan.getBool("remaster_hard");
 +	ConfMan.registerDefault("remaster_fill", false);
 +	g_state.fill = ConfMan.getBool("remaster_fill");
 +	ConfMan.registerDefault("remaster_labels", false);
-+	ConfMan.registerDefault("remaster_big_subtitles", false);
++	ConfMan.registerDefault("remaster_subtitles", "small");
 +	ConfMan.registerDefault("remaster_vibration", true);
 +	g_state.vibration = ConfMan.getBool("remaster_vibration");
 +	g_state.labels = ConfMan.getBool("remaster_labels");
-+	g_state.bigSubtitles = ConfMan.getBool("remaster_big_subtitles");
++	const Common::String subs = ConfMan.get("remaster_subtitles");
++	g_state.subtitles = subs == "large" ? kSubtitlesLarge : subs == "classic" ? kSubtitlesClassic : kSubtitlesSmall;
 +	const Common::String style = ConfMan.get("remaster_style");
 +	g_state.style = style == "original" ? kStyleOriginal : style == "retro" ? kStyleRetro : kStylePixel;
 +	g_state.hd = g_state.style != kStyleOriginal;
@@ -36114,6 +36407,21 @@ index 00000000..09041a82
 +	while (at < kStyleCount - 1 && order[at] != g_state.style)
 +		at++;
 +	setStyle(order[(at + (dir > 0 ? 1 : kStyleCount - 1)) % kStyleCount]);
++}
++
++void stepSubtitles(int dir) {
++	static const char *const keys[kSubtitlesCount] = { "small", "large", "classic" };
++	g_state.subtitles = (g_state.subtitles + (dir > 0 ? 1 : kSubtitlesCount - 1)) % kSubtitlesCount;
++	ConfMan.set("remaster_subtitles", keys[g_state.subtitles]);
++}
++
++const char *subtitlesName() {
++	static const char *const names[kSubtitlesCount] = { "Small", "Large", "As in 1995" };
++	return names[g_state.subtitles];
++}
++
++bool fineSubtitles() {
++	return g_state.subtitles == kSubtitlesLarge || (g_state.subtitles == kSubtitlesSmall && g_state.style != kStyleOriginal);
 +}
 +
 +const char *styleName() {
@@ -36148,10 +36456,10 @@ index 00000000..09041a82
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..28a7fa8f
+index 00000000..bc641d02
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,234 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -36222,6 +36530,12 @@ index 00000000..28a7fa8f
 +	bool maskValid;
 +	byte mask[kMaxWidth * kHeight];
 +	byte back[kMaxWidth * kHeight];  ///< The scene without its actors
++	byte under[kMaxWidth * kHeight]; ///< Where somebody stands behind somebody else: his colour there
++	byte underOn[kMaxWidth * kHeight]; ///< 255 where there is one
++	bool anyUnder;
++	struct Spot { int16 x, y; } button[600]; ///< The pixels of the inventory button
++	int numButton;
++	bool sidesShown;                 ///< Set by the renderer: the picture goes on beyond the room
 +	ActorInfo actors[kMaxActors];
 +	int numActors;
 +	int desktopW, desktopH;
@@ -36234,7 +36548,11 @@ index 00000000..28a7fa8f
 +	int numHotspots;
 +	char hover[64];                  ///< Name of what is under the cursor
 +	int hoverX, hoverY;
-+	char caption[768];               ///< Large subtitle
++	char caption[768];               ///< Subtitle drawn at display resolution
++	byte captionColor[3];            ///< Of who speaks, black: not known
++	int subtitles;                   ///< SubtitleSize
++	char sentence[256];              ///< What would be done to the thing under the cursor
++	bool narrow;                     ///< The whole game in 4:3
 +	int panel, panelScroll;
 +	char story[768];                 ///< What is said in New Game+, UTF-8
 +	Glint glints[8];
@@ -36267,7 +36585,7 @@ index 00000000..28a7fa8f
 +	bool vibration;
 +	int style;         ///< See Style
 +	int language;      ///< Of everything that is written; the voices are English
-+	bool hd, effects, audio, labels, bigSubtitles, fill, videoFill;
++	bool hd, effects, audio, labels, fill, videoFill;
 +	bool space3d;                    ///< Voices come from where the speaker stands, and echo in caves
 +	float echo;                      ///< 0..1, how much this place echoes
 +	bool hard;                       ///< No hints, no marks
@@ -36342,6 +36660,11 @@ index 00000000..28a7fa8f
 +void stepStyle(int dir);
 +
 +/** Its name, for the menu. */
++enum SubtitleSize { kSubtitlesSmall, kSubtitlesLarge, kSubtitlesClassic, kSubtitlesCount };
++void stepSubtitles(int dir);
++const char *subtitlesName();
++/** Subtitles in the fine font instead of the one of 1995. The untouched picture keeps its own unless asked. */
++bool fineSubtitles();
 +const char *styleName();
 +
 +/** Polish texts are wanted and there. */

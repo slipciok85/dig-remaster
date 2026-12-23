@@ -34,6 +34,9 @@ HD: fine and in full colour. Original: the untouched picture from 1995. Pixel ar
 HD|HD
 Pixel art|Pixel art
 Original 1995|Oryginał 1995
+Picture format|Format obrazu
+Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.|Samej gry. 16:9 pokazuje więcej każdego miejsca, 4:3 tyle co w 1995 roku.
+Water surface|Woda
 Movie format|Format filmów
 16:9 widescreen|16:9, cały ekran
 4:3 original|4:3, oryginał
@@ -65,8 +68,11 @@ Voices and subtitles|Głosy i napisy
 Voices only|Tylko głosy
 Text speed|Tempo tekstu
 How long subtitles stay when there is no voice.|Jak długo widać napisy, gdy nie ma głosu.
-Large subtitles|Duże napisy
-Subtitles in a clear, large font at the bottom of the screen.|Napisy dużą, wyraźną czcionką na dole ekranu.
+Subtitles|Napisy
+Small|Małe
+Large|Duże
+As in 1995|Jak w 1995
+Small or large at the bottom of the screen, or in the letters of 1995 above who speaks.|Małe albo duże na dole ekranu, albo pismem z 1995 roku nad mówiącym.
 Names under the cursor|Nazwy pod kursorem
 Hold Tab to see everything in the room at once.|Przytrzymaj Tab, żeby zobaczyć wszystko naraz.
 Gamepad vibration|Wibracje pada
@@ -100,7 +106,7 @@ Menu, save and load|Menu, zapis i wczytanie
 This page|Ta strona
 Quick save / quick load|Szybki zapis / wczytanie
 Movies 16:9 or 4:3, narrow places|Filmy 16:9 lub 4:3, wąskie miejsca
-Large subtitles / names under the cursor|Duże napisy / nazwy pod kursorem
+Size of subtitles / names under the cursor|Wielkość napisów / nazwy pod kursorem
 Graphics style / lighting, shadows, particles|Styl grafiki / światło, cienie, cząsteczki
 Window / full screen|Okno / pełny ekran
 Cross / Square|Krzyżyk / Kwadrat
@@ -121,8 +127,9 @@ Movies: full screen|Filmy: pełny ekran
 Movies: original 4:3 picture|Filmy: oryginalny obraz 4:3
 Narrow places: fill the screen|Wąskie miejsca: wypełnij ekran
 Narrow places: whole picture|Wąskie miejsca: cały obraz
-Large subtitles: on|Duże napisy: włączone
-Large subtitles: off|Duże napisy: wyłączone
+Subtitles: small|Napisy: małe
+Subtitles: large|Napisy: duże
+Subtitles: as in 1995|Napisy: jak w 1995
 Getting the title from your copy of the game...|Pobieram logo z twojej kopii gry...
 Game saved|Gra zapisana
 Paused|Pauza

@@ -35,7 +35,7 @@ Press **F9** in the game to switch between the two at any time.
 - New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
 - Wet or smooth ground mirrors the characters.
 - Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
-- True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. Nothing is stretched. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
+- True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
@@ -51,7 +51,7 @@ Press **F9** in the game to switch between the two at any time.
 - Hard mode for those who want to look for themselves: no hints and no marks.
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
 - Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
-- Quick save, autosave, saved games with pictures, a log of everything that was said, large subtitles.
+- Quick save, autosave, saved games with pictures, a log of everything that was said, subtitles in three sizes.
 - Texts in English or Polish. The voices are English.
 
 <table>
@@ -103,7 +103,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.6, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.7, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
