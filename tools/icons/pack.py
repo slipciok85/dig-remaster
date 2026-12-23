@@ -32,6 +32,11 @@ for n in range(16):
     yy,xx=np.mgrid[:w,:w]; r=np.maximum(abs(xx-w/2+.5),abs(yy-w/2+.5))/(w/2); c*=np.clip((1-r)/.08,0,1)[...,None]
     if n in(11,12): q=np.clip(1-np.hypot(xx-w/2,yy-w/2)/(w*.42),0,1); c*=(q*q*(3-2*q))[...,None]
     add(1100+n,Image.fromarray(np.clip(cv2.resize(c,(208,208),interpolation=cv2.INTER_AREA)+.5,0,255).astype(np.uint8),'RGBA'))
+def tile(fn): # what is finer than a few pixels, so that it repeats without a seam
+    g=cv2.imread(fn,0).astype(np.float32)[4:-4,4:-4]; g-=cv2.GaussianBlur(g,(0,0),22); n=600; k=88; g=g[40:40+n,300:300+n]; w=np.linspace(0,1,k)
+    c=(w/np.sqrt(w*w+(1-w)**2)).astype(np.float32); d=((1-w)/np.sqrt(w*w+(1-w)**2)).astype(np.float32); m=n-k; a=g[:,:m].copy(); a[:,:k]=a[:,:k]*c+g[:,m:]*d; b=a[:m].copy(); b[:k]=b[:k]*c[:,None]+a[m:]*d[:,None]; assert b.shape==(512,512); return np.clip(128+b/b.std()*26,0,255)
+r,m=tile('grain_rock.png'),tile('grain_metal.png'); v=np.dstack([r,m,r*0,r*0+255]).astype(np.uint8)
+d=v.astype(np.int16); d[:,1:]-=v[:,:-1]; out.insert(0,(1200,512,512,zlib.compress((d&255).astype(np.uint8).transpose(2,0,1).tobytes(),9),Image.fromarray(v,'RGBA'))); print('grain',len(out[0][3])//1024,'KB')
 with open(sys.argv[1],'wb') as f:
     f.write(b'DICO'+struct.pack('<i',len(out)))
     for i,w,h,d,_ in out: f.write(struct.pack('<4i',i,w,h,len(d))+d)

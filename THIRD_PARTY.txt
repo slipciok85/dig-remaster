@@ -8,11 +8,11 @@ SDL 2.30.9. zlib licence, Copyright (C) Sam Lantinga. https://libsdl.org
 FreeType 2.13.3. FreeType License. Portions of this software are copyright (C) 2024 The FreeType Project (www.freetype.org). All rights reserved.
 libpng 1.6.44, zlib 1.3.1. libpng / zlib licences.
 Title menu artwork (menu.dat): original pictures made for this project with ElevenLabs image and video generation.
-Pictures of things and topics, medals and the cursor (icons.dat) and the new heads of the people (heads.dat): made for this project
+Pictures of things and topics, medals, the cursor and the grain of rock and metal (icons.dat) and the new heads of the people (heads.dat): made for this project
 with ElevenLabs image generation, from descriptions, and simplified by scripts.
 New Game+ (memory.dat): story written for this project; voices generated with licensed voices of the ElevenLabs
-library (Robert, Elisabeth, George, Maria Moody, Eldrin, Sammy, Mar, Jacob L.); pictures of the new places, the ghosts and the portraits of the Cocytans
-made with ElevenLabs image generation; music, sounds of places and footsteps made with ElevenLabs music and sound generation; rain, thunder and tones synthesised by a script.
+library (Robert, Elisabeth, George, Maria Moody, Eldrin, Sammy, Mar, Jacob L.); pictures of the new places, the ghosts and the portraits of the crew and the Cocytans
+made with ElevenLabs image generation; music, sounds of places, footsteps, and the layers under doors and machines made with ElevenLabs music and sound generation; rain, thunder and tones synthesised by a script.
 Noto and Liberation fonts in fonts.dat. SIL Open Font License 1.1.
 
 ==============================================================================

@@ -438,10 +438,10 @@ Full Circle|Pełne koło
 Turn the small wheel.|Obróć małe koło.
 Everything|Wszystko
 Earn all the others.|Zdobądź wszystkie pozostałe.
-Faces|Twarze
+People|Postacie
 Detail of places|Szczegółowość miejsc
 A larger network draws the places, sharper than before. Needs a graphics card or a fast processor.|Większa sieć rysuje miejsca ostrzej niż dotąd. Wymaga karty graficznej albo szybkiego procesora.
-New heads for all people, painted for this version. For the HD style only.|Nowe głowy wszystkich postaci, namalowane dla tej wersji. Tylko w stylu HD.
+New faces and fine bodies: they breathe, blink and speak with the voice. For the HD style only.|Nowe twarze i dokładne sylwetki: oddychają, mrugają i mówią zgodnie z głosem. Tylko w stylu HD.
 Cursor|Kursor
 The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.|Nowy kursor zmienia się zależnie od tego, co jest pod nim: rzeczy, ludzie, wyjścia. W innych stylach zostaje kursor z 1995 roku.
 Cursor and bag|Kursor i torba
@@ -449,3 +449,7 @@ Small sounds when the cursor finds something, and when a thing is taken or put a
 Repainted|Od nowa
 Living|Żywy
 From 1995|Z 1995 roku
+Portraits|Portrety
+Alive|Żywe
+Still|Nieruchome
+Whoever speaks is shown beside the words, breathes, blinks and moves the lips. In the HD style the crew has painted portraits.|Kto mówi, jest pokazany obok słów, oddycha, mruga i porusza ustami. W stylu HD załoga ma malowane portrety.

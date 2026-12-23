@@ -25,8 +25,13 @@ for k in list(range(601,610))+list(range(620,644)):
     B[k]=open('/home/claude/work/plus/sfx3/%d.wav'%k,'rb').read()
 for k in [611,613,615,618]+list(range(650,657))+list(range(660,691))+[691,692]:
     B[k]=open('/home/claude/work/plus/sfx4/%d.wav'%k,'rb').read()
-for k in range(310,316):
+for k in list(range(700,713))+list(range(714,718)):
+    B[k]=open('/home/claude/work/plus/sfx5/%d.wav'%k,'rb').read()
+for k in range(310,316): # the older portraits of the Cocytans, where the newer ones are missing
     f='/home/claude/work/plus/faces/%d.bin'%k
+    if os.path.exists(f) and not os.path.exists('/home/claude/work/portraits/%d.bin'%(k+12)): B[k]=open(f,'rb').read()
+for k in range(316,328):
+    f='/home/claude/work/portraits/%d.bin'%k
     if os.path.exists(f): B[k]=open(f,'rb').read()
 off=8+12*len(B); idx=b''; dat=b''
 for k in sorted(B): idx+=struct.pack('<III',k,off+len(dat),len(B[k])); dat+=B[k]

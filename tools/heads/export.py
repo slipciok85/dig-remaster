@@ -40,6 +40,7 @@ TINT={w:np.clip((SKT[w]*.55+tint(w)*.45)/tint(w),.6,1.6) for w in PEOPLE}; print
 def colour(who,im): im=im.copy(); im[...,:3]=np.minimum(im[...,:3]*TINT[who],im[...,3:]); return im
 def main():
     U,R=pickle.load(open('p.pkl','rb')); small=pickle.load(open('small.pkl','rb'))
+    import extra; U2,R2=extra.extra(); U=dict(U); U.update(U2); R=dict(R); R.update(R2)
     # the usual look of a closed mouth, for every person and view
     from collections import defaultdict
     base=defaultdict(lambda:defaultdict(int))
@@ -59,10 +60,16 @@ def main():
         cx2=round(cx*2)/2; sm=small.get((who,U[k][0][0]),1.); hair,skin,ex=WHO[who]
         def make(m,r=r,c0=c,mir=mir,cx2=cx2,who=who,top=top,sm=sm):
             c=m if r<3 else c0; im=colour(who,render(who,r,c,mir,cx2,top,TALL[who]*sm)); full=colour(who,render(who,r,c,mir,cx2,top,TALL[who]*sm,True,r<3 or c0<2)); lo=lowres(im,P[15],hair|skin|(ex if who=='low' else set())|({201} if who=='low' else {216} if who=='brink' else set()),skin,80); al=cv2.resize(full[...,3],(BW,BH),interpolation=cv2.INTER_AREA); nk=(al>50)&(lo==0); nk[:2+int(CHIN[who]*sm)-1]=False; rf=P[15][lo]; lo[nk]=255; return full,lo,rf,who
-        i=image((who,r,0 if r<3 else c,mir,cx2,sm),make,3 if r<3 else 1)
+        i=image((who,r,0 if r<3 else c,mir,cx2,sm),make,4 if r<3 else 1)
         m=clean(who,p); b=boxof(who,p); er=m.copy(); er[2+int(round(CHIN[who]*sm)):]=False; er[:,:max(0,b[0]-1)]=False; er[:,b[1]+1:]=False
         cn,_=cv2.findContours(er.astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); f_=np.zeros(er.shape,np.uint8); cv2.drawContours(f_,cn,-1,1,-1); er=er|((f_>0)&(p>0))
-        for (c0,m0,x,y) in U[k]: EN.append((c0,m0,x-4,y-2,i,er))
+        ch=2+int(round(CHIN[who]*sm)); dn=0
+        if who=='mag' and r!=3: # her hair can hang a line lower
+            lowr=isin(p,hair); lowr[:ch-1]=False; lowr[ch+2:]=False; lowr[:,:max(0,b[0]-2)]=False; lowr[:,b[1]+2:]=False
+            if lowr.sum()>=3: er=er|lowr; dn=1; er=np.vstack([er[1:],er[:1]*0]) # so the head stands a line lower
+        if er.sum()<46 and k[0]=='low' and any(t[0]==204 for t in U[k]): # strange light on his face
+            q=(p>0); q[:2]=False; q[ch-1:]=False; q[:,:max(0,b[0]-1)]=False; q[:,b[1]+1:]=False; er=er|q
+        for (c0,m0,x,y) in U[k]: EN.append((c0,m0,x-4,y-2+dn,i,er))
     n0=len(EN)
     z=pickle.load(open('helm.pkl','rb')); views=[]
     for k,v in z:
@@ -89,19 +96,41 @@ def main():
                 hood=np.dstack([np.full((BH*4,BW*4),v,np.float32) for v in (17,16,18,255)]); full=hood*(1-im[...,3:]/255)+im; full*=O4
                 pl=np.frombuffer(I[c0][4],np.uint8) if I[c0][2]==1 else np.arange(256); pal=P[I[c0][0]]; al=[int(v) for v in set(pl.tolist()) if v and (pal[v].max()<50 or (int(pal[v][0])-int(pal[v][2])>45 and 45<pal[v][2] and pal[v][0]>85))]
                 lo=lowres(full,pal,al,None,cut=126); lo[~fill]=0; return full,lo,pal[lo],who
-            i=image(key,make,3); EN.append((c0,m0,X0,Y0,i,fill)); views.append((c0,m0))
+            i=image(key,make,4); EN.append((c0,m0,X0,Y0,i,fill)); views.append((c0,m0))
+    # who can turn his head a little: the same head one step on, from the side to the front and back
+    look={}; turn={}; BAD=[]
+    for k,i in IM.items():
+        if k[0]=='suit': who,v,mir,cx,sm=(k[1],k[2]),k[3][0],k[4],k[5],k[6]
+        else: who,v,mir,cx,sm=k[0],k[1],k[3],k[4],k[5]
+        look[i]=(who,v,mir,cx,sm)
+    def near(who,v,mir,cx,sm):
+        b=[(abs(q[3]-cx)+(q[2]!=mir)*(.0 if v==2 else 9),j) for j,q in look.items() if q[0]==who and q[1]==v and q[4]==sm]; b=[z for z in b if z[0]<=.75]; return min(b)[1] if b else -1
+    for i,(who,v,mir,cx,sm) in look.items():
+        if v>2 or who[0]=='suit': turn[i]=(99,-1,-1); continue
+        L=[2,1,0][v]*(-1 if mir else 1); t=[-1,-1] # to the left, to the right
+        if v==2: t=[near(who,1,1,cx,sm),near(who,1,0,cx,sm)]
+        else: t[0 if L>0 else 1]=near(who,v+1,mir,cx,sm)
+        for q_ in (0,1): # what is below must be hidden by the other one as well
+            if t[q_]>=0:
+                lo=IL[i][1].reshape(BH,BW) if hasattr(IL[i][1],'reshape') else np.frombuffer(bytes(IL[i][1]),np.uint8).reshape(BH,BW)
+                al=cv2.resize(IL[t[q_]][0][...,3],(BW,BH),interpolation=cv2.INTER_AREA); bad=int(((lo>0)&(lo<255)&(al<130)).sum()); BAD.append((who,v,bad))
+                if bad>13: t[q_]=-1
+        turn[i]=(L,t[0],t[1])
+    from collections import Counter; print(sorted(Counter(BAD).items(),key=str)); print('can turn',sum(max(t[1:])>=0 for t in turn.values()),'of',sum(t[0]<9 for t in turn.values()))
     print(MOS); print('images',len(IL),'entries',n0,len(EN)-n0)
-    out=[struct.pack('<4siiii',b'DIHD',len(IL),len(EN),BW,BH)]; raw=bytearray()
-    for im,lo,sk,who,mouths in IL:
-        a=np.clip(im+.5,0,255).astype(np.uint8); a[...,:3]=np.minimum(a[...,:3],a[...,3:]); d=a.astype(np.int16); d[:,1:]-=a[:,:-1]; raw+=struct.pack('<i',mouths)+lo.tobytes()+sk.astype(np.uint8).tobytes()+(d&255).astype(np.uint8).transpose(2,0,1).tobytes()
+    out=[struct.pack('<4siiii',b'DIH2',len(IL),len(EN),BW,BH)]; raw=bytearray()
+    for n_,(im,lo,sk,who,mouths) in enumerate(IL):
+        a=np.clip(im+.5,0,255).astype(np.uint8); a[...,:3]=np.minimum(a[...,:3],a[...,3:]); d=a.astype(np.int16); d[:,1:]-=a[:,:-1]; raw+=struct.pack('<hhhh',mouths,*turn.get(n_,(99,-1,-1)))+lo.tobytes()+sk.astype(np.uint8).tobytes()+(d&255).astype(np.uint8).transpose(2,0,1).tobytes()
     EN.sort(key=lambda e:(e[0],e[1])); seen=set(); 
-    for c0,m0,x,y,i,er in EN: raw+=struct.pack('<HHhhhBB',c0,m0,x,y,i,0,0)+np.packbits(er,bitorder='little').tobytes()
+    SUITS_=set(i for k,i in IM.items() if k[0]=='suit')
+    for c0,m0,x,y,i,er in EN: raw+=struct.pack('<HHhhhBB',c0,m0,x,y,i,({'low':1,'mag':2,'brink':3,'old':4}.get(IL[i][3],0) if isinstance(IL[i][3],str) else 0)|(16 if i in SUITS_ else 0),0)+np.packbits(er,bitorder='little').tobytes()
     zz=zlib.compress(bytes(raw),9); out.append(struct.pack('<ii',len(raw),len(zz))); open(sys.argv[1],'wb').write(b''.join(out)+zz); print(len(raw)//1024,len(zz)//1024,'KB')
     pickle.dump((IL,EN),open('ex.pkl','wb'))
 if __name__=='__main__':
     main()
+    import extra; EXTRA={(q[0],q[1]) for v in extra.extra()[0].values() for q in v}; print(len(EXTRA),'extra')
     # check: whole figures with the low picture and the fine head
-    IL,EN=pickle.load(open('ex.pkl','rb')); rng=np.random.RandomState(4); pick=[EN[i] for i in rng.permutation([i for i,e in enumerate(EN) if e[0] not in SUIT])[:60]]+[EN[i] for i in rng.permutation([i for i,e in enumerate(EN) if e[0] in SUIT])[:40]]
+    IL,EN=pickle.load(open('ex.pkl','rb')); rng=np.random.RandomState(4); pick=[e for e in EN if e[5].shape and (e[0],e[1]) in EXTRA][int(sys.argv[2]):][:100] if len(sys.argv)>2 else [EN[i] for i in rng.permutation([i for i,e in enumerate(EN) if e[0] not in SUIT])[:60]]+[EN[i] for i in rng.permutation([i for i,e in enumerate(EN) if e[0] in SUIT])[:40]]
     S=Image.new('RGB',(20*110,5*150),(95,95,115)); D=ImageDraw.Draw(S)
     for n,(c0,m0,x,y,i,er) in enumerate(pick):
         a=g(c0,m0); pal=P[I[c0][0]] if c0 in SUIT else P[15]; H,W=a.shape; B=np.zeros((BH+10,BW),np.uint8)

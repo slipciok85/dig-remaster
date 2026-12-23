@@ -30,24 +30,27 @@ Press **F9** in the game to switch between the two at any time.
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
-- New faces. Every head in the game was painted again in HD, also those in space suits and seen from behind, and moves with the old animations. The original ones are one switch away.
-- A larger network draws the places themselves, with finer lines and stone. It works in the background; computers without a graphics card use the small one.
+- New people. Every head in the game was painted again in HD, also those in space suits and seen from behind, and the bodies are drawn by the larger network: cloth, folds and hands. They breathe and shift their weight while they stand, blink, look at who is speaking and move their lips with the voice. The original ones are one switch away.
+- Portraits. In the HD style whoever speaks is shown beside the words: the crew and the Cocytans, painted as cels in the manner of the game, with open and shut mouths that follow the voice, and eyes that blink.
+- A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, and the close-ups of panels and riddles. It works in the background; computers without a graphics card use the small one.
 - New pictures for everything you carry and for the topics of conversation.
 - A living cursor in the style of the game: it opens over things, turns into a speech bubble over people and shows the way at exits.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground. A life crystal or a flashlight in somebody's hand gives light of its own, and so does a machine that starts up.
 - Shadows of clouds pass over the open places, and what stands in front glides a little faster than the rest.
 - New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
 - Wet or smooth ground mirrors the characters.
-- Living backgrounds. Clouds drift, plants sway, stars twinkle, water flows and mist rises from the waterfalls.
+- Living backgrounds. Clouds drift, plants sway and bend when somebody walks through them, stars twinkle, water flows and mist rises from the waterfalls. Insects gather around the lights, boots leave prints in sand and dust, and clothes get wet in the rain.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
+- With a graphics card the movies are sharpened while they play; the package did not grow for it.
 - Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
 - Every place has its own sound now: wind on the cliffs, drops in the caves, the sea, the hum of old machines. Footsteps on rock, gravel, metal and wet stone.
 - Now and then something happens where nobody can see it: a stone falls, metal groans, something calls far away. Breath in the helmet, the hum of a bridge of light, small sounds for the bag and the cursor.
+- A quiet recording of today lies under the doors, locks and machines of 1995, which had 8 bits and little treble. Rain patters on clothes, and insects hum around the lights.
 - The voices of 1995 without boom and hiss, loud and quiet lines evened out.
 - Voices and steps come from where somebody stands, with echo in caves and halls.
 
@@ -100,7 +103,7 @@ A second way through the game, for those who know the story. It fills some of th
 <tr><td><img src="docs/plus-painter.jpg" alt="The Keeper in her workshop"></td><td><img src="docs/crystal-light.jpg" alt="A life crystal lights up who holds it"></td></tr>
 </table>
 
-The story is an invention of this project. Its voices are licensed library voices, not those of the original cast. The portraits of Low, Maggie, Brink, Miles and Borden come from the movies on your own disc.
+The story is an invention of this project. Its voices are licensed library voices, not those of the original cast. In the HD style the portraits are painted for this project; in the other styles those of Low, Maggie, Brink, Miles and Borden come from the movies on your own disc.
 
 ## Play
 
@@ -114,7 +117,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.8, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.9, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -151,4 +154,4 @@ On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies 
 
 The Dig © 1995 LucasArts. This is a free fan project, not affiliated with or endorsed by Lucasfilm or Disney. Screenshots only show what the program does.
 
-The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape, some of the sides, the new faces, the pictures of things, the cursor, and the pictures, sounds, music and voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The code is a modified [ScummVM](https://www.scummvm.org), GPLv3 or later: without the work of its team this would not exist. Image network: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), run by [ncnn](https://github.com/Tencent/ncnn). Room shapes: [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2). Rough shapes beside the narrow rooms: [LaMa](https://github.com/advimman/lama), painted with [DreamShaper 8](https://huggingface.co/Lykon/dreamshaper-8-inpainting) (Stable Diffusion). Movie motion: [RIFE](https://github.com/hzwer/ECCV2022-RIFE). Title landscape, some of the sides, the new faces, the portraits, the pictures of things, the cursor, and the pictures, sounds, music and voices of New Game+: made for this project with ElevenLabs. All licences: [THIRD_PARTY.txt](THIRD_PARTY.txt).

@@ -9,5 +9,5 @@ Tools that made the data files. None of them contains anything from the game; th
 - `wide/`: what is beside the narrow rooms. `paint.py` needs whole room pictures exported from your own copy and the LaMa model, `gen.py` paints with Stable Diffusion, `pick.txt` says which version is used, `fix.py` has the rooms that wanted handwork; writes `sides.dat`
 - `wide/water.py`: outlines of the water in each room, height of its waves, `water.dat`
 - `icons/`: pictures of things, topics, medals and the parts of the cursor, `icons.dat`. The painted sheets were made with ElevenLabs
-- `heads/`: finds the heads in the costumes of your own copy, says where they look, and lays the painted ones over them, `heads.dat`. In turn: `akos`, `find`, `match`, `pose`, `proto`, `label`, `helm`, `simp`, `export`
-- `sounds/`: cuts, levels and loops the newer sounds for `memory.dat`
+- `heads/`: finds the heads in the costumes of your own copy, says where they look, and lays the painted ones over them, `heads.dat`. In turn: `akos`, `find`, `match`, `pose`, `proto`, `label`, `helm`, `simp`, `missview`, `extra`, `left`, `cover`, `export`. `portrait2` cuts the painted portrait sheets (base, mouths open, eyes shut; made with ElevenLabs, not kept here) into the four pictures of each portrait for `memory.dat`
+- `sounds/`: cuts, levels and loops the newer sounds for `memory.dat`; `layers.py` does the same for the layers under the old effects
