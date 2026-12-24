@@ -37,10 +37,21 @@ Original 1995|Oryginał 1995
 Picture format|Format obrazu
 Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.|Samej gry. 16:9 pokazuje więcej każdego miejsca, 4:3 tyle co w 1995 roku.
 Water surface|Woda
+Movies|Filmy
 Movie format|Format filmów
 16:9 widescreen|16:9, cały ekran
 4:3 original|4:3, oryginał
-16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.|16:9 wypełnia ekran, z kadrem dobranym do każdego ujęcia. 4:3 pokazuje cały obraz z 1995 roku.
+Middle way: a little less above and below, chosen for every shot. 4:3: everything. 16:9: always the middle of the picture, without a quarter of it.|Kadr pośredni: trochę mniej góry i dołu, dobrane do każdego ujęcia. 4:3: wszystko. 16:9: zawsze środek obrazu, bez jednej czwartej.
+Middle way|Kadr pośredni
+16:9 full screen|16:9, cały ekran
+Movies: middle way|Filmy: kadr pośredni
+Movies: 4:3 whole picture|Filmy: 4:3, cały obraz
+Movies: 16:9 full screen|Filmy: 16:9, cały ekran
+Beside the movies|Obok filmów
+Painted panels|Malowane ramki
+Dark|Ciemno
+Stone and crystals of the planet, or the flight deck of the shuttle, in the light of the movie. For the HD style only.|Kamień i kryształy planety albo kokpit promu, w świetle filmu. Tylko w stylu HD.
+4:3 whole picture|4:3 cały obraz
 Movie motion|Płynność filmów
 60 fps|60 kl./s
 Original|Oryginalna
@@ -123,8 +134,6 @@ Sound: remastered|Dźwięk: ulepszony
 Sound: original|Dźwięk: oryginalny
 Names under the cursor: on|Nazwy pod kursorem: włączone
 Names under the cursor: off|Nazwy pod kursorem: wyłączone
-Movies: full screen|Filmy: pełny ekran
-Movies: original 4:3 picture|Filmy: oryginalny obraz 4:3
 Narrow places: fill the screen|Wąskie miejsca: wypełnij ekran
 Narrow places: whole picture|Wąskie miejsca: cały obraz
 Subtitles: small|Napisy: małe
@@ -453,3 +462,9 @@ Portraits|Portrety
 Alive|Żywe
 Still|Nieruchome
 Whoever speaks is shown beside the words, breathes, blinks and moves the lips. In the HD style the crew has painted portraits.|Kto mówi, jest pokazany obok słów, oddycha, mruga i porusza ustami. W stylu HD załoga ma malowane portrety.
+Asteroid Lander|Lądownik
+Calls|Łączność
+No signal|Brak sygnału
+Connecting...|Łączenie...
+Bloom|Poświata świateł (bloom)
+Lava, the sun, lamps and crystals shine softly beyond their outlines. For the HD style, needs the light system.|Lawa, słońce, lampy i kryształy łagodnie świecą poza swój obrys. Dla stylu HD, wymaga systemu światła.

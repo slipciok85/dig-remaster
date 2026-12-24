@@ -42,6 +42,11 @@ def tile(fn): # what is finer than a few pixels, so that it repeats without a se
     c=(w/np.sqrt(w*w+(1-w)**2)).astype(np.float32); d=((1-w)/np.sqrt(w*w+(1-w)**2)).astype(np.float32); m=n-k; a=g[:,:m].copy(); a[:,:k]=a[:,:k]*c+g[:,m:]*d; b=a[:m].copy(); b[:k]=b[:k]*c[:,None]+a[m:]*d[:,None]; assert b.shape==(512,512); return np.clip(128+b/b.std()*26,0,255)
 r,m=tile('grain_rock.png'),tile('grain_metal.png'); v=np.dstack([r,m,r*0,r*0+255]).astype(np.uint8)
 d=v.astype(np.int16); d[:,1:]-=v[:,:-1]; out.insert(0,(1200,512,512,zlib.compress((d&255).astype(np.uint8).transpose(2,0,1).tobytes(),9),Image.fromarray(v,'RGBA'))); print('grain',len(out[0][3])//1024,'KB')
+sys.path.insert(0,'../paint'); import make as paint_; v=paint_.picture(); os.chdir(os.path.dirname(os.path.abspath(__file__))) # the painted surfaces: not a picture with an edge, so nothing is multiplied by the last channel
+d=v.astype(np.int16); d[:,1:]-=v[:,:-1]; out.insert(1,(1201,v.shape[1],v.shape[0],zlib.compress((d&255).astype(np.uint8).transpose(2,0,1).tobytes(),9),Image.fromarray(v,'RGBA'))); print('surfaces',len(out[1][3])//1024,'KB')
+import importlib.util as iu_; q_=iu_.spec_from_file_location('panels','../frames/make.py'); m_=iu_.module_from_spec(q_); q_.loader.exec_module(m_)
+for i_,v in m_.pictures().items(): # beside the movies; what is transparent is multiplied already
+    d=v.astype(np.int16); d[:,1:]-=v[:,:-1]; out.insert(2,(i_,v.shape[1],v.shape[0],zlib.compress((d&255).astype(np.uint8).transpose(2,0,1).tobytes(),9),Image.fromarray(v,'RGBA')))
 with open(sys.argv[1],'wb') as f:
     f.write(b'DICO'+struct.pack('<i',len(out)))
     for i,w,h,d,_ in out: f.write(struct.pack('<4i',i,w,h,len(d))+d)

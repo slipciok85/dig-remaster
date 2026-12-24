@@ -10,7 +10,7 @@ def toHorizon(img,water): # as far as the horizon, not only as far as there is g
 def build():
     R=load(); D=pickle.load(open('da.pkl','rb')); O={}
     for k,r in sorted(R.items()):
-        G,far,m,i=geometry(k,r,D[k]); yy=np.mgrid[0:200,0:r['w']][0].astype(np.float32)
+        G,far,m,i=geometry(k,r,D[k]); yy=np.mgrid[0:r['img'].shape[0],0:r['w']][0].astype(np.float32)
         fl=(m&(r['z']==0)).astype(np.float32)
         if fl.sum()<100: fl=m.astype(np.float32)
         if fl.any():                       # what can be walked on is floor: height zero there, and fading into the surroundings
@@ -36,10 +36,10 @@ def build():
         O[k]=dict(G=G,far=far,floor=m,water=water,img=r['img'],w=r['w'])
     return O
 if __name__=='__main__':
-    O=build(); pickle.dump(O,open('final.pkl','wb'))
+    O=build(); O.update({k:v for k,v in pickle.load(open('final.pkl','rb')).items() if k not in O}); pickle.dump(O,open('final.pkl','wb')) # places of our own stay
     rows=[]
     for k in sorted(set(W)):
-        im=O[k]['img'].copy(); c=cv2.findContours(O[k]['water'].copy(),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)[0]; cv2.drawContours(im,c,-1,(0,255,0),1); cv2.putText(im,str(k),(4,14),0,.5,(255,255,0),1); rows.append(im[:, :424])
+        im=O[k]['img'].copy(); c=cv2.findContours(O[k]['water'].copy(),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)[0]; cv2.drawContours(im,c,-1,(0,255,0),1); cv2.putText(im,str(k),(4,14),0,.5,(255,255,0),1); rows.append(im[:200, :424])
     W0=1700; out=[]; line=np.zeros((200,W0,3),np.uint8); x=0
     for im in rows:
         if x+im.shape[1]>W0: out.append(line); line=np.zeros((200,W0,3),np.uint8); x=0

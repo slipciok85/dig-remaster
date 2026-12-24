@@ -32,7 +32,7 @@ def plain(q,s,W,H): # as plain as the other figures: the greys of the game, few 
     m=np.exp(-d/110); m/=m.sum(1,keepdims=True); m=m.reshape(hh,w,-1); M=np.dstack([cv2.resize(m[...,i],(W,H),interpolation=cv2.INTER_CUBIC) for i in range(m.shape[2])]); M=cv2.GaussianBlur(M,(0,0),1.0) if False else np.dstack([cv2.GaussianBlur(M[...,i],(0,0),.8) for i in range(M.shape[2])])
     M=np.clip(M,0,1)**4; M/=M.sum(2,keepdims=True)+1e-9; o=M@PAL; A=cv2.GaussianBlur(cv2.resize(A,(W,H),interpolation=cv2.INTER_CUBIC),(0,0),1.1); A=np.clip((A-.5)*2.0+.5,0,1)
     return np.dstack([o*A[...,None],A*255]).astype(np.float32)
-TONE=dict(skin=(214,138,100),low=(74,46,34),mag=(36,28,30),brink=(208,166,84)) # one skin and one hair for each, in the helmet and without
+TONE=dict(skin=(221,136,109),low=(68,38,24),mag=(20,20,32),brink=(192,144,72)) # one skin and one hair for each, in the helmet and without
 def tone(c,A,who,part=.27): # c: RGB, the head is the upper part
     h=c.shape[0]; r,g,b=c[...,0],c[...,1],c[...,2]; yy=np.arange(h)[:,None]; skin=(r>g*1.22)&(g>b*1.12)&(b>g*.42)&(r>120)&(A>.5)&(g>r*.5); k=np.ones_like(c)
     if skin.sum()>40: k[skin]=np.clip((np.float32(TONE['skin'])+4)/(np.median(c[skin],0)+4),.5,1.8)

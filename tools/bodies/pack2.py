@@ -7,9 +7,20 @@ def art(states): h,w=states[0].shape[:2]; q=states[0].astype(np.int16)>>2<<2; d=
 # What a colour of the game stands for: whoever turns his back has the same outline as from the front
 TONES=np.float32([[225,135,100],[27,27,58],[190,78,8],[8,8,18],[85,50,28],[125,125,135],[245,245,245],[225,185,85],[150,60,10]]); TONE_=np.uint8([1,2,3,4,5,6,7,8,3])
 CLASS=TONE_[((lab(np.clip(PL,0,255))[:,None]-lab(TONES)[None])**2).sum(2).argmin(1)]
-def pose(c,on,px,x,y,kind,parts,rest=None):
-    h,w=on.shape; m=np.where(on,CLASS[px],0).astype(np.uint8)|(0 if rest is None else rest.astype(np.uint8)<<7); poses.append(struct.pack('<6iI',c,w,h,x,y,kind,len(parts))+b''.join(struct.pack('<i3f2i',*(tuple(p)+(1.,0,0) if len(p)==3 else p)) for p in parts)+m.tobytes())
+import ctypes,subprocess
+subprocess.run(['gcc','-O2','-shared','-fPIC','-o','/tmp/keyhash.so',here+'/keyhash.c'],check=True); KH=ctypes.CDLL('/tmp/keyhash.so').keyof_; KH.restype=ctypes.c_uint32
+def glance(m): # 8 x 10 fields: the kind of colour there is most of
+    h,w=m.shape; o=bytearray()
+    for j in range(10):
+        for i in range(8): v=m[j*h//10:(j+1)*h//10,i*w//8:(i+1)*w//8]; o.append(int(np.bincount(v.ravel(),minlength=1).argmax()) if v.size else 0)
+    return bytes(o)
+def pose(c,on,px,x,y,kind,parts,rest=None): # nothing of the picture of the game is kept but a number that it is known by, and that rough look
+    h,w=on.shape; m=np.ascontiguousarray(np.where(on,CLASS[px],0).astype(np.uint8)); key=KH(m.ctypes.data_as(ctypes.c_char_p),m.size,int(c),w,h,int(x),int(y)); t=b'\0' if rest is None or not rest.any() else b'\1'+np.packbits(rest.astype(np.uint8).ravel(),bitorder='little').tobytes()
+    poses.append(struct.pack('<6iI',c,w,h,x,y,kind,len(parts))+b''.join(struct.pack('<i3f2i',*(tuple(p)+(1.,0,0) if len(p)==3 else p)) for p in parts)+struct.pack('<I',key)+glance(m)+t)
 def part(who,k,m,z,e,x,y): # every drawing is stored once; the game mirrors, scales and cuts it
+    if (who,k) in BEHIND:
+        if (who,k) not in aid: aid[who,k]=behindart(who,k)
+        a,ox,oy=aid[who,k]; return a,x+ox,y+oy,1,0,0
     if (who,k) not in aid: S=sprite(who,k,False); ys,xs=np.where(S[0][...,3]>3); b=(xs.min(),xs.max()+1,ys.min(),ys.max()+1); aid[who,k]=(art([s[b[2]:b[3],b[0]:b[1]] for s in S]),b,S[0].shape[1])
     a,b,W=aid[who,k]; ox=W-b[1] if m else b[0]; return a,x+ox*z/4,y+b[2]*z/4,z,int(bool(m)),max(1,int(round(e*4-b[2]*z))) if e else 0
 # the space suits
@@ -43,11 +54,33 @@ def known(f,who):
 plain=sprite
 from lying import lying,web,swim,EXTRA,HEAD,SW
 LIE=lying(); web(); swim(); RESTX={}
+import torch as TO; TO.make(plain); TORCH=(68,137,138,158)
+for c in TORCH: F[c]=[type(f)(list(f)[:4]+[f[4]&(f[3]>=8)]+list(f)[5:]) for f in F[c]] # the light of the torch is not a part of him
 ARMS,HANGS=[(50,28),(60,25),(69,27),(69,19),(85,19),(86,31),(106,33),(106,40),(84,38),(82,50),(79,58),(77,65),(71,68),(70,73),(62,73),(63,63),(60,60),(57,68),(50,70),(41,72),(41,66),(47,62),(52,55),(60,46),(66,40),(67,35),(50,35)],[(54,30),(66,26),(72,27),(72,15),(88,15),(88,20),(106,20),(106,37),(86,37),(82,46),(80,56),(78,63),(73,68),(71,76),(62,76),(63,68),(62,64),(60,70),(51,70),(52,63),(60,57),(61,49),(65,42),(68,36),(54,37)]
+WEBPAD=(26,14); WEBS={}
+def webbed(k,X,Y): # threads that hold her: from where the old web ends to her, behind the body, and some wound around her. X, Y: where the picture lies
+    if k in WEBS: return WEBS[k]
+    q=EXTRA['mag',k]; h,w=q[0].shape[:2]; px,py=WEBPAD; H,W=h+8*py,w+8*px; body=np.zeros((H,W),np.uint8); body[4*py:4*py+h,4*px:4*px+w]=q[0][...,3]; rng=np.random.default_rng(k); S=4
+    P=lambda x,y:np.float32([(x-X+px)*4,(y-Y+py)*4]) # game spots -> picture
+    back=np.zeros((H,W,4),np.float32); front=back.copy()
+    def thread(on,p,q_,col,t):
+        p=p-(q_-p)/max(1e-3,np.hypot(*(q_-p)))*(9 if on is back else 0); n=max(4,int(np.hypot(*(q_-p))/14)); u=np.linspace(0,1,n+1)[:,None]; r=p*(1-u)+q_*u; r[1:-1]+=rng.normal(0,.9,(n-1,2)); a=np.zeros((H,W),np.uint8); b=a.copy(); c=a.copy(); pt=lambda v:np.round(v*16).astype(np.int32).reshape(1,-1,2)
+        cv2.polylines(a,pt(r+np.float32([.8,1.])),False,150,int(t+1),cv2.LINE_AA,4); cv2.polylines(b,pt(r),False,255,int(t),cv2.LINE_AA,4); cv2.polylines(c,pt(r-np.float32([.6,1.3])),False,255,1,cv2.LINE_AA,4)
+        for m,co in((a,np.float32([30,14,20])),(b,np.float32(col)),(c,np.float32(col)*1.25+6)): m=m.astype(np.float32)[...,None]/255; on[:]=on*(1-m)+np.dstack([np.full((H,W,3),co,np.float32),np.full((H,W),255,np.float32)])*m
+    warm,red=(142,70,28),(92,34,26); hd=np.where(body[4*py:4*py+60].any(0))[0]; ys,xs=np.where(body>127); top=ys.min(); mid=lambda f:np.float32([xs[abs(ys-(top+f*(ys.max()-top)))<6].mean(),top+f*(ys.max()-top)])
+    for (x,y),f,col in(((55.7,25.2),.27,warm),((69.4,24.6),.24,warm),((92,29.6),.30,red),((87.2,40.6),.38,red),((55.8,47.9),.55,warm),((51.4,53.2),.60,warm),((61.2,64.6),.62,warm),((74.2,68.6),.75,red),((84.2,56.6),.55,red),((38.4,67.8),.86,warm)): thread(back,P(x,y),mid(f),col,4)
+    for f0,f1,col in((.355,.40,red),(.385,.42,warm),(.43,.41,red),(.56,.60,warm),(.60,.585,red),(.71,.75,red),(.80,.77,warm)): # around her
+        l=lambda f:xs[abs(ys-(top+f*(ys.max()-top)))<3]; y0,y1=[top+f*(ys.max()-top) for f in(f0,f1)]; thread(front,np.float32([l(f0).min()-3,y0]),np.float32([l(f1).max()+3,y1]),col,3)
+    front*=(cv2.dilate(body,np.ones((3,3),np.uint8)).astype(np.float32)/255)[...,None]; arms=np.zeros((H,W),np.float32); out=[]
+    for z in q:
+        b_=np.zeros((H,W,4),np.float32); b_[4*py:4*py+h,4*px:4*px+w]=z; o=back*(1-b_[...,3:]/255)+b_; o=o*(1-front[...,3:]/255)+front; out.append(np.round(o).clip(0,255).astype(np.uint8))
+    EXTRA['mag',k+2000]=out; WEBS[k]=(px,py,body); return WEBS[k]
 def inweb(i,f): # Maggie in the web of room 44: the web stays, she is new
-    k=904 if 21<=i<=37 else 905 if i==20 or 38<=i<=40 else 903 if 14<=i<=18 else 902 if i in(1,3,4,5,19) else 901; b=20<=i<=40
-    m=np.zeros(f[4].shape,np.uint8); cv2.fillPoly(m,[np.int32(HANGS if b else ARMS)],1); e=np.ones((3,3),np.uint8); m&=cv2.dilate(cv2.morphologyEx((f[4]&(m>0)).astype(np.uint8),cv2.MORPH_OPEN,e),e)|((f[3]>=192)&np.isin(CLASS[f[3]],(1,2,4,7))); RESTX[127,i]=f[4]&(m==0)
-    return [('mag',k,False,1,0,(80 if b else 77)-HEAD[k]+f[1]-500,(18 if b else 20)+f[2]-340)]
+    k=904 if 21<=i<=37 else 905 if i==20 or 38<=i<=40 else 903 if 14<=i<=18 else 902 if i in(1,3,4,5,19) else 901; b=20<=i<=40; X,Y=(80 if b else 77)-HEAD[k],18 if b else 20
+    m=np.zeros(f[4].shape,np.uint8); cv2.fillPoly(m,[np.int32(HANGS if b else ARMS)],1); e=np.ones((3,3),np.uint8); m&=cv2.dilate(cv2.morphologyEx((f[4]&(m>0)).astype(np.uint8),cv2.MORPH_OPEN,e),e)|((f[3]>=192)&np.isin(CLASS[f[3]],(1,2,4,7)))
+    px,py,body=webbed(k,X,Y); s=cv2.resize(body,(body.shape[1]//4,body.shape[0]//4),interpolation=cv2.INTER_AREA)>30; x0,y0=int(round(X-px)),int(round(Y-py)); H,W=m.shape # nothing of the old web lies on her
+    yy,xx=np.where(s); yy=yy+y0; xx=xx+x0; ok=(yy>=0)&(yy<H)&(xx>=0)&(xx<W); m[yy[ok],xx[ok]]=1
+    RESTX[127,i]=f[4]&(m==0); return [('mag',k+2000,False,1,0,X-px+f[1]-500,Y-py+f[2]-340)]
 BUST={}
 def bust(c,i,f): # Low behind the stones in the water, as far down as he is seen. He never moves.
     px,on=f[3],f[4]; cl=np.where(on&FOLK[px],CLASS[px],0); n_,l,st,_=cv2.connectedComponentsWithStats(np.isin(cl,(1,2,5)).astype(np.uint8),connectivity=8); ox,oy=f[1]-500,f[2]-340
@@ -111,13 +144,44 @@ def dug(f): # Brink under the stones, and the two who come down to him
         seen.add(who); B=70; A=np.pad(m.astype(np.float32),B); C=cv2.GaussianBlur(chan(who,np.pad(PL[px],((B,B),(B,B),(0,0))),A),(0,0),.9); s_,k,mi,x,y,e=match(who,C,None,None,1)[0]
         if s_*2>.18: out.append((who,k,mi,1,0,x-B+f[1]-500,y-B+f[2]-340))
     return out+[at('brink',26,False,1,176,134)]
+_un=lambda q:np.where(q[...,3:]>127,q[...,:3].astype(np.float32)/np.maximum(q[...,3:]/255.,.05),0)
+def tones(q): A=q[...,3]>127; c=_un(q); t=np.zeros(A.shape,np.uint8); t[A]=TONE_[((lab(c[A])[:,None]-lab(TONES)[None])**2).sum(2).argmin(1)]; return t
+def legs(t): r=np.where((t>0).any(1))[0]; a,b=r.min(),r.max()+1; h=b-a; s=np.isin(t[a+int(h*.5):a+int(h*.72)],(3,9)); return np.where(s)[1].mean()+.5,b
+def place(who,k,m,z,f): t=tones(scaled(sprite(who,k,m)[0],z)); x,b=legs(t); X,B=legs(np.where(f[4],CLASS[f[3]],0)); return who,k,m,z,0,X+f[1]-500-x/4,B+f[2]-340-b/4
+def hair(t,z=None): # the crown of the head and its middle
+    n_,l,st,_=cv2.connectedComponentsWithStats((t==5).astype(np.uint8),connectivity=8); j=1+st[1:,4].argmax(); y=st[j,1]; return st[j,0]+st[j,2]/2,y
+SHIFT57=float(os.environ.get('S57','6.8'))
+# The rock he stands behind in room 57, as far as he can be seen: over the near ridge and left of the far one
+ROCK=np.float32([(-60,-90),(60,-90),(52,-14),(48,-11),(45.4,-9.5),(43.2,-6.5),(41.5,-3.6),(39.6,-1.8),(38,-.2),(36.6,2),(35.3,4),(34.6,5),(34.2,4.7),(33,3.8),(31.5,4.2),(29.6,4.9),(28,5.7),(26.4,6.9),(24.8,8.2),(22.4,9.5),(20.3,10.8),(18,12.8),(16.6,15.2),(15,21),(-60,60)])+np.float32([SHIFT57,0])
+CUTS={}
+_r=np.array(sorted([(15,21),(16.6,15.2),(18,12.8),(20.3,10.8),(22.4,9.5),(24.8,8.2),(26.4,6.9),(28,5.7),(29.6,4.9),(31.5,4.2),(33,3.8),(34.2,4.7),(34.6,5),(35.3,4),(36.6,2),(38,-.2),(39.6,-1.8),(41.5,-3.6),(43.2,-6.5),(45.4,-9.5),(48,-11),(52,-14),(60,-22)]))+[SHIFT57,0]
+ROCKLINE=(10,np.interp(np.arange(10,75),_r[:,0],_r[:,1])-.4)
+_y=np.arange(-20,60)
+def half(k,m,f,z=.64): # as he would stand there, and then only what the rock leaves
+    q=scaled(sprite('low',k,m)[0],z); t=tones(q); t[int(t.shape[0]*.45):]=0; x,y=hair(t); o=np.where(f[4],CLASS[f[3]],0); X,Y=hair(o)
+    px,py=round(X+f[1]-500-x/4),round(Y+f[2]-340-y/4); key=(k,m,px,py)
+    if key not in CUTS: CUTS[key]=clipped('low',k,m,z,px,py,ROCKLINE)[1]
+    return 'low',CUTS[key],False,1,0,px,py
+    q=scaled(sprite('low',k,m)[0],z); t=tones(q); t[int(t.shape[0]*.45):]=0; x,y=hair(t); o=np.where(f[4],CLASS[f[3]],0); X,Y=hair(o); g=np.where((o>0).any(1))[0].max()+1-Y; return 'low',k,m,z,y/4+g+1.25,X+f[1]-500-x/4,Y+f[2]-340-y/4
+def spread(s): return {i:(int(v.rstrip('m')),v.endswith('m')) for t in s.split(';') for n,v in [t.split()] for q in n.split(',') for a,b in [q.split('-') if '-' in q else (q,q)] for i in range(int(a),int(b)+1)}
+FR=[(40,0),(41,1),(42,1),(42,1),(43,1),(43,1),(40,1),(41,0),(42,0),(42,0),(43,0),(43,0)]; BK=[(45,0),(16,0),(16,0),(16,0),(49,0),(49,0)]; BK+=[(k,1) for k,_ in BK]
+T68=spread('0,19,91,92 91;1,2,27-36,107,118,123,125-128 90m;5,6,10-18,20,21,77,78,88,89,93-96,103-106 90;22,23,86,87 92;97-102 94;37,119-122 91m;24-26,108 65;7-9,80 65m;3,4,67-69 10;70-74,79,81-85,90 93;75,76 94;38-42,114,115,124 92m;109-113,117 93m;116 90m;107 90')
+T68.update({55+i:(931+FR[(i-10)%12][0]-40+100*FR[(i-10)%12][1],False) for i in range(12)}); T68.update({43+i:(941+BK[(i-7)%12][0]-45+100*BK[(i-7)%12][1],False) for i in range(12)})
+T68.update({i:(900+[86,86,85,88,89,89,86,85,87,88,89,89][j],False) for j,i in enumerate((138,1,2,129,130,131,132,133,134,135,136,137))})
+T137=spread('0,23-31,43,70-73,77-81,84-89,15,16,60 55m;1,2 55;3-5,44-46 83;6-11,22,47-51,75,76,83,91,92 80;12,13,21,52,53 82;14,17-20,54-59,74,82,90 81;32,33 84;34,35 85;36,37,64 86;38,39,65-67 87;40-42,68,69 88;61 84m;62,63 89')
+T138=spread('0,14-16 80m;1-4 55;5-9 83m;10-13 80m')
+T158=spread('0-6,47-53 65;7-12,46 90m;13,14,45 91m;15,30-33,36,41,42 96;16-29,34,35,43 97;37-40,44 99')
 def hand(c,i,f,o):
-    if c==154 or c==211 and i not in(3,4,5): return []
+    if c in(68,137,138): k,m=(T68 if c==68 else T137 if c==137 else T138)[i]; return [place('low' if c==68 else 'brink',k,m,1,f)]
+    if c==158: return [half(*T158[i],f)]
+    if c in(153,154,155): # far away against the light
+        ys,xs=np.where(f[4]); h=ys.max()+1-ys.min(); k,z=(951,.5) if h>29 else (952,.44) if h>24 else (953,.48) if h>17 else (954,.36); return [at('brink',k,False,z,(xs.min()+xs.max()+1)/2+f[1]-500,ys.max()+1+f[2]-340)]
+    if c==211 and i not in(3,4,5): return []
     if c==58: return dug(f)
     if c==77: return swims(i,f)
     if c==127: return inweb(i,f)
     if c in(197,229,213): return apart(c,i,f,{197:('low',),229:('low','brink'),213:('low','brink','mag')}[c],.5 if c==197 else 1)
-    if c==222 and i>=72: return []
+    if c==222 and i>=72 or c==126 and 69<=i<=72: return []
     if c in(102,105,106): return bust(c,i,f)
     if i>=N0.get(c,0): return None
     if c==60: return [at('mag',22,True,1,144,125),at('brink',26,False,1,176,134)] if i<13 and i not in KEEP else [at('mag',20,True,1,147,123),at('brink',26,False,1,176,134)] if i==13 else None
@@ -136,15 +200,27 @@ def hand(c,i,f,o):
         w,k,m,x,y,s_,z,e=[p for p in o if p[0]=='low'][0] if any(p[0]=='low' for p in o) else o[0]
         if w!='low': w='low'; k,m=4,False
         return [(w,k,m,z,int(box(w,k,m,z)[2]+14*z),x,y)]
+exec(open('scenes.py').read())
+REMAP=pickle.load(open('remap.pkl','rb')); FIX={}
+if os.path.exists('fix.pkl'): FIX=pickle.load(open('fix.pkl','rb')) # by hand
+_step={'low':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,50))|{61,62,63,66,67,68}|set(range(80,90)),'brink':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,35))|set(range(40,50))|{51,52,53,56,57,58}|set(range(70,80))|set(range(100,110)),'mag':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,35))|set(range(40,50))|{51,52,53,56,57,58}|set(range(70,90))}
+def steps(c,i): f=F[c][i]; an=f[8] if len(f)>8 else -1; return an%1000==2 if an>=0 else WALK[c,i][1] in _step[WALK[c,i][0]]
 KEEP=()
+CUTLOG=[] # drawings that end in a straight line
 n={0:0,'known':0,'auto':0,'hand':0}
 for c in sorted(F):
     if c in(1,2,3,8,22,23): continue
     L=[]
     for i,f in enumerate(F[c]):
         on,px,x,y=crop(f); folk=on&FOLK[px]; rest=on&~folk; nn,l,st,_=cv2.connectedComponentsWithStats(rest.astype(np.uint8),connectivity=8); rest=np.isin(l,[j for j in range(1,nn) if st[j,4]>=5]); o=R.get(c,{}).get(i,[]); whos=[p[0] for p in o]
-        if (c,i) in WALK: L.append((i,'known',[WALK[c,i]+(1,0)],None)); continue
+        h=scene(c,i,f)
+        if h is not None:
+            r_=RESTX.get((c,i)); ys_,xs_=np.where(f[4]); L.append((i,'hand',[q[:5] for q in h],None if r_ is None or not r_.any() else r_[ys_.min():ys_.max()+1,xs_.min():xs_.max()+1],[q[5:7] for q in h])); continue
+        if c in TORCH: h=hand(c,i,f,o); L.append((i,'hand',[q[:5] for q in h],None,[q[5:7] for q in h])); continue
+        if (c,i) in FIX: q=FIX[c,i]; L.append((i,'known',[q[:3]+(q[3] if len(q)>3 else 1,0)],rest if len(q)>4 and rest.sum()>12 else None)); continue
+        if (c,i) in WALK and (steps(c,i) or F[c][i][8]%1000 in(11,12) or not(c in MAP and i in MAP[c][1] or (c,i) in REMAP and F[c][i][8]>=0)): L.append((i,'known',[WALK[c,i]+(1,0)],None)); continue
         if c in MAP and i in MAP[c][1]: L.append((i,'known',[(MAP[c][0],)+MAP[c][1][i]+(1,0)],None)); continue
+        if (c,i) in REMAP and F[c][i][8]>=0: L.append((i,'known',[REMAP[c,i][:3]+(1,0)],None)); continue
         if len(o)==1 and o[0][6]==1 and not o[0][7]:
             b=known(f,whos[0])
             if b and b[0]>.78: L.append((i,'known',[(whos[0],)+b[1]+(1,0)],rest if rest.sum()>12 else None)); continue
@@ -159,17 +235,20 @@ for c in sorted(F):
     P0={}
     for e in L:
         i=e[0]; f=F[c][i]
-        if e[1]=='known': who,k,m,z_,e_=e[2][0]; q=sprite(who,k,m)[0]; on=f[4]&FOLK[f[3]]; foot=np.where(on.any(1))[0].max()+1+f[2]-340; top=np.where(on.any(1))[0].min(); hh=on.shape[0]-top; rows=np.where((q[...,3]>127).any(1))[0]; band=lambda a:np.where(a[int(a.shape[0]*.24):int(a.shape[0]*.48)])[1].mean()+.5; P0.setdefault((who,k,m,z_,e_),[]).append((i,band(on[top:])+f[1]-500-band(q[...,3]>127)/4,foot-(rows.max()+1)/4))
+        if e[1]=='known': who,k,m,z_,e_=e[2][0]; q=sprite(who,k,m)[0]; on=f[4]&FOLK[f[3]]; foot=np.where(on.any(1))[0].max()+1+f[2]-340; top=np.where(on.any(1))[0].min(); hh=on.shape[0]-top; rows=np.where((q[...,3]>127).any(1))[0]; band=lambda a:np.where(a[int(a.shape[0]*.24):int(a.shape[0]*.48)])[1].mean()+.5; P0.setdefault((who,k,m,z_,e_),[]).append((i,band(on[top:])+f[1]-500-band(q[...,3]>127)*z_/4,foot-(rows.max()+1)*z_/4))
         elif e[1] in('auto','hand'):
             for p,(x,y) in zip(e[2],e[4]): P0.setdefault(p,[]).append((i,x,y))
     pos={}
     for p,v in P0.items():
         a=np.array([(x,y) for _,x,y in v])
         for i,x,y in v: near=a[(np.abs(a-(x,y))<=3).all(1)]; q=np.median(near,0); pos[p,i]=(round(q[0]*4)/4,round(q[1]*4)/4)
+    for e in L: CUTLOG+=[(c,e[0],q) for q in e[2] if q[4]]
     for e in L:
         on,px,x,y=crop(F[c][e[0]]); n[e[1]]+=1; log.setdefault(c,[]).append(e[1])
         if not e[1]: pose(c,on,px,x,y,9,[]); continue
-        ps=sorted(e[2],key=lambda p:pos[p,e[0]][1]); pose(c,on,px,x,y,2,[part(*p,*pos[p,e[0]]) for p in ps],e[3])
+        ps=e[2] if c in INORDER and e[1]=='hand' else sorted(e[2],key=lambda p:pos[p,e[0]][1]); pose(c,on,px,x,y,2,[part(*p,*pos[p,e[0]]) for p in ps],e[3])
 for o,w_,h_,q,x,y in LIE: pose(o,np.ones((h_,w_),bool),np.full((h_,w_),215,np.uint8),0,-h_,2,[(art([q]),x,y)])
-P_=b''.join(poses); Z_=zlib.compress(P_,9); open(OUT,'wb').write(b'DRSZ'+np.clip(PL,0,255).astype(np.uint8).tobytes()+CLASS.tobytes()+struct.pack('<I',len(arts))+b''.join(arts)+struct.pack('<III',len(poses),len(P_),len(Z_))+Z_)
-print(len(arts),'pictures',len(poses),'poses',os.path.getsize(OUT)//1024,'KB',n); print('left as they were:',{c:v.count(0) for c,v in log.items() if v.count(0)})
+P_=b''.join(poses); Z_=zlib.compress(P_,9); open(OUT,'wb').write(b'DRS4'+(np.clip(PL,0,255).astype(np.uint8)*(np.arange(256)>=192)[:,None].astype(np.uint8)).tobytes()+CLASS.tobytes()+struct.pack('<I',len(arts))+b''.join(arts)+struct.pack('<III',len(poses),len(P_),len(Z_))+Z_)
+pickle.dump([(c,F_i) for c,v in log.items() for F_i,t in enumerate(v) if not t],open('left.pkl','wb')); print(len(arts),'pictures',len(poses),'poses',os.path.getsize(OUT)//1024,'KB',n); print('left as they were:',{c:v.count(0) for c,v in log.items() if v.count(0)})
+
+pickle.dump(CUTLOG,open('cuts.pkl','wb'))

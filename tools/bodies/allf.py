@@ -20,9 +20,9 @@ if __name__=='__main__':
     F={}; K={}; 
     for f in read('frames_old.bin'): F.setdefault(f[0],[]).append(tuple(f)+(-1,)); K.setdefault(f[0],[]).append(crop(f))
     n0={c:len(v) for c,v in F.items()}; WALK={}
-    seq=[31,32,33,2,34,30]; seq2=[36,37,38,2,39,35]
+    SQ={'low':([31,32,2,33,34,30],[36,37,38,33,39,35]),'brink':([31,32,33,104,34,30],[106,107,2,104,109,105]),'mag':([31,32,87,2,34,30],[86,82,87,2,88,85])}
     fr=[(40,0),(41,1),(42,1),(42,1),(43,1),(43,1),(40,1),(41,0),(42,0),(42,0),(43,0),(43,0)]
-    bk={'low':[(45,0),(49,0),(46,0),(46,0),(48,0),(48,0)],'mag':[(45,0),(47,0),(46,0),(46,0),(48,0),(48,0)],'brink':[(45,0),(47,1),(46,1),(46,1),(48,0),(48,0)]}
+    bk={w:[(45,0),(16,0),(16,0),(16,0),(49,0),(49,0)] for w in('low','brink','mag')}
     for fn in['/tmp/rm_main','/tmp/rm_part1']+sorted(glob.glob('/tmp/rm_c*'))+sorted(glob.glob('/tmp/rm_d*')):
         cnt={}
         for f in rd(fn):
@@ -30,17 +30,17 @@ if __name__=='__main__':
             if c in(14,15,16,17,18) and an>=4000 and (an%1000 in(0,1,2,3,4,5) or an%1000 in(6,7,8,9,10,11,12)): # in between: 45 away to the right, 135 to us and right, 225 to us and left, 315 away to the left
                 j=cnt.get((c,an),0); cnt[c,an]=j+1; who={14:'low',18:'mag'}.get(c,'brink'); d=an//1000-4; g=DG[who]; N=g+20; back=d in(0,3); mi=d in(1,3); n=an%1000; o_=0 if back else 5; m=q[0]; h=m.shape[0]; k=None
                 if n==2:
-                    st=[g+1,g+1,g+2,N,N+4,N+4,N+1,N+2,N+3,N,g+3,g+3] if back else [g+6,g+6,g+7,N+8,N+9,N+9,N+6,N+5 if who=='low' else N+6,N+7,N+8,g+8,g+8]; k=st[(j-(5 if back else 11))%12]
+                    st=[g+1,g+1,g+2,N+3,N+4,N+4,N+1,N+2,N+3,N,g+3,g+3] if back else [g+6,g+6,g+7,N+8,N+9,N+9,N+6,N+7,N+8,N+5,g+8,g+8]; k=st[(j-(5 if back else 11))%12]
                 elif n in(0,1,3,4,5): k=g+o_
                 elif n in(6,7,8,9): k=(g+9 if 3<=j<10 and j%7 in(0,3,4,5,6) else g+5) if not back else (g+4 if 3<=j<10 else g)
                 elif n==10: k=g+4+o_ if j>=2 else g+o_
-                elif n==11: k=(54 if back else 53) if who=='low' and h<56 else (39 if back else 38) if who!='low' and h<56 else g+o_
-                elif n==12: k=((51 if back else 52) if who=='low' else (36 if back else 37)) if h>66 else g+o_
+                elif n==11: k,mi=((39,mi) if back and who!='low' else (21 if who!='mag' else 20,d in(0,1))) if h<47 else ((28,mi) if back and who!='low' else (55 if who=='low' else 20 if who=='brink' else 21,d in(0,1))) if h<58 else (g+o_,mi)
+                elif n==12: k,mi=((51 if who=='low' else 36,mi) if back else (50 if who=='low' else 35,d==1)) if h>66 else (g+o_,mi)
                 F[c].append(f); K[c].append(q); WALK[c,len(F[c])-1]=(who,k,mi); continue
             if c in(14,15,16,17,18) and an%1000==2:
                 j=cnt.get((c,an),0); cnt[c,an]=j+1; who={14:'low',18:'mag'}.get(c,'brink'); d=an//1000
                 if j<12:
-                    sd=(seq+(seq2 if who=='low' else seq))[j]; w=(sd,False) if d==3 else (sd,True) if d==1 else (fr[j][0],bool(fr[j][1])) if d==2 else (bk[who][j%6][0],bool(bk[who][j%6][1])!=(j<6))
+                    sd=(SQ[who][0]+SQ[who][1])[j]; w=(sd,False) if d==3 else (sd,True) if d==1 else (fr[j][0],bool(fr[j][1])) if d==2 else (bk[who][j%6][0],bool(bk[who][j%6][1])!=(j<6))
                     F[c].append(f); K[c].append(q); WALK[c,len(F[c])-1]=(who,)+w; continue
             if c in(14,15,16,17,18) and an%1000 in(11,12) and an//1000<4 and an%1000!=2: # down to the ground, up to something high
                 d=an//1000; who={14:'low',18:'mag'}.get(c,'brink'); L=who=='low'; m=q[0]; h=m.shape[0]; w=None

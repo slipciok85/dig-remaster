@@ -9,7 +9,7 @@ HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hi
 
 <p align="center">
 <a href="../../raw/main/download/DigRemaster-windows.zip"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
-<a href="../../raw/main/download/DigRemaster-linux.tar.gz"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
+<a href="../../raw/main/download/DigRemaster-linux.tar.xz"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
 <a href="#new-game-memory-of-the-eye">New Game+</a> &nbsp;·&nbsp;
 <a href="#controls">Controls</a> &nbsp;·&nbsp;
 <a href="#build-it-yourself">Build it yourself</a>
@@ -30,10 +30,13 @@ Press **F9** in the game to switch between the two at any time.
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
-- New people. Low, Maggie and Brink are painted anew from head to boot, in their clothes and in their space suits, as cels in the manner of 1995. The face is a part of the figure: no head sits on an old body any more. They stand, walk and turn in all eight directions, reach, kneel, climb, swim and lie, with more than 250 drawings behind almost 7000 pictures of 1995. They breathe and shift their weight while they stand, blink, and move their lips with the voice. The people of 1995 are one switch away.
+- New people. Low, Maggie and Brink are painted anew from head to boot, in their clothes and in their space suits, as cels in the manner of 1995. The face is a part of the figure: no head sits on an old body any more. Poses, proportions and colours follow the figures of 1995. They stand, walk and turn in all eight directions, reach, dig, jump, throw, kneel, climb, swim and lie, with about 350 drawings behind almost 7000 pictures of 1995. They breathe and shift their weight while they stand, blink, and move their lips with the voice. The people of 1995 are one switch away.
 - Every person is a layer of the picture: two who pass each other or walk behind a plant stay whole. Light and shadow fall on them as on the place where they stand.
+- The creatures of the planet (the beast, the spider, birds, crabs, the native, the aliens) keep the drawing of 1995. It is redrawn while you play, four times as fine, in its own colours, with smooth outlines instead of steps.
+- The bridges of light can be seen as what they are, in every style: a whole walkway that glows and moves, and lights up whoever is on it. In 1995 there were only a few loose patches, and people and beasts seemed to walk on air. The spirits are made of light as well.
 - Portraits. In the HD style whoever speaks is shown beside the words: the crew and the Cocytans, painted as cels in the manner of the game, with open and shut mouths that follow the voice, and eyes that blink.
 - A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, and the close-ups of panels and riddles. It works in the background; computers without a graphics card use the small one.
+- Stone, sand, metal and roots have a surface now: a painted layer of brush strokes, cracks and dust lies on the old places, flat on the floor and upright on the walls, finer in the distance. No shape and no colour of the place changes.
 - New pictures for everything you carry and for the topics of conversation, on a board of dark glass.
 - A tablet of today takes the place of the Pen Ultimate of 1995. Whoever you call is on camera, the same people as in the game, painted from the front, with lips that follow the sounds of the voice, brows that move and eyes that blink. Behind it lies the place where you stand, out of focus, and the hand that holds it is alive.
 - A living cursor in the style of the game: it opens over things, turns into a speech bubble over people and shows the way at exits.
@@ -47,14 +50,16 @@ Press **F9** in the game to switch between the two at any time.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. People walk out over the old edge of the picture instead of being cut in half there. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
-- With a graphics card the movies are sharpened while they play; the package did not grow for it.
-- Movies show their whole picture in 4:3, and it goes on softly at the sides. One switch makes them fill the screen, with a frame chosen for each of their 196 shots.
+- With a graphics card a network draws the movies finer while they play. What stands still is the mean of several frames, so that the true shades come out, and nothing is sharpened.
+- The movies of 1995 are almost square. The middle way shows nearly all of them, with a frame chosen for each of their shots; narrow painted panels stand at the sides, stone and crystals of the planet or the flight deck of the shuttle, in the light of the movie. The whole 4:3 picture and full 16:9 are in the options.
+- Every frame of a movie comes at its own moment now, neither early nor late, and its sound with it.
 - Space has real stars, sharp and at different depths.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
 - Every place has its own sound now: wind on the cliffs, drops in the caves, the sea, the hum of old machines. Footsteps on rock, gravel, metal and wet stone.
 - Now and then something happens where nobody can see it: a stone falls, metal groans, something calls far away. Breath in the helmet, the hum of a bridge of light, small sounds for the bag and the cursor.
+- What lives there can be heard: the steps and the breath of the beasts, the legs of the spider, wings, small feet, the spirits and the hum of the great sphere.
 - A quiet recording of today lies under the doors, locks and machines of 1995, which had 8 bits and little treble. Rain patters on clothes, and insects hum around the lights.
 - The voices of 1995 without boom and hiss, loud and quiet lines evened out.
 - Voices and steps come from where somebody stands, with echo in caves and halls.
@@ -114,7 +119,7 @@ The story is an invention of this project. Its voices are licensed library voice
 
 ## Play
 
-1. Download the package for [Windows](../../raw/main/download/DigRemaster-windows.zip) or [Linux](../../raw/main/download/DigRemaster-linux.tar.gz) and unpack it into an ordinary folder, not into Program Files.
+1. Download the package for [Windows](../../raw/main/download/DigRemaster-windows.zip) or [Linux](../../raw/main/download/DigRemaster-linux.tar.xz) and unpack it into an ordinary folder, not into Program Files.
 2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
 3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
 
@@ -124,7 +129,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.9.2, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.9.3, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 

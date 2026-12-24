@@ -30,9 +30,10 @@ def poses(who,z=1):
         POSES[who,z]=o
     return POSES[who,z]
 STEPS={0,1,2,3,11,12,13,14,16,17,18,30,31,32,33,34,40,41,42,43,44,45,46,47,48,49}
-OLD={'low':{5,6,7,8,9,12,13,14,17,18,19,57},'brink':{5,6,7,8,12,13,14,17,18,19,66},'mag':{5,6,7,8,9,12,13,14,17,18,19}} # stood too broad, only the head was turned
+OLD={'low':{90,91,92,93,94,95,96,97,98,99},'brink':{80,81,82},'mag':set()} # with the torch in the hand
+SHOVEL={'low':set(range(110,120)),'brink':set(range(110,117)),'mag':set()}
 def banned(who,f): # nobody walks on the spot, and a raised arm has to be there
-    c,an=f[0],f[8]; o=set(OLD[who]); g=DG[who]
+    c,an=f[0],f[8]; o=set(OLD[who])|SHOVEL[who]; g=DG[who]
     if c in(14,15,16,17,18,19) and an>=0 and (an%1000<=20 or an%1000>=44): o|=STEPS|{g+1,g+2,g+3,g+6,g+7,g+8}|set(range(g+20,g+30))|({35,36,37,38,39} if who=='low' else set())
     if c in(14,15,16,17,18,19) and an>=4000: o|={0,1,2,3,30,31,32,33,34,40,41,42,43,44,45,46,47,48,49} # neither from the side nor quite from the front
     if c in(14,15,16,17,18) and an>=0: # what can be meant is known here
@@ -52,11 +53,11 @@ def banned(who,f): # nobody walks on the spot, and a raised arm has to be there
     return o
 _T=np.float32([[225,135,100],[27,27,58],[190,78,8],[8,8,18],[85,50,28],[125,125,135],[245,245,245],[225,185,85],[150,60,10]]); CL_=np.uint8([1,2,3,4,5,6,7,8,3])[((lab(np.clip(PL,0,255))[:,None]-lab(_T)[None])**2).sum(2).argmin(1)]
 def match(who,C,head,back,z=1,bottom=None,ban=()): # C class maps with a border, head: middle and top there
-    C=C*WT; H,W=C.shape[:2]; todo=[(k,m,c,(hx,hy),0) for k,m,c,(hx,hy) in poses(who,z) if k not in ban]; C2=half(C)
+    C=C*WT; H,W=C.shape[:2]; todo=[(k,m,c,(hx,hy),0) for k,m,c,(hx,hy) in poses(who,z) if k not in ban and k not in SHOVEL[who]]; C2=half(C)
     if head is not None and bottom is not None: # only as much of him as is seen above the edge of a hole
         for k,m,c,(hx,hy) in poses(who,z):
             e=int(hy+bottom-head[1]+1)
-            if k in ban: continue
+            if k in ban or k in SHOVEL[who]: continue
             if 12<e<c.shape[0]-5: todo.append((k,m,c[:e],(hx,hy),e))
     if not todo: return match(who,C/WT,head,back,z,bottom)
     def run(C,c,k,hx,hy,e,s):
@@ -74,11 +75,12 @@ def match(who,C,head,back,z=1,bottom=None,ban=()): # C class maps with a border,
             if key: HALF[key]=c2
         first.append((run(C2,c2,k,hx,hy,e,2)[0],len(first)))
     first.sort(reverse=True); best=[]
-    for _,i in first[:14]: k,m,c,(hx,hy),e=todo[i]; v,x,y=run(C,c,k,hx,hy,e,1); best.append((v,k,m,x,y,e))
+    for _,i in first[:14]: k,m,c,(hx,hy),e=todo[i]; v,x,y=run(C,c,k,hx,hy,e,1); best.append((v-(.02 if k in STEPX[who] else 0),k,m,x,y,e))
     best=[b for b in best if b[0]>-5]
     if not best and len(ban): return match(who,C/WT,head,back,z,bottom)
     best.sort(reverse=True); return best
 HALF={}
+STEPX={'low':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,50))|{61,62,63,66,67,68}|set(range(80,90)),'brink':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,35))|set(range(40,50))|{51,52,53,56,57,58}|set(range(70,80))|set(range(100,110)),'mag':set(range(4))|{11,12,13,14,16,17,18}|set(range(30,35))|set(range(40,50))|{51,52,53,56,57,58}|set(range(70,90))}
 def half(c): h,w=c.shape[0]//2*2,c.shape[1]//2*2; c=c[:h,:w]; return ((c[::2,::2]+c[1::2,::2]+c[::2,1::2]+c[1::2,1::2])/4).astype(np.float32)
 def one(a):
     c,i=a; f=F[c][i]; px,on,H_=f[3],f[4],f[5]; folk=on&FOLK[px]; B=40; out=[]
@@ -120,14 +122,20 @@ def cast(c):
     return tuple(w for w in n if n[w]>.12*max(n.values())) or('low','mag','brink')
 TWO={33,53,262,60,73,137,164,174,189,190,199,197,229,213}
 ZOOM={}
-def size(c): # the game drew some of them smaller
+def tall(c): # heights of all who stand upright, boots and all
     H=[]
     for f in F[c]:
-        m=(f[4]&FOLK[f[3]]).astype(np.uint8); n_,l_,st_,_c=cv2.connectedComponentsWithStats(m,connectivity=8)
-        for t in st_[1:]:
-            if t[4]>350 and t[3]>2.1*t[2]: H.append(t[3])
-    if not H or c in HOLE and c not in(158,172,190): return c,1
-    h=np.percentile(H,80)/64; return c,1 if h>.9 else float(np.clip(round(h/.05)*.05,.6,1))
+        k=CL_[f[3]]; m=(f[4]&(FOLK[f[3]]|(k==4))).astype(np.uint8); n_,l_,st_,_c=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((5,1),np.uint8)),connectivity=8)
+        for j in range(1,n_):
+            l_[m==0]=0; yy=np.where((l_==j).any(1))[0]; t=(st_[j,0],yy.min(),st_[j,2],np.ptp(yy)+1,((l_==j)).sum()) if len(yy) else (0,0,9,1,0)
+            if t[4]>350 and t[3]>1.9*t[2]:
+                on=l_==j; hr=np.where(on&((k==5)|(k==8)|((k==2)|(k==4)))&(np.arange(on.shape[0])[:,None]<t[1]+16))[0]
+                if len(hr): H.append(t[1]+t[3]-hr.min())
+    return H
+def size(c): # the game drew some of them smaller
+    H=tall(c)
+    if len(H)<2 or c in HOLE and c not in(158,172,190): return c,1
+    h=np.percentile(H,75)/63; return c,1 if h>.93 else float(np.clip(round(h/.05)*.05,.5,1))
 if __name__=='__main__':
     todo=[(c,i) for c in sorted(F) if c not in(1,2,3,8,22,23,127) for i in range(len(F[c])) if (c,i) not in WALK and (c not in(14,16,18) or i>=N0[c])]; R={}
     for w in KEYS: [poses(w,z) for z in(1,)]

@@ -3,16 +3,21 @@ import sys,struct,zlib,numpy as np,cv2; a_=sys.argv[1:]; sys.argv=['x']
 from allf import PL,pickle
 F,_,_=pickle.load(open('f2.pkl','rb')); d=open(a_[0],'rb').read(); C=int(a_[1]); step=int(a_[2]); nc=int(a_[3]) if len(a_)>3 else 10; p=1028; n,=struct.unpack('<I',d[p:p+4]); p+=4; A=[]
 for i in range(n): w,h,s,z=struct.unpack('<4I',d[p:p+16]); A.append((w,h,s,d[p+16:p+16+z])); p+=16+z
-def art(i): w,h,s,z=A[i]; b=np.frombuffer(zlib.decompress(z),np.uint8)[:w*h*4].reshape(4,h,w).transpose(1,2,0); return np.cumsum(b,axis=1,dtype=np.uint8).astype(np.float32)
+def art(i):
+    w,h,s,z=A[i]
+    if s&16:
+        a,fl=struct.unpack('<2I',z[:8]); L=np.frombuffer(z[8:],'<i2')/16.; g=art(a); g=cv2.resize(g[:,::-1] if fl else g,(w,h),interpolation=cv2.INTER_AREA); return g*np.clip(L[None]-np.arange(h)[:,None],0,1)[...,None]
+    b=np.frombuffer(zlib.decompress(z),np.uint8)[:w*h*4].reshape(4,h,w).transpose(1,2,0); return np.cumsum(b,axis=1,dtype=np.uint8).astype(np.float32)
 m,a,b=struct.unpack('<III',d[p:p+12]); P=zlib.decompress(d[p+12:p+12+b]); q=0; j=-1; T=[]
 for _ in range(m):
-    c,w,h,x,y,k,t=struct.unpack('<6iI',P[q:q+28]); parts=[struct.unpack('<i3f2i',P[q+28+24*e:q+52+24*e]) for e in range(t)]; on=np.frombuffer(P[q+28+24*t:q+28+24*t+w*h],np.uint8).reshape(h,w); q+=28+24*t+w*h
+    c,w,h,x,y,k,t=struct.unpack('<6iI',P[q:q+28]); parts=[struct.unpack('<i3f2i',P[q+28+24*e:q+52+24*e]) for e in range(t)]; q+=28+24*t+84; keep=P[q]; q+=1; on=np.zeros((h,w),np.uint8)
+    if keep: on=np.unpackbits(np.frombuffer(P[q:q+(w*h+7)//8],np.uint8),bitorder='little')[:w*h].reshape(h,w)*128; q+=(w*h+7)//8
     if c!=C: continue
     j+=1
     if j%step: continue
-    f=F[c][j]; yy,xx=np.where(f[4]); px=f[3][yy.min():yy.max()+1,xx.min():xx.max()+1]; S=4; M=14; W=(w+2*M)*S; H=(h+2*M)*S; bg=np.zeros((H,W,3),np.float32)+[112,72,100]; old=bg.copy()
+    f=list(F[c][j]); f[4]=f[4]&(f[3]>=8) if c in(68,137,138,158) else f[4]; yy,xx=np.where(f[4]); px=f[3][yy.min():yy.max()+1,xx.min():xx.max()+1]; S=4; M=14; W=(w+2*M)*S; H=(h+2*M)*S; bg=np.zeros((H,W,3),np.float32)+[112,72,100]; old=bg.copy()
     big=lambda z:cv2.resize(z.astype(np.uint8),None,fx=S,fy=S,interpolation=cv2.INTER_NEAREST)
-    o=big(on&127)>0; col=cv2.resize(PL[px].clip(0,255),None,fx=S,fy=S,interpolation=cv2.INTER_NEAREST); r=old[M*S:M*S+h*S,M*S:M*S+w*S]; r[o]=col[o]
+    o=big(f[4][yy.min():yy.max()+1,xx.min():xx.max()+1])>0; col=cv2.resize(PL[px].clip(0,255),None,fx=S,fy=S,interpolation=cv2.INTER_NEAREST); r=old[M*S:M*S+h*S,M*S:M*S+w*S]; r[o]=col[o]
     if t:
         r=bg[M*S:M*S+h*S,M*S:M*S+w*S]; o=big(on>>7)>0; r[o]=col[o]
         for ai,ax,ay,z,fl,cut in parts:

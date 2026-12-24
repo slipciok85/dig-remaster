@@ -13,7 +13,7 @@ def cut(fn):
 if __name__=='__main__':
     P={}; H=lambda q:np.where((q[...,3]>127).any(1))[0].ptp()+1 if hasattr(np.ndarray,'ptp') else int(np.ptp(np.where((q[...,3]>127).any(1))[0]))+1
     for who in('low','brink','mag'):
-        S=[cut(f'n/{who}{k}.png') for k in range(1,12) if os.path.exists(f'n/{who}{k}.png')]; s1=np.mean([H(S[0][i]) for i in range(4 if who=='brink' else 5,9)]); s2=np.mean([H(S[1][i]) for i in(0,5,9)]); P[who]=(S,s1,s2); print(who,s1,s2,[[H(q) for q in t] for t in S[2:]])
+        S=[cut(f'n/{who}{k}.png') for k in range(1,16) if os.path.exists(f'n/{who}{k}.png')]; s1=np.mean([H(S[0][i]) for i in range(4 if who=='brink' else 5,9)]); s2=np.mean([H(S[1][i]) for i in(0,5,9)]); P[who]=(S,s1,s2); print(who,s1,s2,[[H(q) for q in t] for t in S[2:]])
     pickle.dump(P,open('people.pkl','wb')); rows=[]
     for who in P:
         for S in P[who][0]:
