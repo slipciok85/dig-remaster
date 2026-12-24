@@ -26135,10 +26135,10 @@ index 00000000..08933460
 +BinaryOp add 2 1 ps up out 0=0
 diff --git a/backends/graphics/opengl/remaster_motion.cpp b/backends/graphics/opengl/remaster_motion.cpp
 new file mode 100644
-index 00000000..e22ac4e6
+index 00000000..14854d8b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_motion.cpp
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,112 @@
 +/* Dig Remaster - movies at the rate of the display. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_motion.h"
 +
@@ -26181,9 +26181,9 @@ index 00000000..e22ac4e6
 +	return true;
 +}
 +
-+RemasterMotion::Kind RemasterMotion::get(const char *movie, int frame, byte *rgba, float &scale) {
++uint32 RemasterMotion::find(const char *movie, int frame) {
 +	if (!open())
-+		return kNone;
++		return 0;
 +	Common::String name(movie);
 +	name.toLowercase();
 +	const size_t dot = name.findFirstOf('.');
@@ -26196,13 +26196,27 @@ index 00000000..e22ac4e6
 +				_movie = i;
 +	}
 +	if (_movie < 0)
-+		return kNone;
++		return 0;
 +	const Movie &m = _movies[_movie];
 +	const int pair = frame - 1 - m.first;
 +	if (pair < 0 || pair + 1 >= (int)m.offsets.size())
-+		return kNone;
++		return 0;
 +	const uint32 size = m.offsets[pair + 1] - m.offsets[pair];
 +	if (size < 1 || size > 100000 || !_file->seek(m.offsets[pair]))
++		return 0;
++	return size;
++}
++
++RemasterMotion::Kind RemasterMotion::kind(const char *movie, int frame) {
++	if (!find(movie, frame))
++		return kNone;
++	const byte kind = _file->readByte();
++	return kind == 0 ? kNone : kind == 1 ? kStill : kMotion;
++}
++
++RemasterMotion::Kind RemasterMotion::get(const char *movie, int frame, byte *rgba, float &scale) {
++	const uint32 size = find(movie, frame);
++	if (!size)
 +		return kNone;
 +	const byte kind = _file->readByte();
 +	if (kind == 0)
@@ -26239,10 +26253,10 @@ index 00000000..e22ac4e6
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_motion.h b/backends/graphics/opengl/remaster_motion.h
 new file mode 100644
-index 00000000..9e7396f6
+index 00000000..3e412396
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_motion.h
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,47 @@
 +/* Dig Remaster - movies at the rate of the display. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_MOTION_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_MOTION_H
@@ -26268,6 +26282,8 @@ index 00000000..9e7396f6
 +	 * the share of the earlier picture. @p scale is the size of one step in pixels.
 +	 */
 +	Kind get(const char *movie, int frame, byte *rgba, float &scale);
++	/** The same without the movement itself. */
++	Kind kind(const char *movie, int frame);
 +
 +private:
 +	struct Movie {
@@ -26276,6 +26292,8 @@ index 00000000..9e7396f6
 +		Common::Array<uint32> offsets;
 +	};
 +	bool open();
++	/** Go to the movement that leads to @p frame. Its size, 0 if there is none. */
++	uint32 find(const char *movie, int frame);
 +
 +	Common::ScopedPtr<Common::SeekableReadStream> _file;
 +	Common::Array<Movie> _movies;
@@ -26288,10 +26306,10 @@ index 00000000..9e7396f6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..1264203d
+index 00000000..00d027f3
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,1208 @@
+@@ -0,0 +1,1287 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "remaster_nn.h"
 +
@@ -26456,7 +26474,14 @@ index 00000000..1264203d
 +		for (int i = 0; i < w * h; i++)
 +			p[i] *= 1 / 255.f;
 +	}
++	// Figures have all sizes. What one of them needs is not kept for the next.
++	ncnn::UnlockedPoolAllocator blobs;
++	ncnn::PoolAllocator work;
 +	ncnn::Extractor ex = net.create_extractor();
++	if (!net.opt.use_vulkan_compute && w != kTileW + 2 * kPad && w != kFineW) {
++		ex.set_blob_allocator(&blobs);
++		ex.set_workspace_allocator(&work);
++	}
 +	ncnn::Mat res;
 +	if (ex.input("data", in) != 0 || ex.extract(name, res) != 0 || res.w != w * kS || res.h != h * kS || res.c != 3)
 +		return false;
@@ -26846,6 +26871,63 @@ index 00000000..1264203d
 +		}
 +	for (size_t i = 0; i < q.hands.size(); i++)
 +		paintHand(out, W, H, q.hands[i]);
++	// The network mixes a little of the grey that was around it into the rim: that would be a pale line in a dark place.
++	{
++		std::vector<uint8_t> sure(W * H), pure(out);
++		for (int i = 0; i < W * H; i++)
++			sure[i] = out[i * 4 + 3] >= 250;
++		for (int pass = 0; pass < 3; pass++) {
++			const std::vector<uint8_t> was(sure);
++			for (int y = 1; y < H - 1; y++)
++				for (int x = 1; x < W - 1; x++) {
++					const int i = y * W + x;
++					sure[i] = was[i] && was[i - 1] && was[i + 1] && was[i - W] && was[i + W];
++				}
++		}
++		std::vector<uint8_t> has(sure);
++		for (int pass = 0; pass < 7; pass++) {
++			const std::vector<uint8_t> was(has);
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					const int i = y * W + x;
++					if (was[i] || !out[i * 4 + 3])
++						continue;
++					int sum[3] = { 0, 0, 0 }, k = 0;
++					for (int v = std::max(0, y - 1); v <= std::min(H - 1, y + 1); v++)
++						for (int u = std::max(0, x - 1); u <= std::min(W - 1, x + 1); u++)
++							if (was[v * W + u]) {
++								for (int c = 0; c < 3; c++)
++									sum[c] += pure[(v * W + u) * 4 + c];
++								k++;
++							}
++					if (!k)
++						continue;
++					for (int c = 0; c < 3; c++)
++						pure[i * 4 + c] = (uint8_t)(sum[c] / k);
++					has[i] = 1;
++				}
++		}
++		static const float kAround[3] = { 110, 100, 110 };
++		for (int i = 0; i < W * H; i++) {
++			if (sure[i] || !has[i] || !out[i * 4 + 3])
++				continue;
++			float along = 0, len = 1, rest = 0;
++			for (int c = 0; c < 3; c++) {
++				const float to = kAround[c] - pure[i * 4 + c];
++				along += (out[i * 4 + c] - pure[i * 4 + c]) * to;
++				len += to * to;
++			}
++			const float t = along / len;
++			for (int c = 0; c < 3; c++) {
++				const float e = out[i * 4 + c] - pure[i * 4 + c] - t * (kAround[c] - pure[i * 4 + c]);
++				rest += e * e;
++			}
++			if (t < 0.05f || rest > 45 * 45)
++				continue; // a line of ink, or something else that belongs there
++			for (int c = 0; c < 3; c++)
++				out[i * 4 + c] = (uint8_t)std::min(std::max(out[i * 4 + c] - std::min(t, 1.0f) * (kAround[c] - pure[i * 4 + c]) + 0.5f, 0.0f), 255.0f);
++		}
++	}
 +	// Beyond the outline its colours go on for a few pixels.
 +	std::vector<uint8_t> has(W * H);
 +	for (int i = 0; i < W * H; i++)
@@ -26979,6 +27061,21 @@ index 00000000..1264203d
 +	if (g_wishes.size() > 24)
 +		g_wishes.pop_back();
 +	g_figWake.notify_one();
++}
++
++void putFigure(uint64_t key, std::shared_ptr<Figure> f) {
++	std::lock_guard<std::mutex> lock(g_mutex);
++	if (g_figures.count(key))
++		return;
++	g_figLru.push_front(key);
++	g_figures[key] = std::make_pair(FigurePtr(f), g_figLru.begin());
++	g_figBytes += f->px.size();
++	while (g_figBytes > kMaxFigures && g_figLru.size() > 12) {
++		auto old = g_figures.find(g_figLru.back());
++		g_figBytes -= old->second.first->px.size();
++		g_figures.erase(old);
++		g_figLru.pop_back();
++	}
 +}
 +
 +std::shared_ptr<const Figure> figure(uint64_t key) {
@@ -27362,7 +27459,7 @@ index 00000000..1264203d
 +	// The processor cannot keep up with full motion video. Leave that to the shader, which
 +	// gives every movie frame the same look, and refine the picture when it comes to rest.
 +	g_deferred = !g_gpu && video;
-+	g_movieFine = video && g_gpu && g_fineOn && g_figFine > 0 && g_figFine * (w + 40) * (std::min(h, 200) + 40) / 10000 < 50;
++	g_movieFine = video && g_gpu && g_fineOn && g_figFine > 0 && g_figFine * (w + 40) * (std::min(h, 200) + 40) / 10000 < 14; // the display needs the card as well, sixty times a second
 +	if (g_deferred)
 +		g_jobs.clear();
 +	else
@@ -27502,10 +27599,10 @@ index 00000000..1264203d
 +}
 diff --git a/backends/graphics/opengl/remaster_nn.h b/backends/graphics/opengl/remaster_nn.h
 new file mode 100644
-index 00000000..4c325231
+index 00000000..7b9f386c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.h
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,69 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + * Deliberately free of ScummVM headers: this part uses the C++ standard library and ncnn. */
 +#ifndef REMASTER_NN_H
@@ -27563,6 +27660,8 @@ index 00000000..4c325231
 +};
 +/** Ask for it: @p rgb is w x h x 3 with a border of kFigureBorder on all sides, @p on says where the figure is. */
 +void wantFigure(uint64_t key, const uint8_t *rgb, const uint8_t *on, int w, int h, const Hand *hands = nullptr, int numHands = 0);
++/** One that was painted by hand. */
++void putFigure(uint64_t key, std::shared_ptr<Figure> figure);
 +/** Those of the pictures before are no longer urgent. */
 +void newFigures();
 +std::shared_ptr<const Figure> figure(uint64_t key);
@@ -27575,10 +27674,10 @@ index 00000000..4c325231
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..8cfb20d1
+index 00000000..83a9d97b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,3836 @@
+@@ -0,0 +1,4698 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -27593,6 +27692,11 @@ index 00000000..8cfb20d1
 +#include "common/system.h"
 +#include "common/textconsole.h"
 +#include "graphics/opengl/context.h"
++
++/** Keeps the painting of somebody as long as he is on the display. */
++struct FolkArt {
++	std::shared_ptr<const RemasterNN::Figure> figure;
++};
 +
 +namespace OpenGL {
 +
@@ -27644,13 +27748,17 @@ index 00000000..8cfb20d1
 +uniform vec4 printBox;
 +uniform int printCount;
 +uniform vec4 insects;            // how many, how bright
++uniform int folkCount;           // painted people: from the frame to their picture in texUnder, and where that ends
++uniform vec4 folkMap[4], folkBox[4], folkLife[4];
++uniform vec4 folkMove[4];        // offset, breath, how narrow
++uniform float folkId[4];
 +uniform vec3 brush;              // who walks through the plants, and how fast
 +uniform vec4 actLife[6];         // a living body: middle, feet, height (0 for none), lean at the head
 +uniform vec2 actPose[6];         // breath in pixels, how narrow while it turns around
 +uniform sampler2D texFlow;       // see RemasterMotion
 +uniform sampler2D texUnder;      // who is hidden behind somebody else
 +uniform float underOn;
-+uniform float bloomOn;
++uniform float bloomOn, stars;    // whether there is any, and whether this is out in space
 +uniform sampler2D texHead;       // outlines of the new heads: the figures now, and those before
 +uniform float headOn;
 +uniform vec2 tween;              // how far on the way to the new frame of a movie, -1 if at once; step of the flow
@@ -27889,6 +27997,20 @@ index 00000000..8cfb20d1
 +	return headCover(p, id, 0.0, dot(v, wy));
 +}
 +
++vec4 folkTex(vec4 map, vec4 box, vec2 q) {
++	vec2 a = q * map.xy + map.zw;
++	if (a.x < box.x || a.y < box.y || a.x > box.z || a.y > box.w) return vec4(0.0);
++	return texture2D(texUnder, a);
++}
++// The picture of one certain actor, times its coverage.
++vec4 figureAt(vec2 q, float id) {
++	vec4 map = vec4(0.0), box = vec4(0.0);
++	for (int i = 0; i < 4; i++) if (i < folkCount && abs(folkId[i] - id) < 0.01) { map = folkMap[i]; box = folkBox[i]; }
++	if (box.z > 0.0) return folkTex(map, box, q);
++	float c = idCover(q, id);
++	return c > 0.0 ? vec4(styled(q, 0.0) * c, c) : vec4(0.0);
++}
++
 +// Is a character seen at this spot of the frame, wherever it has glided to?
 +float someone(vec2 p) {
 +	float here = low(p).a, hit = here > 0.15 && here < 0.95 ? 1.0 : 0.0;
@@ -27965,6 +28087,13 @@ index 00000000..8cfb20d1
 +}
 +// More light brightens without burning out what is bright already.
 +vec3 expose(vec3 c, vec3 g) { return c * g / (1.0 + max(g - 1.0, 0.0) * c); }
++// The same for clothes and faces, which keep their colour: orange does not turn yellow.
++vec3 onFolk(vec3 g, float place) { // a lamp near by makes nobody much brighter than the place he stands in, and dyes his clothes only a little
++	float l = max(lum(g), 0.01), to = l < 1.0 ? l : 1.0 + 0.28 * (1.0 - exp(1.0 - l)), most = 0.14 + 0.98 * place;
++	if (to > most) to = most + 0.18 * (to - most);
++	return mix(vec3(to), g * to / l, 0.5);
++}
++vec3 exposeHue(vec3 c, vec3 g) { return c * g / (1.0 + max(g - 1.0, 0.0) * max(c.r, max(c.g, c.b))); }
 +
 +// What moves at this spot of the room: 1 sky, 2 plant, 3 star, 4 mist. The strength is smooth, the phase of a star is not.
 +vec2 lifeAt(vec2 r) {
@@ -28075,8 +28204,8 @@ index 00000000..8cfb20d1
 +		vec2 a = p - mirror[k].zw;
 +		if (a.y <= mirror[k].x || abs(p.y - away - mirror[k].x - mirror[k].w) > 12.0) continue;
 +		a = vec2(a.x + s.x * 14.0, 2.0 * mirror[k].x - a.y + s.y * 10.0);
-+		float c = idCover(a, mirror[k].y);
-+		if (c > 0.0) mir = mix(mir, styled(a, 0.0) * vec3(0.8, 0.9, 1.0), 0.85 * c);
++		vec4 c = figureAt(a, mirror[k].y);
++		if (c.a > 0.0) mir = mix(mir, c.rgb / c.a * vec3(0.8, 0.9, 1.0), 0.85 * c.a);
 +	}
 +	// Faces that lean away from us show the sky, those that lean to us show the depth.
 +	float graze = clamp(1.0 - dy / 140.0, 0.0, 1.0);
@@ -28179,6 +28308,9 @@ index 00000000..8cfb20d1
 +	vec2 m = vec2(0.0);
 +	vec3 col;
 +	float openAir = 0.0;             // a sky that moves
++	float folks = 0.0;               // how much of this spot belongs to painted people
++	vec2 folkP = inP;
++	vec4 lastMap = vec4(0.0), lastBox = vec4(0.0);
 +	if (layered < 0.5) {
 +		if (tween.x >= 0.0 && tween.x < 0.995) {
 +			// Between two frames of a movie: move both of them to where things are right now.
@@ -28237,6 +28369,7 @@ index 00000000..8cfb20d1
 +			}
 +		}
 +		if (lifeOn > 0.5 && front < 0.999) life = lifeAt(sceneP + scroll);
++		if (stars > 0.5 && life.x > 2.5 && life.x < 3.5) life = vec2(0.0); // they have their own way below
 +		bool cells = pixelGrid.x > 0.5 && pixelGrid.x < 1.5;
 +		if (life.x > 0.5 && life.x < 1.5) {
 +			// Clouds: two copies drift along and take turns, so that none gets far.
@@ -28295,8 +28428,8 @@ index 00000000..8cfb20d1
 +				vec2 q = sceneP - mirror[k].zw;
 +				if (q.y <= mirror[k].x) continue;
 +				q = vec2(q.x + 1.6 * sin(q.y * 0.9 + time * 2.3), 2.0 * mirror[k].x - q.y);
-+				float c = idCover(q, mirror[k].y);
-+				if (c > 0.0) col = mix(col, styled(q, 0.0) * vec3(0.55, 0.68, 0.80), wet * c * (surf.r > 0.6 ? 1.0 : exp((q.y - mirror[k].x) / 26.0)));
++				vec4 c = figureAt(q, mirror[k].y);
++				if (c.a > 0.0) col = mix(col, c.rgb / c.a * vec3(0.55, 0.68, 0.80), wet * c.a * (surf.r > 0.6 ? 1.0 : exp((q.y - mirror[k].x) / 26.0)));
 +			}
 +		}
 +		float sky = texture2D(texBack, look / frameSize).a;
@@ -28309,6 +28442,37 @@ index 00000000..8cfb20d1
 +			float k = smoothstep(0.015, 0.12, l) * (1.0 - smoothstep(0.55, 0.95, l)) * (surf.r > 0.6 || (life.x > 0.5 && life.x < 1.5) || life.x > 2.5 ? 0.0 : 1.0);
 +			if (lightOn > 0.5) k *= smoothstep(0.16, 0.50, texture2D(texGeo, r / roomSize).w);
 +			col *= 1.0 + mix(g.g, g.r, smoothstep(0.05, 0.20, sat / max(l, 0.05))) * 2.0 * grain * k;
++		}
++		if (stars > 0.5 && front < 0.999) {
++			// Out in space: the stars that were painted twinkle, small ones come in between, and now and then one falls.
++			vec2 r = look + scroll;
++			float near_ = max(max(lum(backAt(look + vec2(3.0, 0.0))), lum(backAt(look - vec2(3.0, 0.0)))), max(lum(backAt(look + vec2(0.0, 3.0))), lum(backAt(look - vec2(0.0, 3.0)))));
++			float wide_ = max(max(lum(backAt(look + vec2(7.0, 5.0))), lum(backAt(look - vec2(7.0, 5.0)))), max(lum(backAt(look + vec2(5.0, -7.0))), lum(backAt(look - vec2(5.0, -7.0)))));
++			float empty = (1.0 - smoothstep(0.05, 0.11, near_)) * (1.0 - smoothstep(0.10, 0.22, wide_));
++			if (empty > 0.0) {
++				float was_ = lum(col);
++				vec2 g = floor(r / 5.0);
++				float h = hash(g + 3.7);
++				col *= mix(1.0, 0.55 + 0.75 * (0.5 + 0.5 * sin(time * (0.7 + 2.3 * h) + h * 40.0)), empty * smoothstep(0.06, 0.20, was_));
++				for (int i = 0; i < 2; i++) {
++					float size = i == 0 ? 8.0 : 21.0;
++					vec2 c = floor(r / size), e = vec2(hash(c + 11.3 + float(i)), hash(c * 1.7 + 5.1));
++					float k = hash(c * 0.73 + 29.0 + float(i) * 7.0);
++					if (k < (i == 0 ? 0.55 : 0.60)) continue;
++					vec2 d = (r - (c + 0.15 + 0.7 * e) * size) * vec2(0.833, 1.0);
++					float beat = 0.5 + 0.5 * sin(time * (0.5 + 2.1 * e.x) + 50.0 * e.y), s = i == 0 ? 0.30 : 0.42;
++					float v = exp(-dot(d, d) / (s * s)) * (0.25 + 0.75 * beat);
++					if (i == 1) v += (exp(-abs(d.x) * 5.0 - abs(d.y) * 1.1) + exp(-abs(d.y) * 5.0 - abs(d.x) * 1.1)) * 0.35 * beat * beat;
++					col += mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.90, 0.75), e.x) * v * (i == 0 ? 0.35 : 0.75) * empty * (1.0 - smoothstep(0.03, 0.12, was_));
++				}
++				float n = floor(time / 11.0), f = (time - n * 11.0) / 0.9;
++				if (f < 1.0 && hash(vec2(n, 4.0)) > 0.35) {
++					vec2 from = vec2(hash(vec2(n, 1.0)) * frameSize.x, hash(vec2(n, 2.0)) * 90.0), way = normalize(vec2(hash(vec2(n, 3.0)) - 0.5, 0.35));
++					vec2 d = sceneP - from - way * f * 95.0;
++					float along = -dot(d, way), off = abs(dot(d, vec2(-way.y, way.x)));
++					col += vec3(0.8, 0.9, 1.0) * step(0.0, along) * exp(-along / 13.0) * exp(-off * off * 3.5) * sin(f * 3.14) * 0.8 * empty;
++				}
++			}
 +		}
 +		if (printCount > 0 && front < 0.999) col *= 1.0 - 0.34 * printAt(sceneP + scroll);
 +		if (lightOn > 0.5) col = expose(col, mix(lit(sceneP, 0.0).rgb * 2.0, vec3(1.0), openAir));
@@ -28372,6 +28536,42 @@ index 00000000..8cfb20d1
 +			}
 +			col = mix(col, who, front);
 +		}
++		for (int i = 0; i < 4; i++) {
++			// Painted people, one over the other. What is behind them is there as a whole.
++			if (i >= folkCount) break;
++			vec2 q = sceneP - folkMove[i].xy;
++			vec4 body = folkLife[i];
++			if (body.z > 0.0) {
++				float up = clamp((body.y - q.y) / body.z, 0.0, 1.1);
++				float chest = smoothstep(0.42, 0.62, up) * (1.0 - smoothstep(0.72, 0.84, up));
++				q.x -= body.w * up * up;
++				q.x = body.x + (q.x - body.x) * (1.0 + folkMove[i].w - 0.022 * folkMove[i].z * chest);
++				q.y += folkMove[i].z * smoothstep(0.30, 0.74, up);
++			}
++			vec4 c = folkTex(folkMap[i], folkBox[i], q);
++			if (c.a < 0.004) continue;
++			vec4 which = vec4(i == 0 ? 1.0 : 0.0, i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0, i == 3 ? 1.0 : 0.0);
++			c *= 1.0 - smoothstep(0.25, 0.75, dot(texture2D(texUnder, sceneP / 2048.0), which));
++			if (c.a < 0.004) continue;
++			vec3 who = c.rgb / c.a;
++			vec2 at = clamp(q, vec2(picRect.x + 0.02, 0.02), vec2(picRect.y, frameSize.y) - 0.02);
++			if (lightOn > 0.5) who = exposeHue(who, onFolk(lit(at, 1.0).rgb * 2.0, lum(lit(vec2(clamp(folkLife[i].x - 80.0, picRect.x, picRect.y), folkLife[i].y - 25.0), 1.0).rgb + lit(vec2(clamp(folkLife[i].x + 80.0, picRect.x, picRect.y), folkLife[i].y - 25.0), 1.0).rgb)));
++			float a = c.a * (1.0 - m.y);
++			col = mix(col, who, a);
++			folks = 1.0 - (1.0 - folks) * (1.0 - a);
++			folkP = q; lastMap = folkMap[i]; lastBox = folkBox[i];
++		}
++		if (mood.y > 0.05 && folks > 0.0) {
++			// Wet through, like everybody else in the storm
++			float l = lum(col), wet = mood.y * folks;
++			vec2 r = folkP + scroll;
++			col = mix(col, col * col * 1.15 + col * 0.22, 0.42 * wet);
++			float row = floor(r.x * 1.6), run = fract(r.y * 0.045 - time * (0.35 + 0.4 * hash(vec2(row, 1.0))) + hash(vec2(row, 2.0)));
++			float thread = step(0.72, hash(vec2(row, floor(time * 0.35 + hash(vec2(row, 3.0)))))) * smoothstep(0.80, 0.98, run) * (1.0 - smoothstep(0.98, 1.0, run)) * smoothstep(0.5, 0.15, abs(fract(r.x * 1.6) - 0.5));
++			float burst = step(0.80, hash(floor(vec2(r.x * 1.3, time * 11.0)))) * (1.0 - folkTex(lastMap, lastBox, folkP - vec2(0.0, 1.6)).a);
++			col += vec3(0.62, 0.74, 0.90) * (thread * (0.12 + 0.5 * l) + burst * 0.42) * wet;
++		}
++		m.x = max(m.x, folks);
 +		if (lightOn > 0.5) {
 +			vec4 a = lit(sceneP, 2.0) * (1.0 - m.y);
 +			col = col * (1.0 - a.a) + a.rgb;
@@ -28434,9 +28634,14 @@ index 00000000..8cfb20d1
 +			vec3 tint = amb / max(la, 0.04);
 +			col *= mix(vec3(1.0), clamp(tint, 0.6, 1.5), (lightOn > 0.5 ? 0.08 : 0.22) * m.x * scene);
 +			vec2 g = vec2(maskAt(inP + vec2(1.3, 0.0)).x - maskAt(inP - vec2(1.3, 0.0)).x, maskAt(inP + vec2(0.0, 1.3)).x - maskAt(inP - vec2(0.0, 1.3)).x);
++			vec2 self = inP;
++			if (folks > 0.0) {
++				g = vec2(folkTex(lastMap, lastBox, folkP + vec2(1.3, 0.0)).a - folkTex(lastMap, lastBox, folkP - vec2(1.3, 0.0)).a, folkTex(lastMap, lastBox, folkP + vec2(0.0, 1.3)).a - folkTex(lastMap, lastBox, folkP - vec2(0.0, 1.3)).a);
++				self = folkP;
++			}
 +			g.y = max(g.y, 0.0); // no light from under the feet, the sprites bring a shadow of their own there
 +			float rim = clamp(length(g), 0.0, 1.0);
-+			vec3 from = smoothFetch(texAmbient, frameSize / 4.0, (inP - g * 9.0) / frameSize).rgb;
++			vec3 from = smoothFetch(texAmbient, frameSize / 4.0, (self - g * 9.0) / frameSize).rgb;
 +			col += from * from * rim * (lightOn > 0.5 ? 0.40 : 0.55) * m.x * scene;
 +		}
 +
@@ -28464,7 +28669,7 @@ index 00000000..8cfb20d1
 +
 +	if (bloomOn > 0.5) {
 +		vec3 b = smoothFetch(texLight, vec2(frameSize.x, frameSize.y * 2.0), vec2(st.x, 0.5 + clamp(st.y, 1.5 / frameSize.y, 1.0) * 0.5)).rgb;
-+		b *= b * (1.0 - m.y);
++		b *= b * (1.0 - m.y) * (1.0 - 0.8 * m.x); // people do not shine
 +		vec3 c = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 +		col = pow(1.0 - (1.0 - c) * (1.0 - b), vec3(1.0 / 2.2));
 +	}
@@ -28558,11 +28763,11 @@ index 00000000..8cfb20d1
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texGrain", "grain", "prints", "printDir", "printBox", "printCount", "insects", "brush", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texGrain", "grain", "prints", "printDir", "printBox", "printCount", "insects", "brush", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkId", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexGrain, uGrain, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexGrain, uGrain, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkId };
 +
 +RemasterRenderer::RemasterRenderer()
 +	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
@@ -28585,6 +28790,8 @@ index 00000000..8cfb20d1
 +		if (_grain)
 +			glDeleteTextures(1, &_grain);
 +		_grain = 0;
++		glDeleteTextures(1, &_folkTex);
++		glDeleteTextures(1, &_fullTex);
 +		glDeleteBuffers(1, &_vbo);
 +		glDeleteProgram(_program);
 +		glDeleteProgram(_present);
@@ -28599,6 +28806,7 @@ index 00000000..8cfb20d1
 +		}
 +	}
 +	_program = _present = _quant = _vbo = _fbo = _palFbo = _gridTex = _palTex = _pastTex = _pastFbo = 0;
++	_folkTex = _fullTex = 0;
 +	_shown = _past = Shown();
 +	_dissolving = kNone;
 +	_gridW = _gridH = 0;
@@ -28891,6 +29099,8 @@ index 00000000..8cfb20d1
 +	keepPlace(s);
 +	if (mask && s.w == s.state.frameW)
 +		peopleBeside(s, palette);
++	putSuits(s, palette);
++	closeGaps(s);
 +	if (painted && Remaster::g_state.sidesShown && Remaster::g_state.buttonX >= Remaster::g_state.picX - 8)
 +		Remaster::g_state.buttonX -= MAX(0, Remaster::g_state.picX - 8);
 +	if (mask && !painted && Remaster::g_state.sidesShown) {
@@ -28934,8 +29144,34 @@ index 00000000..8cfb20d1
 +		_movieNow = s.rgba;
 +		if (s.state.videoPeriod > 0 && !s.state.videoText && _movieLastFrame == _movieFrame - 1 && _movieLast.size() == s.rgba.size())
 +			s.motion = _motion.get(s.state.videoName, s.state.videoFrame, s.flow, s.motionScale);
-+		if (s.motion == RemasterMotion::kMotion)
++		if (s.motion == RemasterMotion::kMotion) {
 +			s.back = _movieLast;
++			// Many scenes were drawn with one picture for every two or three frames. The way to the new one takes
++			// all of that time, or everything starts and stops again and again.
++			int still = 0;
++			while (still < 3 && _motion.kind(s.state.videoName, s.state.videoFrame + 1 + still) == RemasterMotion::kStill)
++				still++;
++			_slow.until = -1;
++			if (still && still < 3) {
++				s.state.videoPeriod *= still + 1;
++				_slow.until = s.state.videoFrame + still;
++				_slow.name = s.state.videoName;
++				_slow.back = s.back;
++				memcpy(_slow.flow, s.flow, sizeof(_slow.flow));
++				_slow.scale = s.motionScale;
++				_slow.due = s.state.videoDue;
++				_slow.period = s.state.videoPeriod;
++			}
++		} else if (s.motion == RemasterMotion::kStill && s.state.videoFrame <= _slow.until && _slow.name == s.state.videoName && _slow.back.size() == s.rgba.size()) {
++			s.motion = RemasterMotion::kMotion;
++			s.back = _slow.back;
++			memcpy(s.flow, _slow.flow, sizeof(_slow.flow));
++			s.motionScale = _slow.scale;
++			s.state.videoDue = _slow.due;
++			s.state.videoPeriod = _slow.period;
++		} else {
++			_slow.until = -1;
++		}
 +	}
 +
 +	if (s.state.hd && s.state.style != Remaster::kStyleRetro) {
@@ -28962,6 +29198,12 @@ index 00000000..8cfb20d1
 +		RemasterNN::submit(both.begin(), s.w, kBothLines, s.state.scrollX, s.state.scrollY, s.state.video);
 +	}
 +	wantBodies(s.state, palette);
++	for (uint i = 0; i < s.folk.size(); i++)
++		for (int k = 0; k < s.state.numBodies; k++)
++			if (s.state.bodies[k].id == s.folk[i].id && _suitOn[k].pose) {
++				s.folk[i].key = s.state.bodies[k].key;
++				s.folk[i].art = Common::SharedPtr<FolkArt>(new FolkArt{ RemasterNN::figure(s.folk[i].key) });
++			}
 +	if (!_haveNext)
 +		_nextSince = g_system->getMillis(true);
 +	_haveNext = true;
@@ -29331,6 +29573,56 @@ index 00000000..8cfb20d1
 +	return redraw;
 +}
 +
++/** Something large that stands there and casts no shadow: a plant or a rock. */
++static bool scenicPart(const Remaster::State &s, int body) {
++	const Remaster::State::Body &d = s.bodies[body];
++	if (!d.picture || d.sx < 0.99f || d.sy < 0.99f || d.sx > 1.01f || d.sy > 1.01f)
++		return false;
++	for (int n = 0; n < s.numActors; n++)
++		if (s.actors[n].id == d.id)
++			return !s.actors[n].shadow && s.actors[n].pixels > 400;
++	return false;
++}
++
++/** Two rocks or plants were cut so that they fit together, but a line of the scene behind them was left in between. */
++void RemasterRenderer::closeGaps(Snapshot &s) {
++	const Remaster::State &t = s.state;
++	if (t.video || !t.maskValid || !t.hd || t.style != Remaster::kStylePixel || s.w != t.frameW)
++		return;
++	bool part[256] = { false };
++	int parts = 0;
++	for (int k = 0; k < t.numBodies; k++)
++		if (scenicPart(t, k)) {
++			part[t.bodies[k].mask & 255] = true;
++			parts++;
++		}
++	if (parts < 2)
++		return;
++	Common::Array<uint32> from;
++	from.resize(s.w * s.h);
++	memset(from.begin(), 0, s.w * s.h * sizeof(uint32));
++	for (int y = 2; y < s.h - 2; y++)
++		for (int x = 2; x < s.w - 2; x++) {
++			const int at = y * s.w + x;
++			if (s.rgba[at * 4 + 3] != Remaster::kMaskScene)
++				continue;
++			const int way[2] = { 1, s.w };
++			for (int i = 0; i < 2 && !from[at]; i++) {
++				int a = 1, b = 1;
++				while (a < 2 && !part[s.rgba[(at - way[i] * a) * 4 + 3]])
++					a++;
++				while (b < 2 && !part[s.rgba[(at + way[i] * b) * 4 + 3]])
++					b++;
++				const byte m = s.rgba[(at - way[i] * a) * 4 + 3], n = s.rgba[(at + way[i] * b) * 4 + 3];
++				if (part[m] && part[n] && m != n)
++					from[at] = a <= b ? at - way[i] * a : at + way[i] * b;
++			}
++		}
++	for (int i = 0; i < s.w * s.h; i++)
++		if (from[i])
++			memcpy(&s.rgba[i * 4], &s.rgba[from[i] * 4], 4);
++}
++
 +bool RemasterRenderer::composePicture() {
 +	const int W = _cur.w * 4;
 +	// What the network has drawn stays complete, it only renews what has changed.
@@ -29642,6 +29934,13 @@ index 00000000..8cfb20d1
 +				soft[i * 3 + c] = _place[i * 4 + c] / 255.0f;
 +		boxBlur(soft, _placeW, h, 3, 3);
 +	}
++	// A dark place is seen a little brighter here, or it would be nothing but black.
++	float mean = 0;
++	for (uint i = 0; i < soft.size(); i++)
++		mean += soft[i];
++	const float lift = CLIP(0.17f / MAX(mean / MAX<uint>(1, soft.size()), 0.01f), 1.0f, 2.8f);
++	for (uint i = 0; i < soft.size(); i++)
++		soft[i] = MIN(1.0f, soft[i] * lift);
 +	p.w = _placeW;
 +	p.h = h;
 +	p.rgba.resize(_placeW * h * 4);
@@ -29697,6 +29996,326 @@ index 00000000..8cfb20d1
 +}
 +
 +/** Everybody on the screen is drawn once more on his own, by the network. */
++/** A spark of the jets. Those stay as they are. */
++static bool isSpark(byte colour) {
++	return colour >= 160 && colour < 176;
++}
++
++static bool restAt(const RemasterSuits::Pose &q, int x, int y) {
++	x -= q.x;
++	y -= q.y;
++	return x >= 0 && y >= 0 && x < q.w && y < q.h && q.rest[y * q.w + x];
++}
++
++/** Whoever has a painted suit gets its outline here, so that nothing of the small one is left beside it. */
++void RemasterRenderer::putSuits(Snapshot &s, const byte *palette) {
++	Remaster::State &t = s.state;
++	s.folk.clear();
++	int first = -1, found = 0;
++	const bool fine = !t.video && t.maskValid && t.hd && t.style == Remaster::kStylePixel && t.newHeads;
++	for (int k = 0; k < Remaster::kMaxActors; k++) {
++		_suitOn[k].pose = nullptr;
++		if (!fine || k >= t.numBodies || t.bodies[k].sx < 0.15f || t.bodies[k].sy < 0.15f)
++			continue;
++		const Remaster::BodyPicture &p = *t.bodies[k].picture;
++		Suit &q = _suitOn[k];
++		q.pose = found < kFolk ? _suits.find(t.bodies[k].costume, p) : nullptr;
++		if (!q.pose)
++			continue;
++		// The light of the place is in the colours that the white of the suit has right now.
++		for (int c = 0; c < 3; c++) {
++			int hist[256] = { 0 }, all = 0;
++			for (int i = 0; i < p.w * p.h; i++)
++				if (p.on[i]) {
++					hist[palette[p.px[i] * 3 + c]]++;
++					all++;
++				}
++			int v = 255, sum = 0;
++			while (v > 0 && (sum += hist[v]) < all * 12 / 100)
++				v--;
++			q.gain[c] = CLIP((v >> 2) * 4 / 246.0f, 0.02f, 1.04f);
++		}
++		if (q.pose->kind)
++			_suits.light(p, palette, q.gain);
++		found++;
++		q.was = t.bodies[k].picture;
++		if (first < 0)
++			first = k;
++		q.sparks = 0;
++		for (int i = 0; i < p.w * p.h; i++)
++			if (p.on[i] && !q.pose->kind && isSpark(p.px[i]))
++				q.sparks = (q.sparks ^ i) * 16777619u + 1;
++	}
++	if (first < 0)
++		return;
++
++	const int n = s.w * s.h, reach = 20;
++	Common::Array<byte> was(n);
++	for (int i = 0; i < n; i++)
++		was[i] = s.rgba[i * 4 + 3];
++	if (s.under.empty() || !t.anyUnder) {
++		s.under.resize(n * 4);
++		memset(s.under.begin(), 0, n * 4);
++	}
++	// Nearest to the player last
++	Common::Array<int> order;
++	for (int k = 0; k < t.numBodies; k++)
++		if (_suitOn[k].pose) {
++			uint i = 0;
++			while (i < order.size() && t.bodies[order[i]].y <= t.bodies[k].y)
++				i++;
++			order.insert_at(i, k);
++		}
++	bool suit[256] = { false };
++	for (uint o = 0; o < order.size(); o++)
++		suit[t.bodies[order[o]].mask & 255] = true;
++	// What was there of the small ones is empty now
++	for (int i = 0; i < n; i++)
++		if (suit[was[i]]) {
++			memcpy(&s.rgba[i * 4], &s.back[i * 4], 3);
++			s.rgba[i * 4 + 3] = Remaster::kMaskScene;
++			s.under[i * 4 + 3] = 0;
++		}
++	// Something else that they stood before is whole again
++	for (int k = 0; k < t.numBodies; k++) {
++		const Remaster::State::Body &d = t.bodies[k];
++		if (_suitOn[k].pose || d.sx < 0.99f || d.sy < 0.99f || d.sx > 1.01f || d.sy > 1.01f)
++			continue;
++		const Remaster::BodyPicture &p = *d.picture;
++		const int x0 = (int)floorf(d.x + 0.5f) + p.x, y0 = (int)floorf(d.y + 0.5f) + p.y;
++		for (int y = MAX(0, -y0); y < p.h && y0 + y < s.h; y++)
++			for (int x = MAX(0, -x0); x < p.w && x0 + x < s.w; x++) {
++				const int at = (y0 + y) * s.w + x0 + x;
++				if (!p.on[y * p.w + x] || !suit[was[at]] || (t.front[at] & d.plane))
++					continue;
++				memcpy(&s.rgba[at * 4], palette + p.px[y * p.w + x] * 3, 3);
++				s.rgba[at * 4 + 3] = d.mask;
++			}
++	}
++	s.full = s.rgba;
++	s.veil.resize(n * 4);
++	memset(s.veil.begin(), 0, n * 4);
++	Common::Array<byte> show;
++	for (uint o = 0; o < order.size(); o++) {
++		Remaster::State::Body &d = t.bodies[order[o]];
++		const Suit &q = _suitOn[order[o]];
++		const Remaster::BodyPicture &p = *d.picture;
++		const byte who = d.mask;
++		// The picture of the game, with the outline of the painted one
++		Common::SharedPtr<Remaster::BodyPicture> np(new Remaster::BodyPicture);
++		float ex0 = p.x, ey0 = p.y, ex1 = p.x + p.w, ey1 = p.y + p.h;
++		_suits.extent(*q.pose, ex0, ey0, ex1, ey1);
++		np->x = (int)floorf(ex0) - 1;
++		np->y = (int)floorf(ey0) - 1;
++		np->w = (int)ceilf(ex1) + 1 - np->x;
++		np->h = (int)ceilf(ey1) + 1 - np->y;
++		np->px.resize(np->w * np->h);
++		np->on.resize(np->w * np->h);
++		const bool sparks = !q.pose->kind;
++		int common = 0;
++		for (int i = 0; i < p.w * p.h && !common; i++)
++			if (p.on[i])
++				common = p.px[i];
++		for (int y = 0; y < np->h; y++)
++			for (int x = 0; x < np->w; x++) {
++				const int u = x + np->x - p.x, v = y + np->y - p.y, i = y * np->w + x;
++				const bool old = u >= 0 && v >= 0 && u < p.w && v < p.h && p.on[v * p.w + u];
++				float c[3];
++				np->px[i] = old ? p.px[v * p.w + u] : common;
++				np->on[i] = (sparks && old && isSpark(p.px[v * p.w + u])) || _suits.at(*q.pose, np->x + x + 0.5f, np->y + y + 0.5f, c) > 0.40f || (old && !q.pose->rest.empty() && restAt(*q.pose, np->x + x, np->y + y));
++			}
++		// Where it can be seen. Beside the small one: like the nearest of its pixels.
++		Snapshot::Folk folk;
++		folk.id = d.id;
++		folk.x = d.x;
++		folk.y = d.y;
++		folk.sx = d.sx;
++		folk.sy = d.sy;
++		folk.left = np->x - RemasterNN::kFigureBorder;
++		folk.top = np->y - RemasterNN::kFigureBorder;
++		folk.key = 0;
++		s.folk.push_back(folk);
++		const int more = 8; // on the way from one place to the next he is not quite there
++		const int x0 = MAX(0, (int)floorf(d.x + np->x * d.sx) - more), x1 = MIN(s.w, (int)ceilf(d.x + (np->x + np->w) * d.sx) + more);
++		const int y0 = MAX(0, (int)floorf(d.y + np->y * d.sy) - more), y1 = MIN(s.h, (int)ceilf(d.y + (np->y + np->h) * d.sy) + more);
++		const int bw = x1 - x0, bh = y1 - y0;
++		if (bw <= 0 || bh <= 0) {
++			d.picture = np;
++			continue;
++		}
++		// The game knows which parts of the scene stand before him. Holes of a pixel or two in these are closed.
++		show.resize(bw * bh);  // 1 seen, 2 hidden
++		auto covers = [&](int x, int y) { return x >= 0 && y >= 0 && x < s.w && y < s.h && (t.front[y * s.w + x] & d.plane); };
++		for (int y = 0; y < bh; y++)
++			for (int x = 0; x < bw; x++) {
++				bool c = d.plane && covers(x0 + x, y0 + y);
++				if (d.plane && !c) {
++					int same = 0;
++					for (int j = -1; j <= 1; j++)
++						for (int i = -1; i <= 1; i++)
++							same += covers(x0 + x + i, y0 + y + j);
++					c = same >= 7;
++				}
++				// Things and people that are not painted: whoever has the pixel is in front, beside the small one the nearest counts.
++				const byte m = was[(y0 + y) * s.w + x0 + x];
++				if (!c && m != Remaster::kMaskScene && !suit[m]) {
++					c = m == Remaster::kMaskUI;
++					for (int r = 0; r < reach && !c; r++) {
++						int mine = 0, his = 0;
++						for (int k = 0; k < 8; k++) {
++							const int u = x0 + x + (k % 3 - 1 + (k == 4)) * r, v = y0 + y + (k / 3 - 1) * r;
++							if (u < 0 || v < 0 || u >= s.w || v >= s.h)
++								continue;
++							mine += was[v * s.w + u] == who;
++							const int a = (int)floorf((u + 0.5f - d.x) / d.sx) - p.x, b = (int)floorf((v + 0.5f - d.y) / d.sy) - p.y;
++							his += was[v * s.w + u] == m && a >= 0 && b >= 0 && a < p.w && b < p.h && p.on[b * p.w + a];
++						}
++						if (mine || his) {
++							c = his >= mine;
++							break;
++						}
++					}
++				}
++				show[y * bw + x] = c ? 2 : 1;
++			}
++		// The planes of 1995 have a stray line here and there. That little of somebody is not hidden by anything.
++		if (d.plane) {
++			auto mine = [&](int x, int y) {
++				const int u = (int)floorf((x0 + x + 0.5f - d.x) / d.sx) - np->x, v = (int)floorf((y0 + y + 0.5f - d.y) / d.sy) - np->y;
++				return u >= 0 && v >= 0 && u < np->w && v < np->h && np->on[v * np->w + u];
++			};
++			Common::Array<byte> looked(bw * bh);
++			memset(looked.begin(), 0, bw * bh);
++			Common::Array<int> group;
++			for (int at = 0; at < bw * bh; at++) {
++				if (looked[at] || show[at] != 2 || !mine(at % bw, at / bw))
++					continue;
++				group.clear();
++				group.push_back(at);
++				looked[at] = 1;
++				for (uint i = 0; i < group.size(); i++)
++					for (int k = 0; k < 9; k++) {
++						const int x = group[i] % bw + k % 3 - 1, y = group[i] / bw + k / 3 - 1, to = y * bw + x;
++						if (x < 0 || y < 0 || x >= bw || y >= bh || looked[to] || show[to] != 2 || !mine(x, y))
++							continue;
++						looked[to] = 1;
++						group.push_back(to);
++					}
++				for (uint i = 0; i < group.size() && group.size() < 16; i++)
++					show[group[i]] = 1;
++			}
++		}
++		int left = s.w, right = -1, top = s.h, bottom = -1, pixels = 0;
++		for (int y = 0; y < bh; y++)
++			for (int x = 0; x < bw; x++) {
++				const int at = (y0 + y) * s.w + x0 + x;
++				if (show[y * bw + x] != 1) {
++					s.veil[at * 4 + o] = 255;
++					continue;
++				}
++				const float fx = (x0 + x + 0.5f - d.x) / d.sx, fy = (y0 + y + 0.5f - d.y) / d.sy;
++				const int u = (int)floorf(fx) - np->x, v = (int)floorf(fy) - np->y;
++				if (u < 0 || v < 0 || u >= np->w || v >= np->h || !np->on[v * np->w + u])
++					continue;
++				byte *c = &s.full[at * 4];
++				float rgb[3];
++				if (_suits.at(*q.pose, fx, fy, rgb) > 0.1f && (q.pose->rest.empty() || !restAt(*q.pose, (int)floorf(fx), (int)floorf(fy))))
++					for (int i = 0; i < 3; i++)
++						c[i] = (byte)CLIP(rgb[i] * q.gain[i], 0.0f, 255.0f);
++				else
++					memcpy(c, palette + np->px[v * np->w + u] * 3, 3);
++				c[3] = who;
++				left = MIN(left, x0 + x);
++				right = MAX(right, x0 + x + 1);
++				top = MIN(top, y0 + y);
++				bottom = MAX(bottom, y0 + y + 1);
++				pixels++;
++			}
++		d.picture = np;
++		for (int i = 0; i < t.numActors && pixels; i++)
++			if (t.actors[i].id == d.id) {
++				t.actors[i].left = left;
++				t.actors[i].right = right;
++				t.actors[i].top = top;
++				t.actors[i].bottom = bottom;
++				t.actors[i].pixels = pixels;
++			}
++	}
++}
++
++/** Ask for the picture of the game itself, enlarged by the network. */
++uint64 RemasterRenderer::wantSource(const Remaster::BodyPicture &p, const byte *palette) {
++	const int b = RemasterNN::kFigureBorder, w = (p.w + 2 * b + 7) & ~7, h = (p.h + 2 * b + 7) & ~7;
++	Common::Array<byte> rgb(w * h * 3), on(w * h);
++	memset(on.begin(), 0, on.size());
++	for (int i = 0; i < w * h; i++) {
++		rgb[i * 3] = rgb[i * 3 + 2] = 110;
++		rgb[i * 3 + 1] = 100;
++	}
++	uint64 key = 0x9E3779B97F4A7C15ull ^ ((uint64)w << 20 | h);
++	for (int y = 0; y < p.h; y++)
++		for (int x = 0; x < p.w; x++) {
++			uint32 v = 0;
++			if (p.on[y * p.w + x]) {
++				const byte *c = palette + p.px[y * p.w + x] * 3;
++				const int at = (y + b) * w + x + b;
++				memcpy(&rgb[at * 3], c, 3);
++				on[at] = 1;
++				v = 1 << 24 | c[0] << 16 | c[1] << 8 | c[2];
++			}
++			key = (key ^ v) * 0x2545F4914F6CDD1Dull;
++			key ^= key >> 29;
++		}
++	RemasterNN::wantFigure(key, rgb.begin(), on.begin(), w, h, nullptr, 0);
++	return key;
++}
++
++/** Shovels, stones and lights that are part of a picture, over the painted people in @p f, which has the frame of @p to. */
++void RemasterRenderer::paintTools(const RemasterSuits::Pose &pose, const Remaster::BodyPicture &was, const RemasterNN::Figure *with, const byte *palette, const Remaster::BodyPicture &to, RemasterNN::Figure &f) {
++	const int b = RemasterNN::kFigureBorder;
++	auto part = [&](int x, int y) { return restAt(pose, x, y) ? 1.0f : 0.0f; };
++	for (int y = 0; y < f.h; y++)
++		for (int x = 0; x < f.w; x++) {
++			const float cx = (x + 0.5f) / 4 - b + to.x, cy = (y + 0.5f) / 4 - b + to.y;   // from the feet
++			const int ix = (int)floorf(cx - 0.5f), iy = (int)floorf(cy - 0.5f);
++			const float tx = cx - 0.5f - ix, ty = cy - 0.5f - iy;
++			float a = (part(ix, iy) * (1 - tx) + part(ix + 1, iy) * tx) * (1 - ty) + (part(ix, iy + 1) * (1 - tx) + part(ix + 1, iy + 1) * tx) * ty;
++			if (a < 0.02f)
++				continue;
++			a = CLIP((a - 0.5f) * 2.2f + 0.5f, 0.0f, 1.0f);
++			const byte *c = nullptr;
++			byte mean[3];
++			if (with) {
++				const int u = (int)floorf((cx - was.x + b) * 4), v = (int)floorf((cy - was.y + b) * 4);
++				if (u >= 0 && v >= 0 && u < with->w && v < with->h)
++					c = &with->px[(v * with->w + u) * 4];
++			} else {
++				// not enlarged yet: soft for the moment
++				float sum[4] = { 0, 0, 0, 0 };
++				for (int j = 0; j < 9; j++) {
++					const int u = (int)floorf(cx) - was.x + j % 3 - 1, v = (int)floorf(cy) - was.y + j / 3 - 1;
++					if (u < 0 || v < 0 || u >= was.w || v >= was.h || !was.on[v * was.w + u] || !restAt(pose, u + was.x, v + was.y))
++						continue;
++					const float e = MAX(0.001f, 1.2f - fabsf(cx - was.x - u - 0.5f)) * MAX(0.001f, 1.2f - fabsf(cy - was.y - v - 0.5f));
++					for (int n = 0; n < 3; n++)
++						sum[n] += e * palette[was.px[v * was.w + u] * 3 + n];
++					sum[3] += e;
++				}
++				if (sum[3] > 0) {
++					for (int n = 0; n < 3; n++)
++						mean[n] = (byte)(sum[n] / sum[3] + 0.5f);
++					c = mean;
++				}
++			}
++			if (!c)
++				continue;
++			byte *o = &f.px[(y * f.w + x) * 4];
++			for (int n = 0; n < 3; n++)
++				o[n] = (byte)(o[n] + (c[n] - o[n]) * (o[3] < 8 ? 1.0f : a) + 0.5f);
++			o[3] = MAX<int>(o[3], (int)(a * 255));
++		}
++}
++
 +void RemasterRenderer::wantBodies(Remaster::State &s, const byte *palette) {
 +	RemasterNN::newFigures();
 +	if (s.video || !s.maskValid || !s.hd || s.style != Remaster::kStylePixel)
@@ -29707,6 +30326,72 @@ index 00000000..8cfb20d1
 +		Remaster::State::Body &d = s.bodies[k];
 +		const Remaster::BodyPicture &p = *d.picture;
 +		const int w = (p.w + 2 * b + 7) & ~7, h = (p.h + 2 * b + 7) & ~7;
++		if (_suitOn[k].pose) {
++			// A painted suit with the face in it. It speaks and blinks by itself.
++			int state = 0;
++			const uint32 now = g_system->getMillis(true);
++			const Remaster::State &live = Remaster::g_state;
++			if ((now + d.id * 1710) % (3900 + d.id * 370) < 150)
++				state = 2;
++			for (int i = s.numHeads - 1; i >= 0; i--)
++				if (s.heads[i].id == d.id) {
++					if (s.heads[i].talks && live.voiceTime && now - live.voiceTime < 160 && live.voiceLevel > 0.30f)
++						state = 1;
++					s.heads[i] = s.heads[--s.numHeads];
++				}
++			const RemasterSuits::Pose *pose = _suitOn[k].pose;
++			const float *gain = _suitOn[k].gain;
++			const uint32 sparks = _suitOn[k].sparks;
++			uint64 key = 0xC2B2AE3D27D4EB4Full ^ ((uint64)w << 40 | (uint64)h << 28 | (uint64)(state + 1));
++			// The tools they have are still those of the game, enlarged like everything else.
++			const bool tools = !pose->rest.empty();
++			uint64 source = 0;
++			if (tools)
++				source = wantSource(*_suitOn[k].was, palette);
++			const std::shared_ptr<const RemasterNN::Figure> with = tools ? RemasterNN::figure(source) : std::shared_ptr<const RemasterNN::Figure>();
++			int seed[8 + 20] = { (int)(gain[0] * 64), (int)(gain[1] * 64), (int)(gain[2] * 64), p.x + 999, p.y + 999, (int)(source & 0x7fffffff), with ? 1 : 0, (int)pose->parts.size() }, seeds = 8;
++			for (uint i = 0; i < pose->parts.size() && seeds + 5 <= ARRAYSIZE(seed); i++) {
++				seed[seeds++] = pose->parts[i].art * 3 + state;
++				seed[seeds++] = (int)(pose->parts[i].ax * 4);
++				seed[seeds++] = (int)(pose->parts[i].ay * 4);
++				seed[seeds++] = (int)(pose->parts[i].scale * 1000) * 2 + pose->parts[i].flip;
++				seed[seeds++] = pose->parts[i].cut;
++			}
++			for (int i = 0; i < seeds; i++) {
++				key = (key ^ (uint32)seed[i]) * 0x2545F4914F6CDD1Dull;
++				key ^= key >> 29;
++			}
++			key ^= (uint64)sparks << 13;
++			d.key = key;
++			if (!RemasterNN::figure(key)) {
++				std::shared_ptr<RemasterNN::Figure> f(new RemasterNN::Figure);
++				f->w = w * 4;
++				f->h = h * 4;
++				f->fine = true;
++				f->px.resize(f->w * f->h * 4);
++				_suits.paint(*pose, state, gain, p.x - b, p.y - b, &f->px[0], f->w, f->h);
++				if (tools)
++					paintTools(*pose, *_suitOn[k].was, with.get(), palette, p, *f);
++				for (int i = 0; i < p.w * p.h && sparks; i++) {
++					const byte *c = palette + p.px[i] * 3;
++					if (!p.on[i] || !isSpark(p.px[i]))
++						continue;
++					const float mx = (i % p.w + b + 0.5f) * 4, my = (i / p.w + b + 0.5f) * 4;
++					for (int y = MAX(0, (int)my - 4); y < MIN(f->h, (int)my + 5); y++)
++						for (int x = MAX(0, (int)mx - 4); x < MIN(f->w, (int)mx + 5); x++) {
++							const float e = CLIP(1.6f - hypotf(x - mx, y - my) / 2.4f, 0.0f, 1.0f);
++							byte *q = &f->px[(y * f->w + x) * 4];
++							if (q[3] > 200)
++								continue;
++							for (int n = 0; n < 3; n++)
++								q[n] = (byte)(q[n] + (c[n] - q[n]) * e);
++							q[3] = MAX<int>(q[3], (int)(255 * e));
++						}
++				}
++				RemasterNN::putFigure(key, f);
++			}
++			continue;
++		}
 +		rgb.resize(w * h * 3);
 +		on.resize(w * h);
 +		memset(on.begin(), 0, on.size());
@@ -29754,6 +30439,13 @@ index 00000000..8cfb20d1
 +	bool solid[256] = { false };        // who has a picture of his own here
 +	for (int k = 0; k < s.numBodies; k++)
 +		solid[s.bodies[k].mask & 255] = true;
++	// Two parts of the scenery that touch: there is nothing between them.
++	int partOf[256];
++	memset(partOf, -1, sizeof(partOf));
++	for (int k = 0; k < s.numBodies; k++)
++		if (scenicPart(s, k) && RemasterNN::figure(s.bodies[k].key))
++			partOf[s.bodies[k].mask & 255] = k;
++	Common::Array<byte> mates;
 +	for (int k = 0; k < s.numBodies; k++) {
 +		const Remaster::State::Body &d = s.bodies[k];
 +		if (!d.picture || d.sx < 0.15f || d.sy < 0.15f)
@@ -29835,6 +30527,32 @@ index 00000000..8cfb20d1
 +					}
 +			}
 +
++		const bool part = partOf[who] == k;
++		mates.resize(bw * bh);
++		memset(mates.begin(), 0, bw * bh);
++		for (int y = 0; y < bh && part; y++)
++			for (int x = 0; x < bw; x++) {
++				const byte own = rgba[((y0 + y) * w + x0 + x) * 4 + 3];
++				if (partOf[own] < 0)
++					continue;
++				int best = 99;
++				bool mine = own == who;
++				for (int j = -2; j <= 2; j++)
++					for (int i = -2; i <= 2; i++) {
++						const int px = x0 + x + i, py = y0 + y + j;
++						if (px < 0 || py < 0 || px >= w || py >= Remaster::kHeight || i * i + j * j >= 7)
++							continue;
++						const byte m = rgba[(py * w + px) * 4 + 3];
++						mine |= m == who;
++						if (m != who && partOf[m] >= 0 && i * i + j * j < best) {
++							best = i * i + j * j;
++							mates[y * bw + x] = partOf[m] + 1;
++						}
++					}
++				if (!mine)
++					mates[y * bw + x] = 0;
++			}
++
 +		const float left = (d.x - dx + (p.x - border) * d.sx) * 4, top = (d.y - dy + (p.y - border) * d.sy) * 4;
 +		Beneath b;
 +		b.x = MAX(0, (x0 - dx) * 4);
@@ -29883,6 +30601,34 @@ index 00000000..8cfb20d1
 +			const int py = (b.y - line + y) / 4 + dy;
 +			for (int x = 0; x < b.w; x++, o += 4) {
 +				const float u = (b.x + x + 0.5f - left) / d.sx;
++				if (part) {
++					const int mate = mates[((b.y - line + y) / 4 + dy - y0) * bw + (b.x + x) / 4 + dx - x0];
++					if (mate) {
++						const Remaster::State::Body &e = s.bodies[mate - 1];
++						const std::shared_ptr<const RemasterNN::Figure> g = RemasterNN::figure(e.key);
++						const RemasterNN::Figure *two[2] = { f.get(), g.get() };
++						const float at[4] = { u, v, b.x + x + 0.5f - (e.x - dx + e.picture->x - border) * 4, b.y - line + y + 0.5f - (e.y - dy + e.picture->y - border) * 4 };
++						float sum[3] = { 0, 0, 0 }, all = 0;
++						for (int n = 0; n < 2; n++) {
++							const int iu = (int)at[n * 2], iv = (int)at[n * 2 + 1];
++							if (!two[n] || at[n * 2] < 0 || at[n * 2 + 1] < 0 || iu >= two[n]->w || iv >= two[n]->h)
++								continue;
++							const byte *c = &two[n]->px[(iv * two[n]->w + iu) * 4];
++							if (!c[3] && c[0] == 110 && c[1] == 100 && c[2] == 110)
++								continue;
++							const float much = c[3] + 0.5f;
++							for (int i = 0; i < 3; i++)
++								sum[i] += c[i] * much;
++							all += much;
++						}
++						if (all > 0) {
++							for (int i = 0; i < 3; i++)
++								o[i] = (byte)(sum[i] / all + 0.5f);
++							o[3] = 255;
++							continue;
++						}
++					}
++				}
 +				if (u < 1 || v < 1 || u >= f->w - 1 || v >= f->h - 1)
 +					continue;
 +				// Its colours reach a little beyond its outline, so does this.
@@ -29946,7 +30692,7 @@ index 00000000..8cfb20d1
 +				const float show = CLIP(1.25f - 1.5f * hidden(x / 4.0f + 0.25f + dx, y / 4.0f + 0.25f + dy), 0.0f, 1.0f);
 +				byte *o = &_headCover[((second + y / 2) * cw + x / 2) * 4];
 +				int r = (int)(q[3] * show + 0.5f);
-+				if (px >= x0 && py >= y0 && px < x0 + bw && py < y0 + bh && beyond[(py - y0) * bw + px - x0])
++				if (px >= x0 && py >= y0 && px < x0 + bw && py < y0 + bh && (beyond[(py - y0) * bw + px - x0] || mates[(py - y0) * bw + px - x0]))
 +					r = 255;
 +				if (o[3] && (o[1] != who && o[0] >= r))
 +					continue;
@@ -30147,6 +30893,21 @@ index 00000000..8cfb20d1
 +				v = 0;
 +				const bool in = x >= 0 && y >= 0 && x < Remaster::kHeadW && y < Remaster::kHeadH;
 +				if (in && pic->low[y * Remaster::kHeadW + x] && pic->low[y * Remaster::kHeadW + x] != 255 && (d.shown[y] >> x & 1)) {
++					// The last lines of his neck stand on the body. They stay, or there is a gap where the painted neck is shorter.
++					bool stands = false;
++					for (int j = 1; j <= 3 && y >= chin - 4 && !stands; j++) {
++						const int below = y + j;
++						if (below < Remaster::kHeadH && pic->low[below * Remaster::kHeadW + x] && pic->low[below * Remaster::kHeadW + x] != 255)
++							continue;
++						const int bx = (int)floorf(d.left + ((d.flip ? Remaster::kHeadW - 1 - x : x) + 0.5f) * d.sx), by = (int)floorf(d.top + (below + 0.5f) * d.sy);
++						if (bx < 0 || by < 0 || bx >= w || by >= Remaster::kHeight || rgba[(by * w + bx) * 4 + 3] != who)
++							break;
++						stands = true;
++					}
++					if (stands && art[(MIN(ph - 1, (y - 1) * 4) * pw + x * 4 + 2) * 4 + 3] > 100) {
++						v = 1;
++						continue;
++					}
 +					v = turned ? -0.9f : 0; // nothing may stay of the outline he had
 +					continue;
 +				}
@@ -30210,6 +30971,59 @@ index 00000000..8cfb20d1
 +				o[3] = (byte)(counts * 255 + 0.5f);
 +				_headsShown = true;
 +			}
++
++		// The back of the neck goes from the hair to the collar in one line. The pixels of the body made a step there.
++		const int look = pic->look == 99 ? 0 : d.flip ? -pic->look : pic->look;
++		if (look && d.sx > 0.5f) {
++			const int in = look > 0 ? 1 : -1; // from the nape to the face
++			const int r0 = MAX((b.y - line) / 2, (int)((top + (chin - 7) * 4 * d.sy) / 2)), r1 = MIN(ch, (int)((top + (chin + 7) * 4 * d.sy) / 2));
++			const int c0 = MAX(0, b.x / 2), c1 = MIN(cw, (b.x + b.w) / 2);
++			auto skin = [&](int cx, int cy) {
++				const byte *o = &_hd[((cy * 2 + line) * W + cx * 2) * 4];
++				return o[0] > 50 && o[0] >= o[1] + 16 && o[0] >= o[2] + 16 && o[1] >= o[0] * 0.5f;
++			};
++			float edge[80];
++			int from = -1, to = -1;
++			for (int y = r0; y < r1 && y - r0 < 80 && to < 0; y++) {
++				const byte *cover = &_headCover[(second + y) * cw * 4];
++				int x = in > 0 ? c0 : c1 - 1;
++				while (x >= c0 && x < c1 && !(cover[x * 4 + 1] == who && cover[x * 4] > 110))
++					x += in;
++				if (x < c0 || x >= c1)
++					break;
++				edge[y - r0] = x;
++				if (!skin(CLIP(x + 2 * in, c0, c1 - 1), y)) {
++					if (from >= 0 && y - from > 2)
++						to = y;     // the collar
++					else
++						from = y;   // still hair
++				}
++			}
++			if (from >= 0 && to > from + 2 && to - from < 22 && (edge[to - r0] - edge[from - r0]) * in < 1.5f) {
++				for (int y = from + 1; y < to; y++) {
++					const float t = (y - from) / (float)(to - from), e0 = edge[from - r0], e1 = edge[to - r0];
++					// From the hair a little inwards, then out to the shoulder
++					float at = e0 + (e1 - e0) * t * t + in * 1.1f * sinf(t * 3.1416f) * (1 - 0.4f * t);
++					if ((edge[y - r0] - at) * in > 0)
++						at = edge[y - r0];
++					byte *cover = &_headCover[(second + y) * cw * 4];
++					for (int x = in > 0 ? c0 : c1 - 1; x >= c0 && x < c1 && (at - x) * in > -1; x += in)
++						if (cover[x * 4 + 1] == who)
++							cover[x * 4] = (byte)MIN<float>(cover[x * 4], 255 * CLIP(1 - (at - x) * in, 0.0f, 1.0f));
++					for (int j = 0; j < 2; j++)
++						for (int i = 0; i < 4; i++) {
++							const int x = (int)(at * 2 + 0.5f) + i * in + (in < 0 ? 1 : 0), py = y * 2 + j + line;
++							if (x < b.x || x >= b.x + b.w || py >= b.y + b.h)
++								continue;
++							byte *o = &_hd[(py * W + x) * 4];
++							const float k = i < 2 ? 0.80f : i == 2 ? 0.42f : 0.15f;
++							o[0] = (byte)(o[0] * (1 - k * 0.80f));
++							o[1] = (byte)(o[1] * (1 - k * 0.86f));
++							o[2] = (byte)(o[2] * (1 - k * 0.82f));
++						}
++				}
++			}
++		}
 +	}
 +}
 +
@@ -30583,6 +31397,8 @@ index 00000000..8cfb20d1
 +		_dissolving = s.dissolve && _shown.w && Remaster::g_state.fade > 0.99f && now - _lastDraw < 600 ? kTake : kNone;
 +	if (s.video || !s.hd)
 +		_dissolving = kNone;
++	if ((_camera.id == 79 || s.room == 79) && s.newHeads && s.style == Remaster::kStylePixel) // the handheld computer is drawn on top, the old one must not shine through
++		_dissolving = kNone;
 +	const bool cut = s.room != _camera.id || s.video || ABS(s.scrollX - _camera.toX) > 48 || ABS(s.scrollY - _camera.toY) > 48;
 +	_camera.id = s.video ? -1 : s.room;
 +	_camera.aim(s.scrollX, s.scrollY, now, cut);
@@ -30649,7 +31465,7 @@ index 00000000..8cfb20d1
 +			g->breath = now + 2900 + (now * 7) % 900;
 +		}
 +		g->aim(wx, wy, now, cut || fresh || ABS(wx - g->toX) > 60 || ABS(wy - g->toY) > 40);
-+		if (s.actors[n].touches)
++		if (s.actors[n].touches && !(s.style == Remaster::kStylePixel && s.hd && s.numBodies > 1)) // the fine ones are drawn one by one
 +			g->touched = MAX<uint32>(now, 1);
 +		g->person = false;
 +		for (int k = 0; k < s.numHeads; k++)
@@ -30664,6 +31480,12 @@ index 00000000..8cfb20d1
 +					g->turned = now;
 +				g->side = look;
 +				break;
++			}
++		for (uint k = 0; k < _cur.folk.size(); k++)
++			if (_cur.folk[k].id == s.actors[n].id) {
++				const float high = s.actors[n].y - s.actors[n].top;
++				g->person = high > 14 && high > (s.actors[n].right - s.actors[n].left) * 1.15f && ABS(s.actors[n].bottom - s.actors[n].y) < high * 0.2f && s.room > 10;
++				g->height = g->height > 0 && ABS(g->height - high) < 6 ? g->height + (high - g->height) * 0.2f : high;
 +			}
 +		g->alive = true;
 +	}
@@ -30724,7 +31546,7 @@ index 00000000..8cfb20d1
 +			float *d = &amb[(y * _ambW + x) * 3];
 +			for (int j = 0; j < 4; j++)
 +				for (int i = 0; i < 4; i++) {
-+					const byte *p = &s.rgba[((y * 4 + j) * w + CLIP(x * 4 + i, px0, px1 - 1)) * 4];
++					const byte *p = &s.all()[((y * 4 + j) * w + CLIP(x * 4 + i, px0, px1 - 1)) * 4];
 +					for (int c = 0; c < 3; c++)
 +						d[c] += p[c] / 255.0f / 16.0f;
 +				}
@@ -30783,7 +31605,7 @@ index 00000000..8cfb20d1
 +			float c[3] = { 0, 0, 0 };
 +			for (int j = 0; j < 2; j++)
 +				for (int i = 0; i < 2; i++) {
-+					const byte *p = &s.rgba[((y * 2 + j) * w + x * 2 + i) * 4];
++					const byte *p = &s.all()[((y * 2 + j) * w + x * 2 + i) * 4];
 +					if (p[3] == Remaster::kMaskScene || s.state.video)
 +						for (int k = 0; k < 3; k++)
 +							c[k] += p[k] / 1020.0f;
@@ -30841,7 +31663,7 @@ index 00000000..8cfb20d1
 +			int body = 0;
 +			for (int y = MAX(0, a.y - 14); y < MIN(h, a.y + 5); y++)
 +				for (int x = MAX(px0, a.x - 14); x < MIN(px1, a.x + 14); x++)
-+					body += s.rgba[(y * w + x) * 4 + 3] == own;
++					body += s.all()[(y * w + x) * 4 + 3] == own;
 +			if (body < 12)
 +				continue;
 +			const int height = a.y - a.top;
@@ -30864,7 +31686,7 @@ index 00000000..8cfb20d1
 +
 +			for (int y = MAX(0, a.top); y < MIN(h, a.y); y++)
 +				for (int x = MAX(px0, a.left); x < MIN(px1, a.right); x++) {
-+					if (s.rgba[(y * w + x) * 4 + 3] != own)
++					if (s.all()[(y * w + x) * 4 + 3] != own)
 +						continue;
 +					const float up = a.y - y;
 +					const int tx = (int)(x + up * _skew), ty = (int)(a.y - 1 + up * 0.20f);
@@ -30885,7 +31707,9 @@ index 00000000..8cfb20d1
 +			boxBlur(shadow, w, h, 1, 1);
 +	}
 +
-+	_bloomShown = s.state.bloom && s.state.style == Remaster::kStylePixel && !s.state.video;
++	// In space there is no air that could shine.
++	const bool space = s.state.room == 2 || s.state.room == 17 || (s.state.room >= 4 && s.state.room <= 10);
++	_bloomShown = s.state.bloom && s.state.style == Remaster::kStylePixel && !s.state.video && !space;
 +	if (_bloomShown) {
 +		// What is really bright shines: lava, the sun, lamps, crystals. Not people, and hardly a whole sky or a white wall.
 +		bool person[256] = { false };
@@ -30901,12 +31725,14 @@ index 00000000..8cfb20d1
 +				float c[3] = { 0, 0, 0 };
 +				for (int j = 0; j < 2; j++)
 +					for (int i = 0; i < 2; i++) {
-+						const byte *p = &s.rgba[((y * 2 + j) * w + x * 2 + i) * 4];
++						const byte *p = &s.all()[((y * 2 + j) * w + x * 2 + i) * 4];
 +						if (p[3] != Remaster::kMaskUI && !person[p[3]])
 +							for (int k = 0; k < 3; k++)
 +								c[k] += linear[p[k]] / 4;
 +					}
-+				const float m = CLIP((MAX(c[0], MAX(c[1], c[2])) - 0.44f) / 0.30f, 0.0f, 1.0f);
++				// Light has a colour here. What is bright and white is paint: the shuttle, snow-white walls, a shirt.
++				const float top = MAX(c[0], MAX(c[1], c[2])), sat = top > 0.01f ? 1 - MIN(c[0], MIN(c[1], c[2])) / top : 0;
++				const float m = CLIP((top - 0.46f) / 0.34f, 0.0f, 1.0f) * CLIP((sat - 0.42f) / 0.33f, 0.0f, 1.0f);
 +				much[y * hw + x] = m;
 +				for (int k = 0; k < 3; k++)
 +					hot[(y * hw + x) * 3 + k] = c[k] * m;
@@ -30929,7 +31755,7 @@ index 00000000..8cfb20d1
 +					const float part[4] = { (1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty };
 +					const int at[4] = { i + c, i + 3 + c, i + hw * 3 + c, i + hw * 3 + 3 + c };
 +					for (int k = 0; k < 4; k++)
-+						v += part[k] * (a[at[k]] * 0.24f + b[at[k]] * 0.19f + hot[at[k]] * 0.17f);
++						v += part[k] * (a[at[k]] * 0.11f + b[at[k]] * 0.085f + hot[at[k]] * 0.06f);
 +					d[c] = (byte)CLIP(sqrtf(v) * 255.0f + 0.5f, 0.0f, 255.0f);
 +				}
 +				d[3] = 0;
@@ -30958,6 +31784,86 @@ index 00000000..8cfb20d1
 +	}
 +}
 +
++/** The painted people, and what covers them, on one texture. */
++void RemasterRenderer::uploadFolk() {
++	for (int i = 0; i < 2; i++) {
++		GLuint &tex = i ? _fullTex : _folkTex;
++		glActiveTexture(GL_TEXTURE0 + kTexUnder);
++		if (tex)
++			continue;
++		glGenTextures(1, &tex);
++		glBindTexture(GL_TEXTURE_2D, tex);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, i ? GL_NEAREST : GL_LINEAR);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, i ? GL_NEAREST : GL_LINEAR);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++		if (!i) {
++			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kFolkSize, kFolkSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++			for (int k = 0; k < kFolk; k++)
++				_folkCell[k] = FolkCell();
++		} else {
++			_fullW = 0;
++		}
++	}
++	glBindTexture(GL_TEXTURE_2D, _fullTex);
++	if (_fullW != _cur.w)
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _cur.w, _cur.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, _cur.full.begin());
++	else
++		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _cur.w, _cur.h, GL_RGBA, GL_UNSIGNED_BYTE, _cur.full.begin());
++	_fullW = _cur.w;
++	glBindTexture(GL_TEXTURE_2D, _folkTex);
++	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _cur.w, _cur.h, GL_RGBA, GL_UNSIGNED_BYTE, _cur.veil.begin());
++	Common::Array<byte> px;
++	for (uint i = 0; i < _cur.folk.size(); i++) {
++		const Snapshot::Folk &f = _cur.folk[i];
++		FolkCell &c = _folkCell[i];
++		const RemasterNN::Figure *fig = f.art ? f.art->figure.get() : nullptr;
++		if (!fig) {
++			c.key = 0;
++			c.w = c.h = 0;
++			continue;
++		}
++		// Drawn at the size he has here, times four. The mean of what comes together, or thin lines come and go.
++		float k = f.sx > 0.9f && f.sx < 1.1f ? 1.0f : f.sx;
++		k = MIN(k, MIN((kFolkW - 1) / (float)fig->w, (kFolkH - 1) / (float)fig->h));
++		if (c.key == f.key && c.scale == (int)(k * 4096))
++			continue;
++		c.key = f.key;
++		c.scale = (int)(k * 4096);
++		c.w = MIN<int>(kFolkW, (int)ceilf(fig->w * k));
++		c.h = MIN<int>(kFolkH, (int)ceilf(fig->h * k));
++		c.step = 4 * k / f.sx;
++		px.resize(c.w * c.h * 4);
++		const byte *art = &fig->px[0];
++		const int aw = fig->w, ah = fig->h;
++		for (int y = 0; y < c.h; y++)
++			for (int x = 0; x < c.w; x++) {
++				byte *o = &px[(y * c.w + x) * 4];
++				if (k == 1) {
++					const byte *a = art + (y * aw + x) * 4;
++					for (int n = 0; n < 3; n++)
++						o[n] = (a[n] * a[3] + 127) / 255;
++					o[3] = a[3];
++					continue;
++				}
++				float sum[4] = { 0, 0, 0, 0 }, all = 0;
++				const float u0 = x / k, u1 = (x + 1) / k, v0 = y / k, v1 = (y + 1) / k;
++				for (int v = (int)v0; v < MIN<float>(v1, ah); v++)
++					for (int u = (int)u0; u < MIN<float>(u1, aw); u++) {
++						const float part = (MIN<float>(u + 1, u1) - MAX<float>(u, u0)) * (MIN<float>(v + 1, v1) - MAX<float>(v, v0));
++						const byte *a = art + (v * aw + u) * 4;
++						for (int n = 0; n < 3; n++)
++							sum[n] += a[n] * a[3] / 255.0f * part;
++						sum[3] += a[3] * part;
++						all += part;
++					}
++				for (int n = 0; n < 4; n++)
++					o[n] = all > 0 ? (byte)MIN(sum[n] / all + 0.5f, 255.0f) : 0;
++			}
++		glTexSubImage2D(GL_TEXTURE_2D, 0, (i & 1) * kFolkW, kFolkTop + (i >> 1) * kFolkH, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, px.begin());
++	}
++}
++
 +bool RemasterRenderer::draw(int windowW, int windowH, const Common::Rect &game) {
 +	if (!_haveCur || !createGL())
 +		return false;
@@ -30972,7 +31878,9 @@ index 00000000..8cfb20d1
 +			uploadTexture(kTexOld, _cur.w, _cur.h, _oldShifted.begin());
 +			uploadTexture(kTexLimbs, _cur.w / 2, _cur.h / 2, _limbs.begin());
 +		}
-+		if (_cur.state.maskValid && _cur.state.anyUnder)
++		if (!_cur.folk.empty())
++			uploadFolk();
++		else if (_cur.state.maskValid && _cur.state.anyUnder)
 +			uploadTexture(kTexUnder, _cur.w, _cur.h, _cur.under.begin());
 +		if (_cur.motion == RemasterMotion::kMotion)
 +			uploadTexture(kTexFlow, RemasterMotion::kWidth, RemasterMotion::kHeight * 2, _cur.flow);
@@ -31005,7 +31913,7 @@ index 00000000..8cfb20d1
 +
 +	for (int i = 0; i < kTexCount; i++) {
 +		glActiveTexture(GL_TEXTURE0 + i);
-+		glBindTexture(GL_TEXTURE_2D, _tex[i]);
++		glBindTexture(GL_TEXTURE_2D, i == kTexUnder && !_cur.folk.empty() ? _folkTex : _tex[i]);
 +	}
 +
 +	const Remaster::State &live = Remaster::g_state;
@@ -31070,7 +31978,7 @@ index 00000000..8cfb20d1
 +			// The soles are often drawn a little above the place where he stands. The shadow begins at them.
 +			for (int y = MIN(_cur.h - 1, a.y + 2); y >= MAX(0, a.y - 10) && !seen; y--) {
 +				for (int x = MAX(0, a.x - 14); x < MIN(_cur.w, a.x + 15); x++)
-+					seen += _cur.rgba[(y * _cur.w + x) * 4 + 3] == own;
++					seen += _cur.all()[(y * _cur.w + x) * 4 + 3] == own;
 +				lift = a.y - 1 - y;
 +			}
 +			if (!seen || !f.casts)
@@ -31080,14 +31988,14 @@ index 00000000..8cfb20d1
 +			seen = 0;
 +			for (int y = MAX(0, a.y - lift - 5); y < MIN(_cur.h, a.y - lift + 3); y++)
 +				for (int x = MAX(0, a.x - 12); x < MIN(_cur.w, a.x + 13); x++)
-+					seen += _cur.rgba[(y * _cur.w + x) * 4 + 3] == own;
++					seen += _cur.all()[(y * _cur.w + x) * 4 + 3] == own;
 +			f.feet = MIN(1.0f, seen / 14.0f);
 +			// Broader than high: somebody lies there, kneels or crawls.
 +			f.low[0] = 0;
 +			int l = _cur.w, r = -1, t = _cur.h, low = -1, all = 0;
 +			for (int y = MAX(0, a.top - 2); y < MIN(_cur.h, a.bottom + 3) && f.casts; y++)
 +				for (int x = MAX(0, a.left); x < MIN(_cur.w, a.right); x++)
-+					if (_cur.rgba[(y * _cur.w + x) * 4 + 3] == own) {
++					if (_cur.all()[(y * _cur.w + x) * 4 + 3] == own) {
 +						l = MIN(l, x);
 +						r = MAX(r, x);
 +						t = MIN(t, y);
@@ -31102,7 +32010,13 @@ index 00000000..8cfb20d1
 +				f.low[3] = low + 1;
 +			}
 +		}
++		if (!_cur.folk.empty()) { // the light has to know where they are
++			glActiveTexture(GL_TEXTURE0);
++			glBindTexture(GL_TEXTURE_2D, _fullTex);
++		}
 +		lamps = _lamps.render(_cur.state, _cur.w, _cur.h, figures, numFigures, now, ms, _vbo, kTexCount + 1);
++		glActiveTexture(GL_TEXTURE0);
++		glBindTexture(GL_TEXTURE_2D, _tex[kTexLow]);
 +	}
 +
 +	// Pixel art goes through an off-screen grid of a quarter of the game pixels that covers the window.
@@ -31187,7 +32101,9 @@ index 00000000..8cfb20d1
 +	glUniform1i(_uni[uHead], kTexHead);
 +	glUniform1f(_uni[uHeadOn], _headsShown ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uBloomOn], _bloomShown ? 1.0f : 0.0f);
-+	glUniform1f(_uni[uUnderOn], _cur.state.maskValid && _cur.state.anyUnder && !_cur.state.video ? 1.0f : 0.0f);
++	const int place = _cur.state.room;
++	glUniform1f(_uni[uStars], live.living && live.hd && live.style == Remaster::kStylePixel && !_cur.state.video && (place == 2 || (place >= 4 && place <= 7)) ? 1.0f : 0.0f);
++	glUniform1f(_uni[uUnderOn], _cur.state.maskValid && _cur.state.anyUnder && !_cur.state.video && _cur.folk.empty() ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uLifeOn], lamps && live.living ? 1.0f : 0.0f);
 +	glUniform1f(_uni[uSight], live.sight);
 +	const bool kNoSharp = false;
@@ -31315,6 +32231,51 @@ index 00000000..8cfb20d1
 +		glUniform4fv(_uni[uActLife], moving, lives);
 +		glUniform2fv(_uni[uActPose], moving, poses);
 +	}
++	glUniform1i(_uni[uFolkCount], live.hd && !_cur.state.video ? _cur.folk.size() : 0);
++	if (!_cur.folk.empty()) {
++		GLfloat map[kFolk * 4], box[kFolk * 4], life[kFolk * 4], move[kFolk * 4], who[kFolk];
++		for (uint i = 0; i < _cur.folk.size(); i++) {
++			const Snapshot::Folk &f = _cur.folk[i];
++			const FolkCell &c = _folkCell[i];
++			const float cx = (i & 1) * kFolkW, cy = kFolkTop + (i >> 1) * kFolkH;
++			map[i * 4] = c.step / kFolkSize;
++			map[i * 4 + 1] = c.step * f.sx / f.sy / kFolkSize;
++			map[i * 4 + 2] = (cx - (f.x + f.left * f.sx) * c.step) / kFolkSize;
++			map[i * 4 + 3] = (cy - (f.y + f.top * f.sy) * c.step * f.sx / f.sy) / kFolkSize;
++			box[i * 4] = (cx + 0.5f) / kFolkSize;
++			box[i * 4 + 1] = (cy + 0.5f) / kFolkSize;
++			box[i * 4 + 2] = (cx + c.w - 0.5f) / kFolkSize;
++			box[i * 4 + 3] = (cy + c.h - 0.5f) / kFolkSize;
++			life[i * 4] = f.x;
++			life[i * 4 + 1] = f.y;
++			life[i * 4 + 2] = life[i * 4 + 3] = 0;
++			move[i * 4] = move[i * 4 + 1] = move[i * 4 + 2] = move[i * 4 + 3] = 0;
++			who[i] = -1;
++			for (int n = 0; n < _cur.state.numActors; n++)
++				if (_cur.state.actors[n].id == f.id)
++					who[i] = (Remaster::kMaskActorFirst + Remaster::kMaskActorStep * n) / 255.0f;
++			for (uint k = 0; k < _glides.size(); k++) {
++				if (_glides[k].id != f.id)
++					continue;
++				float x, y, lean = 0, breath = 0, narrow = 0;
++				_glides[k].at(ms, x, y);
++				move[i * 4] = floorf((x - _glides[k].toX) * snap + 0.5f) / snap;
++				move[i * 4 + 1] = floorf((y - _glides[k].toY) * snap + 0.5f) / snap;
++				if (alive && _glides[k].person) {
++					_glides[k].live(ms, move[i * 4] == 0 && move[i * 4 + 1] == 0, lean, breath, narrow);
++					life[i * 4 + 2] = _glides[k].height;
++					life[i * 4 + 3] = lean;
++					move[i * 4 + 2] = breath;
++				}
++			}
++		}
++		const int count = _cur.folk.size();
++		glUniform4fv(_uni[uFolkMap], count, map);
++		glUniform4fv(_uni[uFolkBox], count, box);
++		glUniform4fv(_uni[uFolkLife], count, life);
++		glUniform4fv(_uni[uFolkMove], count, move);
++		glUniform1fv(_uni[uFolkId], count, who);
++	}
 +	glUniform1f(_uni[uLightOn], lamps ? 1.0f : 0.0f);
 +	glUniform1i(_uni[uGeo], kTexCount + 1);
 +	glUniform1i(_uni[uSurf], kTexCount + 2);
@@ -31417,10 +32378,10 @@ index 00000000..8cfb20d1
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..2a789d27
+index 00000000..4958a189
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,273 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -31428,6 +32389,7 @@ index 00000000..2a789d27
 +#include "backends/graphics/opengl/remaster_hud.h"
 +#include "backends/graphics/opengl/remaster_light.h"
 +#include "backends/graphics/opengl/remaster_sides.h"
++#include "backends/graphics/opengl/remaster_suits.h"
 +#include "backends/graphics/opengl/remaster_motion.h"
 +#include "common/array.h"
 +#include "common/rect.h"
@@ -31435,6 +32397,12 @@ index 00000000..2a789d27
 +#include "graphics/remaster.h"
 +#include "graphics/surface.h"
 +
++namespace RemasterNN {
++struct Figure;
++}
++
++namespace RemasterNN { struct Figure; }
++struct FolkArt;
 +namespace OpenGL {
 +
 +class RemasterRenderer {
@@ -31467,6 +32435,18 @@ index 00000000..2a789d27
 +		Common::Array<byte> rgba;   ///< A holds the mask, see Remaster::MaskValue
 +		Common::Array<byte> back;   ///< Without actors
 +		Common::Array<byte> under;  ///< Who is hidden behind somebody else, premultiplied
++		/** Painted people are layers of their own, the one in front last. They are not in rgba. */
++		struct Folk {
++			int id;
++			float x, y, sx, sy;     ///< Feet, and scale
++			float left, top;        ///< Of the painting, in pixels of the game from the feet
++			uint64 key;
++			Common::SharedPtr<FolkArt> art;
++		};
++		Common::Array<Folk> folk;
++		Common::Array<byte> full;   ///< rgba with them, for everything that is about light and shadow
++		Common::Array<byte> veil;   ///< What covers them, one channel for each
++		const Common::Array<byte> &all() const { return folk.empty() ? rgba : full; }
 +		RemasterMotion::Kind motion; ///< Of a movie: back is the frame before this one
 +		float motionScale;
 +		byte flow[RemasterMotion::kWidth * RemasterMotion::kHeight * 2 * 4];
@@ -31564,6 +32544,32 @@ index 00000000..2a789d27
 +	};
 +	Common::Array<Beside> _beside;
 +	bool _bloomShown = false;
++	/** A movement that is spread over the repeated pictures after it. */
++	struct Slow {
++		int until = -1;
++		Common::String name;
++		Common::Array<byte> back;
++		byte flow[RemasterMotion::kWidth * RemasterMotion::kHeight * 2 * 4];
++		float scale, period;
++		uint32 due;
++	} _slow;
++	RemasterSuits _suits;
++	/** Who wears a suit in the picture that is being taken over. */
++	struct Suit {
++		const RemasterSuits::Pose *pose = nullptr;
++		float gain[3];
++		uint32 sparks;
++		Common::SharedPtr<Remaster::BodyPicture> was;  ///< The picture of the game
++	} _suitOn[Remaster::kMaxActors];
++	void putSuits(Snapshot &s, const byte *palette);
++	enum { kFolk = 4, kFolkSize = 2048, kFolkW = 1024, kFolkH = 920, kFolkTop = 208 };
++	struct FolkCell { uint64 key = 0; int scale = 0, w = 0, h = 0; float step = 4; } _folkCell[kFolk]; ///< What is on the graphics card
++	GLuint _folkTex = 0, _fullTex = 0;
++	int _fullW = 0;
++	void uploadFolk();
++	void closeGaps(Snapshot &s);
++	uint64 wantSource(const Remaster::BodyPicture &p, const byte *palette);
++	void paintTools(const RemasterSuits::Pose &pose, const Remaster::BodyPicture &was, const RemasterNN::Figure *with, const byte *palette, const Remaster::BodyPicture &to, RemasterNN::Figure &f);
 +	Common::Array<byte> _place;      ///< The last picture of a place, without people
 +	int _placeW = 0, _placeRoom = -1;
 +	bool _placeUsed = false;
@@ -32730,6 +33736,405 @@ index 00000000..2a772cfa
 +} // End of namespace OpenGL
 +
 +#endif
+diff --git a/backends/graphics/opengl/remaster_suits.cpp b/backends/graphics/opengl/remaster_suits.cpp
+new file mode 100644
+index 00000000..24e1b174
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_suits.cpp
+@@ -0,0 +1,315 @@
++/* Dig Remaster - the painted space suits of the HD style.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "backends/graphics/opengl/remaster_suits.h"
++
++#include "common/archive.h"
++#include "common/compression/deflate.h"
++#include "common/endian.h"
++#include "common/ptr.h"
++#include "common/stream.h"
++#include "common/memstream.h"
++#include "common/textconsole.h"
++
++namespace OpenGL {
++
++/** The planes of a painting: every value says how it differs from the one before. */
++bool RemasterSuits::unpack(const Art &a, Common::Array<byte> &rgba) const {
++	const int count = a.w * a.h;
++	Common::Array<byte> planes(count * 4 * a.states);
++	unsigned long len = planes.size();
++	rgba.resize(planes.size());
++	if (!Common::inflateZlib(planes.begin(), &len, a.packed.begin(), a.packed.size()) || len != planes.size()) {
++		memset(rgba.begin(), 0, rgba.size());
++		return false;
++	}
++	for (int s = 0; s < a.states; s++)
++		for (int c = 0; c < 4; c++) {
++			const byte *src = &planes[(s * 4 + c) * count];
++			for (int y = 0; y < a.h; y++) {
++				byte v = 0;
++				for (int x = 0; x < a.w; x++) {
++					const int i = y * a.w + x;
++					if (s) {
++						rgba[(s * count + i) * 4 + c] = rgba[i * 4 + c] + src[i]; // the others say how they differ
++					} else {
++						v += src[i];
++						rgba[i * 4 + c] = v;
++					}
++				}
++			}
++		}
++	return true;
++}
++
++const RemasterSuits::Made &RemasterSuits::made(const Pose::Part &part) const {
++	int oldest = 0;
++	for (int i = 0; i < kMade; i++) {
++		if (_made[i].art == part.art && _made[i].flip == part.flip && _made[i].scale == part.scale) {
++			_made[i].used = ++_count;
++			return _made[i];
++		}
++		if (_made[i].used < _made[oldest].used)
++			oldest = i;
++	}
++	const Art &a = _art[part.art];
++	Made &m = _made[oldest];
++	m.art = part.art;
++	m.flip = part.flip;
++	m.scale = part.scale;
++	m.states = a.states;
++	m.used = ++_count;
++	Common::Array<byte> raw;
++	unpack(a, raw);
++	m.w = MAX(1, (int)(a.w * part.scale + 0.5f));
++	m.h = MAX(1, (int)(a.h * part.scale + 0.5f));
++	m.rgba.resize(m.w * m.h * 4 * a.states);
++	const float kx = (float)a.w / m.w, ky = (float)a.h / m.h;
++	for (int s = 0; s < a.states; s++)
++		for (int y = 0; y < m.h; y++)
++			for (int x = 0; x < m.w; x++) {
++				const byte *src = &raw[s * a.w * a.h * 4];
++				byte *o = &m.rgba[((s * m.h + y) * m.w + x) * 4];
++				const int fx = part.flip ? m.w - 1 - x : x;
++				if (m.w == a.w && m.h == a.h) {
++					memcpy(o, src + (y * a.w + fx) * 4, 4);
++					continue;
++				}
++				// The mean of all that comes together here
++				const float u0 = fx * kx, u1 = u0 + kx, v0 = y * ky, v1 = v0 + ky;
++				float sum[4] = { 0, 0, 0, 0 }, all = 0;
++				for (int v = (int)v0; v < MIN<float>(v1, a.h); v++)
++					for (int u = (int)u0; u < MIN<float>(u1, a.w); u++) {
++						const float share = (MIN<float>(u + 1, u1) - MAX<float>(u, u0)) * (MIN<float>(v + 1, v1) - MAX<float>(v, v0));
++						for (int c = 0; c < 4; c++)
++							sum[c] += src[(v * a.w + u) * 4 + c] * share;
++						all += share;
++					}
++				for (int c = 0; c < 4; c++)
++					o[c] = all > 0 ? (byte)MIN(sum[c] / all + 0.5f, 255.0f) : 0;
++			}
++	return m;
++}
++
++bool RemasterSuits::load() {
++	if (_tried)
++		return !_poses.empty();
++	_tried = true;
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("suits.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'S', '3')) {
++		warning("Remaster: suits.dat is missing");
++		return false;
++	}
++	f->read(_plain, sizeof(_plain));
++	f->read(_class, sizeof(_class));
++	for (uint32 n = f->readUint32LE(); n > 0 && !f->err(); n--) {
++		Art a;
++		a.w = f->readUint32LE();
++		a.h = f->readUint32LE();
++		a.states = f->readUint32LE();
++		const uint32 size = f->readUint32LE();
++		if (a.w < 1 || a.h < 1 || a.w > 1024 || a.h > 1024 || a.states < 1 || a.states > 3 || size > 4000000)
++			return false;
++		a.packed.resize(size);
++		if (f->read(a.packed.begin(), size) != size)
++			return false;
++		_art.push_back(a);
++	}
++	const uint32 count = f->readUint32LE(), whole = f->readUint32LE(), packed = f->readUint32LE();
++	if (whole > 40000000 || packed > 10000000 || f->err())
++		return false;
++	Common::Array<byte> in(packed), all(whole);
++	unsigned long len = whole;
++	if (f->read(in.begin(), packed) != packed || !Common::inflateZlib(all.begin(), &len, in.begin(), packed) || len != whole)
++		return false;
++	Common::MemoryReadStream m(all.begin(), whole);
++	for (uint32 n = count; n > 0 && !m.err(); n--) {
++		Pose p;
++		p.costume = m.readSint32LE();
++		p.w = m.readSint32LE();
++		p.h = m.readSint32LE();
++		p.x = m.readSint32LE();
++		p.y = m.readSint32LE();
++		p.kind = m.readSint32LE();
++		const uint32 parts = m.readUint32LE();
++		if (p.w < 1 || p.h < 1 || p.w > 400 || p.h > 400 || parts > 4)
++			break;
++		bool good = true;
++		for (uint32 i = 0; i < parts; i++) {
++			Pose::Part q;
++			q.art = m.readSint32LE();
++			q.ax = m.readFloatLE();
++			q.ay = m.readFloatLE();
++			q.scale = m.readFloatLE();
++			q.flip = m.readSint32LE();
++			q.cut = m.readSint32LE();
++			good &= q.art >= 0 && q.art < (int)_art.size() && q.scale > 0.1f && q.scale < 4;
++			if (!good)
++				break;
++			q.w = MAX(1, (int)(_art[q.art].w * q.scale + 0.5f));
++			q.h = MAX(1, (int)(_art[q.art].h * q.scale + 0.5f));
++			if (q.cut > 0)
++				q.h = MIN(q.h, q.cut);
++			p.parts.push_back(q);
++		}
++		if (!good)
++			break;
++		p.key = m.readUint32LE();
++		m.read(p.look, sizeof(p.look));
++		if (m.readByte()) { // tools and the like, one bit each
++			p.rest.resize(p.w * p.h);
++			byte bits = 0;
++			for (int i = 0; i < p.w * p.h; i++) {
++				if (!(i & 7))
++					bits = m.readByte();
++				p.rest[i] = bits >> (i & 7) & 1;
++			}
++		}
++		if (!_known.contains(p.key))
++			_known[p.key] = _poses.size();
++		_poses.push_back(p);
++	}
++	return !_poses.empty();
++}
++
++/** Of every field of a grid over the picture: which kind of colour there is most of, 0 for none. */
++void RemasterSuits::glance(const Remaster::BodyPicture &p, byte *look) const {
++	for (int k = 0; k < kLookW * kLookH; k++) {
++		int n[256] = { 0 }, most = 0;
++		for (int y = k / kLookW * p.h / kLookH; y < (k / kLookW + 1) * p.h / kLookH; y++)
++			for (int x = k % kLookW * p.w / kLookW; x < (k % kLookW + 1) * p.w / kLookW; x++)
++				n[p.on[y * p.w + x] ? _class[p.px[y * p.w + x]] : 0]++;
++		for (int c = 1; c < 256; c++)
++			if (n[c] > n[most])
++				most = c;
++		look[k] = most;
++	}
++}
++
++const RemasterSuits::Pose *RemasterSuits::find(int costume, const Remaster::BodyPicture &p) {
++	if (costume < 1 || !load())
++		return nullptr;
++	bool any = false;
++	for (uint i = 0; i < _poses.size() && !any; i++)
++		any = _poses[i].costume == costume;
++	if (!any)
++		return nullptr;
++	uint32 key = 2166136261u ^ costume;
++	key = (((key * 16777619u ^ p.w) * 16777619u ^ p.h) * 16777619u ^ (p.x + 999)) * 16777619u ^ (p.y + 999);
++	for (uint i = 0; i < p.on.size(); i++)
++		key = (key ^ (p.on[i] ? _class[p.px[i]] : 0)) * 16777619u;
++	if (_known.contains(key))
++		return _known[key] < 0 || _poses[_known[key]].kind == 9 ? nullptr : &_poses[_known[key]];
++	// Nobody has seen this one before. Which is most like it, roughly?
++	byte look[sizeof(Pose().look)];
++	glance(p, look);
++	int best = -1, least = 0;
++	for (uint i = 0; i < _poses.size(); i++) {
++		const Pose &q = _poses[i];
++		if (q.costume != costume)
++			continue;
++		int off = ABS(p.w - q.w) + ABS(p.h - q.h) + ABS(p.x - q.x) + ABS(p.y - q.y);
++		for (int k = 0; k < (int)sizeof(look); k++)
++			// Front or back, that is only seen in the colours. A face counts most.
++			if (look[k] != q.look[k])
++				off += !look[k] || !q.look[k] ? 2 : look[k] == kSkin || q.look[k] == kSkin ? 3 : 1;
++		if (best < 0 || off < least) {
++			best = i;
++			least = off;
++		}
++	}
++	_known[key] = best;
++	return best < 0 || _poses[best].kind == 9 ? nullptr : &_poses[best];
++}
++
++void RemasterSuits::light(const Remaster::BodyPicture &p, const byte *palette, float *gain) const {
++	float all = 0, some = 0;
++	for (int c = 0; c < 3; c++) {
++		float a = 0, b = 0;
++		for (uint i = 0; i < p.px.size(); i++) {
++			const int k = p.px[i] * 3 + c;
++			if (!p.on[i] || p.px[i] < 192)
++				continue;
++			a += (float)palette[k] * _plain[k];
++			b += (float)_plain[k] * _plain[k];
++		}
++		gain[c] = b > 0 ? a / b : 1;
++		all += a;
++		some += b;
++	}
++	// What they wear is orange: that says little about the blue of the light.
++	const float mean = some > 0 ? all / some : 1;
++	for (int c = 0; c < 3; c++)
++		gain[c] = CLIP(floorf(CLIP(gain[c], mean * 0.72f, mean * 1.35f) * 64 + 0.5f) / 64, 0.0f, 2.5f);
++}
++
++void RemasterSuits::extent(const Pose &pose, float &x0, float &y0, float &x1, float &y1) const {
++	for (uint i = 0; i < pose.parts.size(); i++) {
++		const Pose::Part &q = pose.parts[i];
++		x0 = MIN(x0, q.ax);
++		y0 = MIN(y0, q.ay);
++		x1 = MAX(x1, q.ax + q.w / 4.0f);
++		y1 = MAX(y1, q.ay + q.h / 4.0f);
++	}
++}
++
++float RemasterSuits::at(const Pose &pose, float x, float y, float *rgb) const {
++	float sum[4] = { 0, 0, 0, 0 };
++	for (uint n = 0; n < pose.parts.size(); n++) {
++		const Pose::Part &q = pose.parts[n];
++		const Made &a = made(q);
++		const int x0 = (int)floorf((x - 0.5f - q.ax) * 4 + 0.5f), y0 = (int)floorf((y - 0.5f - q.ay) * 4 + 0.5f);
++		int one[4] = { 0, 0, 0, 0 };
++		for (int j = MAX(0, y0); j < MIN(q.h, y0 + 4); j++)
++			for (int i = MAX(0, x0); i < MIN(a.w, x0 + 4); i++)
++				for (int c = 0; c < 4; c++)
++					one[c] += a.rgba[(j * a.w + i) * 4 + c];
++		const float behind = 1 - one[3] / (16 * 255.0f);
++		for (int c = 0; c < 4; c++)
++			sum[c] = one[c] / 16.0f + sum[c] * behind;
++	}
++	for (int c = 0; c < 3; c++)
++		rgb[c] = sum[3] > 0.5f ? MIN(255.0f, sum[c] * 255.0f / sum[3]) : 0;
++	return MIN(1.0f, sum[3] / 252.0f);
++}
++
++void RemasterSuits::paint(const Pose &pose, int state, const float *gain, float x, float y, byte *out, int w, int h) const {
++	// Outside it goes on in the colour of the ink.
++	const float ink[3] = { 16, 16, 24 };
++	const Made *all[4] = { nullptr, nullptr, nullptr, nullptr };
++	for (uint n = 0; n < pose.parts.size() && n < 4; n++)
++		all[n] = &made(pose.parts[n]);
++	for (int v = 0; v < h; v++)
++		for (int u = 0; u < w; u++) {
++			float q[4] = { 0, 0, 0, 0 };
++			for (uint n = 0; n < pose.parts.size(); n++) {
++				const Pose::Part &part = pose.parts[n];
++				const Made &a = *all[n];
++				const byte *src = &a.rgba[(state < a.states ? state : 0) * a.w * a.h * 4];
++				const float fx = u - (part.ax - x) * 4, fy = v - (part.ay - y) * 4;
++				const int ix = (int)floorf(fx), iy = (int)floorf(fy);
++				if (ix < -1 || iy < -1 || ix >= a.w || iy >= part.h)
++					continue;
++				const float tx = fx - ix, ty = fy - iy;
++				float one[4] = { 0, 0, 0, 0 };
++				for (int j = 0; j < 2; j++)
++					for (int i = 0; i < 2; i++) {
++						const int sx = ix + i, sy = iy + j;
++						if (sx < 0 || sy < 0 || sx >= a.w || sy >= part.h)
++							continue;
++						const float share = (i ? tx : 1 - tx) * (j ? ty : 1 - ty);
++						for (int c = 0; c < 4; c++)
++							one[c] += src[(sy * a.w + sx) * 4 + c] * share;
++					}
++				const float behind = 1 - MIN(1.0f, one[3] / 252.0f);
++				for (int c = 0; c < 4; c++)
++					q[c] = one[c] + q[c] * behind;
++			}
++			byte *d = &out[(v * w + u) * 4];
++			const float rest = 1 - MIN(1.0f, q[3] / 252.0f);
++			for (int c = 0; c < 3; c++)
++				d[c] = (byte)CLIP((q[c] + ink[c] * rest) * gain[c] + 0.5f, 0.0f, 255.0f);
++			d[3] = (byte)CLIP(q[3] * 1.012f + 0.5f, 0.0f, 255.0f);
++		}
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_suits.h b/backends/graphics/opengl/remaster_suits.h
+new file mode 100644
+index 00000000..c49d787d
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_suits.h
+@@ -0,0 +1,72 @@
++/* Dig Remaster - the painted space suits of the HD style.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_SUITS_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_SUITS_H
++
++#include "common/array.h"
++#include "common/hashmap.h"
++#include "graphics/remaster.h"
++
++namespace OpenGL {
++
++/** People are no taller than 64 lines. suits.dat has painted pictures of the crew, for every picture of their costumes. */
++class RemasterSuits {
++public:
++	enum { kLookW = 8, kLookH = 10 };
++	struct Pose {
++		int costume, w, h, x, y;         ///< Size and place (from the feet) of the picture in the costume
++		int kind;                        ///< 0 a space suit, 2 somebody in his clothes, 9 nothing was painted for this one
++		struct Part {
++			int art;
++			float ax, ay;                ///< Place of the painted one
++			float scale;                 ///< Smaller than it was painted
++			int flip, cut;               ///< Mirrored; how many lines of it are seen, 0 for all
++			int w, h;                    ///< In the end, four for each pixel of the game
++		};
++		Common::Array<Part> parts;       ///< Often one, sometimes two people
++		Common::Array<byte> rest;        ///< What is not a person: tools, stones. Empty if there is nothing
++		uint32 key;                      ///< Of the picture of the game that it stands for
++		byte look[kLookW * kLookH];      ///< Roughly what that looks like, see glance()
++	};
++	/** Which picture of the costumes this is, null for none. */
++	const Pose *find(int costume, const Remaster::BodyPicture &p);
++	/** Light of the place, from the colours that people wear: those of the palette now against those in plain light. */
++	void light(const Remaster::BodyPicture &p, const byte *palette, float *gain) const;
++	/** Everything that is painted, from the feet. */
++	void extent(const Pose &pose, float &x0, float &y0, float &x1, float &y1) const;
++	/** How much of the spot @p x, @p y, seen from the feet and one line of the game high, is painted, and its colour. */
++	float at(const Pose &pose, float x, float y, float *rgb) const;
++	/** Paint it at four times the size of the game into @p out, w x h RGBA, whose first pixel is @p x, @p y from the feet.
++	 *  @p state 1 speaks, 2 has the eyes shut; @p gain is the light of the place. */
++	void paint(const Pose &pose, int state, const float *gain, float x, float y, byte *out, int w, int h) const;
++
++private:
++	struct Art {
++		int w, h, states;
++		Common::Array<byte> packed;      ///< As it is in the file
++	};
++	/** A painting as it is needed somewhere: unpacked, mirrored, smaller. */
++	struct Made {
++		int art = -1, flip = 0, w = 0, h = 0, states = 0;
++		float scale = 1;
++		uint32 used = 0;
++		Common::Array<byte> rgba;        ///< One state after the other, premultiplied
++	};
++	enum { kMade = 14 };
++	mutable Made _made[kMade];
++	mutable uint32 _count = 0;
++	const Made &made(const Pose::Part &part) const;
++	bool unpack(const Art &a, Common::Array<byte> &rgba) const;
++	bool load();
++	void glance(const Remaster::BodyPicture &p, byte *look) const;
++	Common::Array<Art> _art;
++	Common::Array<Pose> _poses;
++	Common::HashMap<uint32, int> _known;
++	bool _tried = false;
++	byte _plain[768], _class[256];
++	enum { kSkin = 1 };                    ///< Colours of the people in plain light
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/openglsdl/openglsdl-graphics.cpp b/backends/graphics/openglsdl/openglsdl-graphics.cpp
 index bddc209b..3495e9d2 100644
 --- a/backends/graphics/openglsdl/openglsdl-graphics.cpp
@@ -32890,10 +34295,10 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..d1c98220 100644
+index 02a21d2f..2af4c0ab 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,14 @@ ifdef USE_OPENGL
+@@ -196,6 +196,15 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
@@ -32903,6 +34308,7 @@ index 02a21d2f..d1c98220 100644
 +	graphics/opengl/remaster_scene.o \
 +	graphics/opengl/remaster_light.o \
 +	graphics/opengl/remaster_sides.o \
++	graphics/opengl/remaster_suits.o \
 +	graphics/opengl/remaster_motion.o \
 +	graphics/opengl/remaster_model.o \
  	graphics/opengl/renderer3d.o \
@@ -33871,7 +35277,7 @@ index bf53cc0c..c331718b 100644
  		return _elevation;
  	}
 diff --git a/engines/scumm/akos.cpp b/engines/scumm/akos.cpp
-index 8333a7ed..b357f6bd 100644
+index 8333a7ed..d8688996 100644
 --- a/engines/scumm/akos.cpp
 +++ b/engines/scumm/akos.cpp
 @@ -28,6 +28,8 @@
@@ -33883,7 +35289,7 @@ index 8333a7ed..b357f6bd 100644
  #include "scumm/sound.h"
  #include "scumm/util.h"
  #include "scumm/he/wiz_he.h"
-@@ -306,6 +308,302 @@ void AkosRenderer::setFacing(const Actor *a) {
+@@ -306,6 +308,303 @@ void AkosRenderer::setFacing(const Actor *a) {
  		_drawActorToRight = !_drawActorToRight;
  }
  
@@ -34130,6 +35536,7 @@ index 8333a7ed..b357f6bd 100644
 +	b.sy = rle ? _scaleY / 255.0f : 1.0f;
 +	b.x = _actorX + (_vm->_virtscr[kMainVirtScreen].xstart & ~7) + (_drawActorToRight ? 0 : 1 - b.sx);
 +	b.y = _actorY;
++	b.plane = _zbuf;
 +	const int step = _drawActorToRight ? 1 : -1, left = ScummEngine::kRmSheetX + step * x, top = ScummEngine::kRmSheetY + y;
 +	if (MIN(left, left + step * (_width - 1)) < 0 || MAX(left, left + step * (_width - 1)) >= kW || top < 0 || top + _height > kH || _width < 1 || _height < 1) {
 +		_vm->_rmSheetBad = true;
@@ -34186,7 +35593,7 @@ index 8333a7ed..b357f6bd 100644
  byte AkosRenderer::drawLimb(const Actor *a, int limb) {
  	uint code;
  	const byte *p;
-@@ -374,6 +672,8 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
+@@ -374,6 +673,8 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
  		yMoveCur = _yMove + (int16)READ_LE_UINT16(&costumeInfo->relY);
  		_xMove += (int16)READ_LE_UINT16(&costumeInfo->moveX);
  		_yMove -= (int16)READ_LE_UINT16(&costumeInfo->moveY);
@@ -34195,7 +35602,7 @@ index 8333a7ed..b357f6bd 100644
  
  		switch (_codec) {
  		case AKOS_BYLE_RLE_CODEC:
-@@ -425,6 +725,9 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
+@@ -425,6 +726,9 @@ byte AkosRenderer::drawLimb(const Actor *a, int limb) {
  				_yMove -= lastDy;
  			}
  
@@ -34205,7 +35612,7 @@ index 8333a7ed..b357f6bd 100644
  			uint16 shadowMask = 0;
  
  			if (!useConditionalTable || !_akct) {
-@@ -1567,6 +1870,10 @@ void ScummEngine_v7::akos_processQueue() {
+@@ -1567,6 +1871,10 @@ void ScummEngine_v7::akos_processQueue() {
  			if (param1 != 0) {
  				if (_imuseDigital) {
  					_imuseDigital->startSfx(param1, 63);
@@ -34791,7 +36198,7 @@ index 3525910f..199f26f5 100644
  		// Skip cutscene (or active SMUSH video).
  		if (_smushActive) {
 diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
-index d6bf12f6..4095ecfd 100644
+index d6bf12f6..51b1267a 100644
 --- a/engines/scumm/metaengine.cpp
 +++ b/engines/scumm/metaengine.cpp
 @@ -238,6 +238,8 @@ bool ScummMetaEngine::hasFeature(MetaEngineFeature f) const {
@@ -34809,7 +36216,7 @@ index d6bf12f6..4095ecfd 100644
  
 +	if (target.empty() || gameid == "dig") {
 +		static const struct { const char *label, *key; bool on; } kOptions[] = {
-+			{ "Movies in their original 4:3 format", "remaster_video_original", false },
++			{ "Movies in their original 4:3 format", "remaster_video_original", true },
 +			{ "Fill the screen in narrow places", "remaster_fill", false },
 +			{ "Lighting, shadows and particles", "remaster_effects", true },
 +			{ "Remastered sound", "remaster_audio", true },
@@ -35086,7 +36493,7 @@ index 7dc15ebe..6474f4d8 100644
  public:
  	NutRenderer(ScummEngine *vm, const char *filename = nullptr);
 diff --git a/engines/scumm/object.cpp b/engines/scumm/object.cpp
-index 0e97ae97..3dd476cd 100644
+index 0e97ae97..f1a4e164 100644
 --- a/engines/scumm/object.cpp
 +++ b/engines/scumm/object.cpp
 @@ -20,6 +20,7 @@
@@ -35097,6 +36504,15 @@ index 0e97ae97..3dd476cd 100644
  #include "scumm/bomp.h"
  #include "scumm/he/intern_he.h"
  #include "scumm/object.h"
+@@ -304,7 +305,7 @@ void ScummEngine::putOwner(int obj, int owner) {
+ 	_objectOwnerTable[obj] = owner;
+ }
+ 
+-int ScummEngine::getState(int obj) {
++int ScummEngine::getState(int obj) const {
+ 	assertRange(0, obj, _numGlobalObjects - 1, "object");
+ 
+ 	if (!_copyProtection) {
 @@ -448,7 +449,17 @@ int ScummEngine::getObjectOrActorXY(int object, int &x, int &y) {
   */
  void ScummEngine::getObjectXYPos(int object, int &x, int &y, int &dir, int &width) {
@@ -35128,7 +36544,16 @@ index 0e97ae97..3dd476cd 100644
  					if (_objs[i].x_pos <= x && _objs[i].width + _objs[i].x_pos >= x &&
  						_objs[i].y_pos <= y && _objs[i].height + _objs[i].y_pos >= y)
  						return _objs[i].obj_nr;
-@@ -1764,9 +1778,23 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
+@@ -687,6 +701,8 @@ void ScummEngine::drawObject(int obj, int scrollType) {
+ 	ptr = getObjectImage(getOBIMFromObjectData(od), getState(od.obj_nr));
+ 	if (!ptr)
+ 		return;
++	if (_rmHeadsOn && rmLies(od.obj_nr)) // painted, see rmPublish()
++		return;
+ 
+ 	x = 0xFFFF;
+ 
+@@ -1764,9 +1780,23 @@ void ScummEngine_v6::enqueueObject(int objectNumber, int objectX, int objectY, i
  	int idx = getObjectIndex(objectNumber);
  	assert(idx >= 0);
  
@@ -35155,10 +36580,10 @@ index 0e97ae97..3dd476cd 100644
  		eo->rect.right = eo->rect.left + _objs[idx].width;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..af63638a
+index 00000000..ba2822f8
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,1183 @@
+@@ -0,0 +1,1240 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -35437,6 +36862,10 @@ index 00000000..af63638a
 +	rs.numActors = 0;
 +}
 +
++bool ScummEngine::rmLies(int obj) const {
++	return _game.id == GID_DIG && ((_currentRoom == 23 && obj == 186) || (_currentRoom == 73 && obj == 501 && getState(obj) == 1));
++}
++
 +void ScummEngine::rmPublish() {
 +	if (!_rmWide)
 +		return;
@@ -35523,6 +36952,8 @@ index 00000000..af63638a
 +		_rmHeadsOn = rmNewHeads();
 +		for (int i = 1; i < _numActors; i++)
 +			_actors[i]->_needRedraw = true;
++		if (_currentRoom == 23 || _currentRoom == 73)
++			_bgNeedsRedraw = true;
 +	}
 +	rs.numHeads = 0;
 +	rs.numBodies = 0;
@@ -35606,15 +37037,65 @@ index 00000000..af63638a
 +			if (rs.actors[k].id == _rmBodies[i].actor) {
 +				Remaster::State::Body &d = rs.bodies[rs.numBodies++];
 +				d.id = _rmBodies[i].actor;
++				d.costume = _actors[d.id]->_costume;
 +				d.mask = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * k;
 +				d.x = _rmBodies[i].x - vs.xstart + _rmBorder;
 +				d.y = _rmBodies[i].y - _screenTop;
 +				d.sx = _rmBodies[i].sx;
 +				d.sy = _rmBodies[i].sy;
++				d.plane = _rmBodies[i].plane > 0 && _rmBodies[i].plane <= 8 && _rmBodies[i].plane < _gdi->_numZBuffer ? 1 << (_rmBodies[i].plane - 1) : 0;
 +				d.picture = _rmBodies[i].picture;
 +				d.key = 0;
++				d.head = -1;
 +				break;
 +			}
++	// Two of the crew are things of the room while they lie there
++	for (int i = 1; i < _numLocalObjects && _rmHeadsOn && (_currentRoom == 23 || _currentRoom == 73); i++) {
++		const ObjectData &od = _objs[i];
++		if (!od.obj_nr || !rmLies(od.obj_nr) || !(od.state & 0xF) || rs.numBodies >= ARRAYSIZE(rs.bodies) || rs.numActors >= Remaster::kMaxActors)
++			continue;
++		static const byte kWorn[2][6] = { { 215, 214, 213, 220, 219, 212 }, { 238, 237, 236, 237, 238, 233 } };
++		Common::SharedPtr<Remaster::BodyPicture> p(new Remaster::BodyPicture());
++		p->w = 6;
++		p->h = 1;
++		p->x = od.width / 2 - 3;
++		p->y = -6;
++		p->px.resize(6);
++		p->on.resize(6);
++		for (int k = 0; k < 6; k++) {
++			p->px[k] = kWorn[_currentRoom == 73][k];
++			p->on[k] = 1;
++		}
++		Remaster::ActorInfo &ai = rs.actors[rs.numActors];
++		ai.id = 200 + (_currentRoom == 73);
++		ai.x = od.x_pos + od.width / 2 - vs.xstart + _rmBorder;
++		ai.y = ai.bottom = od.y_pos + od.height - _screenTop;
++		ai.top = ai.bottom - od.height;
++		ai.left = ai.x - od.width / 2;
++		ai.right = ai.x + od.width / 2;
++		ai.shadow = ai.touches = ai.moving = false;
++		ai.pixels = 0;
++		Remaster::State::Body &d = rs.bodies[rs.numBodies++];
++		d.id = ai.id;
++		d.costume = 10000 + od.obj_nr;
++		d.mask = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * rs.numActors++;
++		d.x = od.x_pos - vs.xstart + _rmBorder;
++		d.y = ai.y;
++		d.sx = d.sy = 1;
++		d.plane = 0;
++		d.picture = p;
++		d.key = 0;
++		d.head = -1;
++	}
++	// The parts of the scene that somebody can be behind, as the game knows them
++	memset(rs.front, 0, sizeof(rs.front));
++	for (int z = 1; z < _gdi->_numZBuffer && z <= 8 && rs.numBodies; z++)
++		for (int y = 0; y < rows; y++) {
++			byte *f = rs.front + y * rs.frameW + _rmBorder;
++			for (int x = 0; x < _screenWidth; x++)
++				if (*getMaskBuffer(x, y + _screenTop, z) & (0x80 >> ((x + vs.xstart) & 7)))
++					f[x] |= 1 << (z - 1);
++		}
 +	// What stands before somebody has holes of a single pixel here and there: nobody shines through these.
 +	for (int i = 0; i < rs.numBodies; i++) {
 +		const Remaster::State::Body &d = rs.bodies[i];
@@ -35692,6 +37173,7 @@ index 00000000..af63638a
 +			continue;
 +		const byte code_ = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * k;
 +		Remaster::State::Head &d = rs.heads[rs.numHeads++];
++		d.joined = false;
 +		d.left = q.x - vs.xstart + _rmBorder;
 +		d.top = q.y - _screenTop;
 +		d.sx = q.sx;
@@ -36796,7 +38278,7 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..42f691a8
+index 00000000..91ff5076
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
 @@ -0,0 +1,972 @@
@@ -36836,7 +38318,7 @@ index 00000000..42f691a8
 +	{ "Portraits", "remaster_portraits", "Alive", "Still", "Whoever speaks is shown beside the words, breathes, blinks and moves the lips. In the HD style the crew has painted portraits.", kActToggle, kScreenPicture },
 +	{ "Cursor", "remaster_pointer", "Living", "From 1995", "The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.", kActToggle, kScreenPicture },
 +	{ "Picture format", "remaster_narrow", "16:9 widescreen", "4:3 original", "Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.", kActToggleInverted, kScreenPicture },
-+	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 original", "16:9 fills the screen, with a frame chosen for every shot. 4:3 shows the whole picture from 1995.", kActToggleInverted, kScreenPicture },
++	{ "Movie format", "remaster_video_original", "16:9 widescreen", "4:3 whole picture", "4:3 shows everything, with a soft continuation at the sides. 16:9 fills the screen and cuts the top and the bottom.", kActToggleInverted, kScreenPicture },
 +	{ "Movie motion", "remaster_video_60", "60 fps", "Original", "Adds the frames between those of 1995, so that movies run as smoothly as the game.", kActToggle, kScreenPicture },
 +	{ "Movie picture", "remaster_clean_movies", "Clean", "Grainy", "Takes away the grain and the small squares that came with the 256 colours of 1995.", kActToggle, kScreenPicture },
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
@@ -37774,15 +39256,16 @@ index 00000000..42f691a8
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_plus.cpp b/engines/scumm/remaster_plus.cpp
 new file mode 100644
-index 00000000..0d77acf1
+index 00000000..6bcd268b
 --- /dev/null
 +++ b/engines/scumm/remaster_plus.cpp
-@@ -0,0 +1,2003 @@
+@@ -0,0 +1,2013 @@
 +/* Dig Remaster - New Game+, "Memory of the Eye": records to find, crystals with a price,
 + * turned locks, other weather and another end. Everything it has to remember sits in variables
 + * the scripts of the game never touch, so saved games need nothing new.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "audio/audiostream.h"
++#include "audio/decoders/vorbis.h"
 +#include "audio/decoders/wave.h"
 +#include "audio/mixer.h"
 +#include "common/compression/deflate.h"
@@ -38110,7 +39593,16 @@ index 00000000..0d77acf1
 +		free(data);
 +		return 0;
 +	}
-+	Audio::RewindableAudioStream *s = Audio::makeWAVStream(new Common::MemoryReadStream(data, size, DisposeAfterUse::YES), DisposeAfterUse::YES);
++	Common::SeekableReadStream *in = new Common::MemoryReadStream(data, size, DisposeAfterUse::YES);
++	Audio::RewindableAudioStream *s = nullptr;
++	if (size > 4 && READ_BE_UINT32(data) == MKTAG('O', 'g', 'g', 'S')) {
++#ifdef USE_VORBIS
++		s = Audio::makeVorbisStream(in, DisposeAfterUse::YES);
++#else
++		delete in;
++#endif
++	} else
++		s = Audio::makeWAVStream(in, DisposeAfterUse::YES);
 +	if (!s)
 +		return 0;
 +	Audio::SeekableAudioStream *seek = dynamic_cast<Audio::SeekableAudioStream *>(s);
@@ -40573,7 +42065,7 @@ index d1baa70b..8e5a9521 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..32916c03 100644
+index 356a3602..895c9b92 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -40632,7 +42124,16 @@ index 356a3602..32916c03 100644
  	friend class CharsetRenderer;
  	friend class CharsetRendererClassic;
  	friend class CharsetRendererTownsClassic;
-@@ -1374,6 +1402,153 @@ public:
+@@ -1257,7 +1285,7 @@ public:
+ 	bool getClass(int obj, int cls) const;		// Used in actor.cpp, hence public
+ protected:
+ 	void putClass(int obj, int cls, bool set);
+-	int getState(int obj);
++	int getState(int obj) const;
+ 	void putState(int obj, int state);
+ 	void setObjectState(int obj, int state, int x, int y);
+ 	int getOwner(int obj) const;
+@@ -1374,6 +1402,155 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -40675,6 +42176,7 @@ index 356a3602..32916c03 100644
 +	struct RmBody {
 +		int actor;
 +		float x, y, sx, sy;
++		int plane;
 +		Common::SharedPtr<Remaster::BodyPicture> picture;
 +	};
 +	Common::Array<RmBody> _rmBodies;
@@ -40687,6 +42189,7 @@ index 356a3602..32916c03 100644
 +	void rmBodyEnd();
 +	Common::Array<RmHead> _rmHeads;
 +	bool _rmHeadsOn = false;
++	bool rmLies(int obj) const; ///< This thing in the room is really one of the crew, lying there
 +	bool rmNewHeads() const;
 +	struct RmItem { int x, y, id; bool dim; };
 +	Common::Array<RmItem> _rmItems;
@@ -40787,13 +42290,14 @@ index 356a3602..32916c03 100644
  	bool _forceBannerVirtScreen = false;
  
 diff --git a/engines/scumm/scumm_v6.h b/engines/scumm/scumm_v6.h
-index 24677f5e..81de0c27 100644
+index 24677f5e..6c49db52 100644
 --- a/engines/scumm/scumm_v6.h
 +++ b/engines/scumm/scumm_v6.h
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,8 @@
  namespace Scumm {
  
  class ScummEngine_v6 : public ScummEngine {
++	friend class ScummEngine;
 +	friend struct Story; // the remaster looks into the arrays of the scripts
  protected:
  	enum ArrayType {
@@ -41211,7 +42715,7 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..aa483c5b
+index 00000000..73dc0bae
 --- /dev/null
 +++ b/graphics/remaster.cpp
 @@ -0,0 +1,448 @@
@@ -41279,7 +42783,7 @@ index 00000000..aa483c5b
 +	ConfMan.registerDefault("remaster_gpu", true);
 +	ConfMan.registerDefault("remaster_fps", 0);
 +	ConfMan.registerDefault("remaster_title", true);
-+	ConfMan.registerDefault("remaster_video_original", false);
++	ConfMan.registerDefault("remaster_video_original", true);
 +	g_state.videoFill = !ConfMan.getBool("remaster_video_original");
 +	ConfMan.registerDefault("remaster_video_60", true);
 +	g_state.videoSmooth = ConfMan.getBool("remaster_video_60");
@@ -41665,10 +43169,10 @@ index 00000000..aa483c5b
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..aac6612b
+index 00000000..edf8a766
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,359 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -41751,6 +43255,7 @@ index 00000000..aac6612b
 +	byte under[kMaxWidth * kHeight]; ///< Where somebody stands behind somebody else: his colour there
 +	byte underOn[kMaxWidth * kHeight]; ///< 255 where there is one
 +	bool anyUnder;
++	byte front[kMaxWidth * kHeight]; ///< Which planes of the scene stand before somebody here, one bit each
 +	struct Spot { int16 x, y; } button[600]; ///< The pixels of the inventory button
 +	float buttonX = 0, buttonY = 0, buttonW = 0, buttonH = 0; ///< Where the painted one belongs in the frame, no width if the game draws its own
 +	int numButton;
@@ -41774,14 +43279,19 @@ index 00000000..aac6612b
 +		uint16 picture;
 +		bool flip, talks;
 +		int id;                      ///< Whose
++		bool joined;                 ///< Part of a painted body, see Body::head
 +		uint32 shown[15], there[15]; ///< Bits: what of it can be seen, and what of it was drawn
 +	} heads[10];
 +	int numHeads;
 +	struct Body {
 +		int id, mask;                ///< Whose, and his value in the mask
++		int costume;
 +		float x, y, sx, sy;          ///< The feet in frame coordinates
++		byte plane;                  ///< The bit of what stands before him, 0 for nothing
 +		Common::SharedPtr<BodyPicture> picture;
 +		uint64 key;                  ///< Of the picture in these colours, set by the renderer
++		int head;                    ///< Set by the renderer: the head that belongs to a painted body, -1 none
++		float headLight[3];
 +	} bodies[kMaxActors];
 +	int numBodies;
 +	bool newHeads;                   ///< Redrawn heads for all people, HD only

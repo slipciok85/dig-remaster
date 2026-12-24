@@ -30,11 +30,12 @@ Press **F9** in the game to switch between the two at any time.
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
-- New people. Every head in the game was painted again in HD, also those in space suits and seen from behind, and the bodies are drawn by the larger network: cloth, folds and hands. They breathe and shift their weight while they stand, blink, look at who is speaking and move their lips with the voice. Every pose of every costume was checked, and mistakes of 1995 are repaired on the way, such as a leg that went through a rock. The original people are one switch away.
+- New people. Low, Maggie and Brink are painted anew from head to boot, in their clothes and in their space suits, as cels in the manner of 1995. The face is a part of the figure: no head sits on an old body any more. They stand, walk and turn in all eight directions, reach, kneel, climb, swim and lie, with more than 250 drawings behind almost 7000 pictures of 1995. They breathe and shift their weight while they stand, blink, and move their lips with the voice. The people of 1995 are one switch away.
+- Every person is a layer of the picture: two who pass each other or walk behind a plant stay whole. Light and shadow fall on them as on the place where they stand.
 - Portraits. In the HD style whoever speaks is shown beside the words: the crew and the Cocytans, painted as cels in the manner of the game, with open and shut mouths that follow the voice, and eyes that blink.
 - A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, and the close-ups of panels and riddles. It works in the background; computers without a graphics card use the small one.
 - New pictures for everything you carry and for the topics of conversation, on a board of dark glass.
-- A tablet of today takes the place of the Pen Ultimate of 1995. Whoever you call is on camera: painted from the front, with lips that follow the sounds of the voice, brows that move and eyes that blink. Behind it lies the place where you stand, out of focus, and the hand that holds it is alive.
+- A tablet of today takes the place of the Pen Ultimate of 1995. Whoever you call is on camera, the same people as in the game, painted from the front, with lips that follow the sounds of the voice, brows that move and eyes that blink. Behind it lies the place where you stand, out of focus, and the hand that holds it is alive.
 - A living cursor in the style of the game: it opens over things, turns into a speech bubble over people and shows the way at exits.
 - Real light: every room has a map of its shape, so lamps, crystals and the sun light walls and characters, and characters cast shadows that lie on the ground. A life crystal or a flashlight in somebody's hand gives light of its own, and so does a machine that starts up.
 - Lava, the sun, lamps and crystals shine softly beyond their outlines. This bloom has a switch of its own.
@@ -47,7 +48,8 @@ Press **F9** in the game to switch between the two at any time.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
 - With a graphics card the movies are sharpened while they play; the package did not grow for it.
-- Movies fill the screen, with a frame chosen for each of their 196 shots. The original 4:3 is one switch away.
+- Movies show their whole picture in 4:3, and it goes on softly at the sides. One switch makes them fill the screen, with a frame chosen for each of their 196 shots.
+- Space has real stars, sharp and at different depths.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
@@ -69,15 +71,15 @@ Press **F9** in the game to switch between the two at any time.
 <table>
 <tr><td><img src="docs/wide-shore.jpg" alt="Shore, wide to the edge of the display"></td><td><img src="docs/wide-lake.jpg" alt="Evening bay with real waves"></td></tr>
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
-<tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cliff.jpg" alt="Cliff by the sea"></td></tr>
+<tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cave.jpg" alt="Daylight falls into a cave"></td></tr>
 <tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
-<tr><td><img src="docs/movie.jpg" alt="A movie in full widescreen"></td><td><img src="docs/truepixels.jpg" alt="The pixel art style"></td></tr>
-<tr><td><img src="docs/tablet.jpg" alt="The new tablet: a call with Ken Borden"></td><td><img src="docs/lava.jpg" alt="Lava that lights up a cave"></td></tr>
-<tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the picture"></td></tr>
+<tr><td><img src="docs/garden.jpg" alt="The two of them among the vines"></td><td><img src="docs/truepixels.jpg" alt="The pixel art style"></td></tr>
+<tr><td><img src="docs/tablet.jpg" alt="The new tablet, with the faces of the crew"></td><td><img src="docs/lava.jpg" alt="Lava that lights up a cave"></td></tr>
+<tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the sound"></td></tr>
 </table>
 
 <table>
-<tr><td><img src="docs/faces.jpg" alt="The new faces"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
+<tr><td><img src="docs/faces.jpg" alt="The new people: Brink, Maggie and Low"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
 <tr><td><img src="docs/cursor.jpg" alt="The shapes of the new cursor"></td><td><img src="docs/medals.jpg" alt="Achievements"></td></tr>
 </table>
 
@@ -104,6 +106,7 @@ A second way through the game, for those who know the story. It fills some of th
 <tr><td><img src="docs/plus-night.jpg" alt="Night"></td><td><img src="docs/plus-record.jpg" alt="One of the records"></td></tr>
 <tr><td><img src="docs/plus-evening.jpg" alt="The town of the long evening"></td><td><img src="docs/plus-orbit.jpg" alt="Cora Miles and Ken Borden in orbit"></td></tr>
 <tr><td><img src="docs/plus-brink.jpg" alt="Ludger Brink and the crystals"></td><td><img src="docs/plus-journal.jpg" alt="Maggie's journal"></td></tr>
+<tr><td><img src="docs/plus-maggie.jpg" alt="Maggie in a chapter of her own"></td><td><img src="docs/plus-web.jpg" alt="Maggie in the web"></td></tr>
 <tr><td><img src="docs/plus-painter.jpg" alt="The Keeper in her workshop"></td><td><img src="docs/crystal-light.jpg" alt="A life crystal lights up who holds it"></td></tr>
 </table>
 
@@ -121,7 +124,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.9.1, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.9.2, tested with the USA rerelease. An automatic player has gone through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and has seen all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 

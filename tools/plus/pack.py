@@ -5,7 +5,7 @@ sys.path.insert(0,'/home/claude/work/plus'); from parse import parse; from sfx i
 P=parse(); C=json.load(open('/home/claude/work/plus/cuts.json')); who={i:w for e in P for (w,_,_),i in zip(e['lines'],e['ids'])}
 ALIEN='highpass=f=70,asplit=3[a][b][c];[b]asetrate=44100*0.5,aresample=44100,atempo=2.0,volume=0.30[l];[c]aecho=0.8:0.5:37|61|113:0.35|0.28|0.2,volume=0.42[e];[a][l][e]amix=inputs=3:duration=first:normalize=0,'
 def wav(pcm16):
-    p=subprocess.run(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','adpcm_ima_wav','-block_size','1024','-bitexact','-f','wav','/tmp/x.wav','-y'],input=pcm16); return open('/tmp/x.wav','rb').read()
+    p=subprocess.run(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','pcm_s16le','-bitexact','-f','wav','/tmp/x.wav','-y'],input=pcm16); return open('/tmp/x.wav','rb').read()
 GHOST='asetrate=44100*1.10,aresample=44100,atempo=0.96,highpass=f=140,aecho=0.8:0.4:90|170:0.22|0.14,'
 B={}
 for i,w in who.items():
@@ -33,6 +33,12 @@ for k in range(310,316): # the older portraits of the Cocytans, where the newer 
 for k in range(316,332): # 328 and up: how the handheld computer sees the crew, tablet/make.py
     f='/home/claude/work/%s/%d.bin'%('portraits' if k<328 else 'tablet',k)
     if os.path.exists(f): B[k]=open(f,'rb').read()
+from concurrent.futures import ThreadPoolExecutor
+def ogg(kv): # everything that sounds, as Ogg Vorbis
+    k,v=kv
+    if v[:4]!=b'RIFF': return k,v
+    q='5' if 500<=k<505 else '4'; p=subprocess.run(['ffmpeg','-loglevel','error','-i','-','-map_metadata','-1','-c:a','libvorbis','-q:a',q,'-serial_offset','1','-bitexact','-f','ogg','-'],input=v,capture_output=True); assert p.stdout[:4]==b'OggS',(k,p.stderr); return k,p.stdout
+with ThreadPoolExecutor(2) as ex: B=dict(ex.map(ogg,sorted(B.items())))
 off=8+12*len(B); idx=b''; dat=b''
 for k in sorted(B): idx+=struct.pack('<III',k,off+len(dat),len(B[k])); dat+=B[k]
-open('/home/claude/src/scummvm/dists/engine-data/memory.dat','wb').write(b'DRM1'+struct.pack('<I',len(B))+idx+dat); print(len(B),'sounds',(off+len(dat))//1024,'KB')
+open('/home/claude/src/scummvm/dists/engine-data/memory.new','wb').write(b'DRM1'+struct.pack('<I',len(B))+idx+dat); print(len(B),'sounds',(off+len(dat))//1024,'KB')
