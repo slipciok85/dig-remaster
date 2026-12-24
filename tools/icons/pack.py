@@ -32,6 +32,11 @@ for n in range(16):
     yy,xx=np.mgrid[:w,:w]; r=np.maximum(abs(xx-w/2+.5),abs(yy-w/2+.5))/(w/2); c*=np.clip((1-r)/.08,0,1)[...,None]
     if n in(11,12): q=np.clip(1-np.hypot(xx-w/2,yy-w/2)/(w*.42),0,1); c*=(q*q*(3-2*q))[...,None]
     add(1100+n,Image.fromarray(np.clip(cv2.resize(c,(208,208),interpolation=cv2.INTER_AREA)+.5,0,255).astype(np.uint8),'RGBA'))
+b=np.array(Image.open('button.jpg').convert('RGB')).astype(np.float32) # the inventory button, painted on green
+g=b[...,1]-np.maximum(b[...,0],b[...,2]); al=np.clip(1-(g-14)/150,0,1); b[...,1]=np.minimum(b[...,1],np.maximum(b[...,0],b[...,2])+2); ys,xs=np.where(al>.5); b=np.dstack([b*al[...,None],al*255])[ys.min():ys.max()+1,xs.min():xs.max()+1]
+add(1300,Image.fromarray(np.clip(cv2.resize(b,(232,280),interpolation=cv2.INTER_AREA)+.5,0,255).astype(np.uint8),'RGBA'))
+import pickle # the handheld computer of the HD style, ../tablet/make.py
+for k,a in pickle.load(open('../tablet/tablet.pkl','rb')).items(): add(k,Image.fromarray(a,'RGBA'))
 def tile(fn): # what is finer than a few pixels, so that it repeats without a seam
     g=cv2.imread(fn,0).astype(np.float32)[4:-4,4:-4]; g-=cv2.GaussianBlur(g,(0,0),22); n=600; k=88; g=g[40:40+n,300:300+n]; w=np.linspace(0,1,k)
     c=(w/np.sqrt(w*w+(1-w)**2)).astype(np.float32); d=((1-w)/np.sqrt(w*w+(1-w)**2)).astype(np.float32); m=n-k; a=g[:,:m].copy(); a[:,:k]=a[:,:k]*c+g[:,m:]*d; b=a[:m].copy(); b[:k]=b[:k]*c[:,None]+a[m:]*d[:,None]; assert b.shape==(512,512); return np.clip(128+b/b.std()*26,0,255)

@@ -118,6 +118,9 @@ def main():
         turn[i]=(L,t[0],t[1])
     from collections import Counter; print(sorted(Counter(BAD).items(),key=str)); print('can turn',sum(max(t[1:])>=0 for t in turn.values()),'of',sum(t[0]<9 for t in turn.values()))
     print(MOS); print('images',len(IL),'entries',n0,len(EN)-n0)
+    bent={q for k_,q in IM.items() if k_[0]!='suit' and k_[1]==3 and k_[2]>=2}; pickle.dump(bent,open('bent.pkl','wb'))
+    pickle.dump(dict(IM),open('im_keys.pkl','wb'))
+    import repair; EN[:],stat_,dbl_,ch_=repair.fix(EN,IL,g,WHO,SUIT,BH,BW,isin); print('repaired',dict(stat_),len(ch_))
     out=[struct.pack('<4siiii',b'DIH2',len(IL),len(EN),BW,BH)]; raw=bytearray()
     for n_,(im,lo,sk,who,mouths) in enumerate(IL):
         a=np.clip(im+.5,0,255).astype(np.uint8); a[...,:3]=np.minimum(a[...,:3],a[...,3:]); d=a.astype(np.int16); d[:,1:]-=a[:,:-1]; raw+=struct.pack('<hhhh',mouths,*turn.get(n_,(99,-1,-1)))+lo.tobytes()+sk.astype(np.uint8).tobytes()+(d&255).astype(np.uint8).transpose(2,0,1).tobytes()

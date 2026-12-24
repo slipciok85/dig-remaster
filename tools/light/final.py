@@ -4,6 +4,9 @@ from geo import geometry
 from lights import L,SUN,W,NOT,EXACT
 def nconv(v,m,s):
     k=lambda a:cv2.GaussianBlur(a,(0,0),s); w=k(m); return k(v*m)/np.maximum(w,1e-5),w
+def toHorizon(img,water): # as far as the horizon, not only as far as there is glitter
+    i=img.astype(int); yy,xx=np.mgrid[0:200,0:img.shape[1]]; sea=(i[...,0]>190)&(i[...,0]-i[...,2]>70)&(i[...,1]<128)&(yy>=56)&(yy<116)&(xx>172)&(xx<286)
+    m=cv2.morphologyEx(((water>0)|sea).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)); n,l=cv2.connectedComponents(m); return (l==l[90,215]).astype(np.uint8)
 def build():
     R=load(); D=pickle.load(open('da.pkl','rb')); O={}
     for k,r in sorted(R.items()):
@@ -29,6 +32,7 @@ def build():
         else: water=np.zeros(yy.shape,np.uint8)
         for q in NOT.get(k,[]): cv2.fillPoly(water,[np.array(q)],0)
         if k in EXACT: water=np.zeros(yy.shape,np.uint8); cv2.fillPoly(water,[np.array(EXACT[k])],1)
+        if k==31: water=toHorizon(r['img'],water)
         O[k]=dict(G=G,far=far,floor=m,water=water,img=r['img'],w=r['w'])
     return O
 if __name__=='__main__':

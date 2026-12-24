@@ -30,8 +30,8 @@ for k in list(range(700,713))+list(range(714,718)):
 for k in range(310,316): # the older portraits of the Cocytans, where the newer ones are missing
     f='/home/claude/work/plus/faces/%d.bin'%k
     if os.path.exists(f) and not os.path.exists('/home/claude/work/portraits/%d.bin'%(k+12)): B[k]=open(f,'rb').read()
-for k in range(316,328):
-    f='/home/claude/work/portraits/%d.bin'%k
+for k in range(316,332): # 328 and up: how the handheld computer sees the crew, tablet/make.py
+    f='/home/claude/work/%s/%d.bin'%('portraits' if k<328 else 'tablet',k)
     if os.path.exists(f): B[k]=open(f,'rb').read()
 off=8+12*len(B); idx=b''; dat=b''
 for k in sorted(B): idx+=struct.pack('<III',k,off+len(dat),len(B[k])); dat+=B[k]
