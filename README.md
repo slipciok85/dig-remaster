@@ -50,7 +50,7 @@ Press **F9** in the game to switch between the two at any time.
 - Living backgrounds. Clouds drift, plants sway and bend when somebody walks through them, stars twinkle, water flows and mist rises from the waterfalls. Insects gather around the lights, boots leave prints in sand and dust, and clothes get wet in the rain.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. People walk out over the old edge of the picture instead of being cut in half there. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
-- Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
+- The places around you are drawn before you get there, so nothing sharpens before your eyes. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
 - With a graphics card a network draws the movies finer while they play. Fine lines are lifted a little, without halos.
 - The movies of 1995 are almost square. The middle way shows nearly all of them, with a frame chosen for each of their shots; narrow painted panels stand at the sides, stone and crystals of the planet or the flight deck of the shuttle, in the light of the movie. The whole 4:3 picture and full 16:9 are in the options.
 - Every frame of a movie comes at its own moment now, neither early nor late, and its sound with it.
@@ -130,7 +130,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.9.4, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.9.5, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -143,7 +143,7 @@ Version 2.9.4, tested with the USA rerelease. Its places were checked one by one
 | Tab (hold) | **Y** | Show everything you can use |
 | Q / E | **LB** / **RB** | Cursor to the previous / next object |
 | . | **B** | Skip one line of dialogue |
-| Esc | **Back** | Skip the scene, otherwise the menu |
+| Esc | **Back** | Skip the scene, otherwise the menu, and from there back to the title |
 | F (hold) | **RT** | Fast forward |
 | L | **R3** | Dialogue log |
 | H | **Back**, then Hint | A hint |

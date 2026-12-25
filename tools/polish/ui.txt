@@ -471,3 +471,6 @@ Film grain|Ziarno filmowe
 A fine grain over the whole picture, as on film. It brings people and places closer together. For the HD style only.|Delikatne ziarno na całym obrazie, jak na taśmie filmowej. Lepiej łączy postacie z tłem. Tylko dla stylu HD.
 Previous page|Poprzednia strona
 Next page|Następna strona
+Main menu|Menu główne
+To the main menu? Unsaved progress is lost.|Do menu głównego? Niezapisany postęp przepadnie.
+Yes, to the main menu|Tak, do menu głównego

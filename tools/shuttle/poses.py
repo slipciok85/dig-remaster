@@ -48,3 +48,8 @@ for i in range(n5):
     POSE[5,i]=p
 if __name__=='__main__':
     for i in range(0,n5,9): print(i,{k:(np.round(v,1).tolist() if k!='kind' else v) for k,v in POSE[5,i].items()})
+
+# At rest the arm lies on the rail, a little further away and with its foot behind the hull. It comes nearer while it rises.
+for (c,i),p in POSE.items():
+    a=0. if c==4 and i==0 else 1-min(1,(i-1)/24) if c==4 else max(0.,min(1.,(i-150)/14)); a=a*a*(3-2*a); s=np.array(p['S'],float); p['S']=tuple(s*(1-a)+np.array([253.3,130.4])*a); p['thick']=1.
+    r=1. if c==4 and i==0 else 1-np.clip((i-3)/22,0,1) if c==4 else np.clip((i-148)/18,0,1); p['rest']=float(r*r*(3-2*r)) # how much of it lies in the shade of the wall

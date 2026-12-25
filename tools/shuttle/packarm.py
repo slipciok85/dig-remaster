@@ -33,7 +33,7 @@ for (c,i),q in sorted(POSE.items()):
     car=q.get('car'); vi=-1; sx=sy=0.
     if car is not None:
         j=min(i,60)//4*4; vi,sx,sy,ch_=carview(tuple(POSE[c,j]['car'])); vh=round(ch_*4)/4
-    shade=float(np.interp(i,[0,8,20],[.72,.76,1]) if c==4 else np.interp(i,[152,160,169],[1,.80,.72]))
+    shade=1.
     if c==4 and i==0: continue
     T=np.array(q['T'],float); k=q['kind']
     if k==1: T[1]+=1.2*np.clip((6-T[1])/4,0,1)
@@ -45,13 +45,13 @@ for (c,i),q in sorted(POSE.items()):
         T[1]-=.8
     # the light on the wall behind, a part of the place: everything left of here
     left=T[0]-9 if k==0 and (c==4 or i>146) else -1.
-    rows.append((key(*R[c][i]),c,k,int(vi),q['S'][0],q['S'][1],q['E'][0],q['E'][1],T[0],T[1],bb[0],bb[1],car[0] if car else 0,car[1]-vh if car else 0,left,shade))
+    rows.append((key(*R[c][i]),c,k,int(vi),q['S'][0],q['S'][1],q['E'][0],q['E'][1],T[0],T[1],bb[0],bb[1],car[0] if car else 0,car[1]-vh if car else 0,left,shade,float(q.get('rest',0.))))
 # the first picture of the first animation is the same pose as its last
-q=POSE[4,77]; rows.append((key(*R[4][0]),4,0,-1,257.,132.,*q['E'],*q['T'],0,0,0,0,-1.,1.))
+q=POSE[4,77]; rows.append((key(*R[4][0]),4,0,-1,257.,132.,*q['E'],*q['T'],0,0,0,0,-1.,1.,0.))
 raw=struct.pack('<II',len(pics),len(rows))+b''.join(struct.pack('<HH',p.shape[1],p.shape[0]) for p in pics)
 body=b''
 for p in pics: # every value: how it differs from the one before, plane by plane
     for k in range(4): d=p[...,k].astype(int); e=d.copy(); e[:,1:]-=d[:,:-1]; body+=(e&255).astype(np.uint8).tobytes()
-for r in rows: body+=struct.pack('<Iiii12f',*r)
+for r in rows: body+=struct.pack('<Iiii13f',*r)
 raw+=body; z=zlib.compress(raw,9); open('arm.dat','wb').write(b'DRA1'+struct.pack('<II',len(raw),len(z))+z)
 print(len(pics),len(rows),len(set(r[0] for r in rows)),len(raw),len(z)); np.set_printoptions(suppress=True)
