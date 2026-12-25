@@ -29030,7 +29030,7 @@ index 00000000..2341e54a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..19e6328f
+index 00000000..647a2ac8
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
 @@ -0,0 +1,5788 @@
@@ -30705,7 +30705,7 @@ index 00000000..19e6328f
 +		}
 +		COST_BEGIN(flow);
 +		_movieNow = s.rgba;
-+		if (s.state.videoPeriod > 0 && !s.state.videoText && _movieLastFrame == _movieFrame - 1 && _movieLast.size() == s.rgba.size())
++		if (s.state.videoPeriod > 0 && s.state.videoSmooth && !s.state.videoText && _movieLastFrame == _movieFrame - 1 && _movieLast.size() == s.rgba.size())
 +			s.motion = _motion.get(s.state.videoName, s.state.videoFrame, s.flow, s.motionScale);
 +		COST_END(flow);
 +		if (s.motion == RemasterMotion::kMotion) {
@@ -34216,7 +34216,7 @@ index 00000000..19e6328f
 +	if (!_haveCur || !createGL())
 +		return false;
 +
-+	if (_cur.state.video && _cur.state.videoPeriod > 0 && RemasterNN::onCard()) {
++	if (_cur.state.video && _cur.state.videoPeriod > 0 && _cur.state.videoSmooth && RemasterNN::onCard()) {
 +		const uint32 t = g_system->getMillis(true), took = t - _movieDrawn;
 +		const float period = 1000.0f / CLIP(Remaster::g_state.refresh ? Remaster::g_state.refresh : 60, 24, 60);
 +		_movieDrawn = t;
@@ -34604,7 +34604,7 @@ index 00000000..19e6328f
 +	glUniform4f(_uni[uMood], live.night, live.storm, live.eclipse, live.flash);
 +	glUniform1f(_uni[uTaint], live.taint);
 +	glUniform1i(_uni[uLimbs], kTexLimbs);
-+	const bool between = _cur.state.video && _cur.motion == RemasterMotion::kMotion && _cur.state.videoPeriod > 0;
++	const bool between = _cur.state.video && _cur.motion == RemasterMotion::kMotion && _cur.state.videoPeriod > 0 && _cur.state.videoSmooth;
 +	glUniform2f(_uni[uTween], between ? CLIP<float>((int32)(ms - _cur.state.videoDue) / _cur.state.videoPeriod, 0.0f, 1.0f) : -1.0f, _cur.motionScale);
 +
 +	// Positions between two frames of the game. Pixel art moves in steps of its own grid.
@@ -45412,7 +45412,7 @@ index 0e5aa900..7130448d 100644
  	friend class Insane;
  	friend class InsaneRebel1;
 diff --git a/engines/scumm/smush/smush_player.cpp b/engines/scumm/smush/smush_player.cpp
-index 1c646316..d0c9d59f 100644
+index 1c646316..be539dfa 100644
 --- a/engines/scumm/smush/smush_player.cpp
 +++ b/engines/scumm/smush/smush_player.cpp
 @@ -33,6 +33,7 @@
@@ -45523,7 +45523,7 @@ index 1c646316..d0c9d59f 100644
  	for (;;) {
  		bool skipFrame = false;
  
-@@ -1499,11 +1531,23 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1499,12 +1531,31 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  				elapsed = now - _startTime;
  			}
  
@@ -45531,9 +45531,11 @@ index 1c646316..d0c9d59f 100644
 +			// Showing the way between two frames takes the time of one frame, so be ahead by that.
 +			const bool smooth = _vm->_rmWide && Remaster::g_state.videoSmooth && Remaster::g_state.hd && _speed > 0 && _speed < 40;
 +			// The network gets a moment as well: every frame is ready before its turn, or it would come late, each by another bit.
-+			const uint32 lead = smooth ? MIN<uint32>(60, 600 / _speed) : 0;
-+			if (smooth)
-+				elapsed += 1000 / _speed + lead;
++			// At the rate of 1995 as well: the sound comes with the frames, and must not run dry when a picture takes longer.
++			const bool ahead = _vm->_rmWide && _speed > 0 && _speed < 40;
++			const uint32 lead = smooth ? MIN<uint32>(60, 600 / _speed) : ahead ? 850 / _speed : 0;
++			if (ahead)
++				elapsed += (smooth ? 1000 / _speed : 0) + lead;
 +			if (capture)
 +				elapsed = ((_frame - _startFrame) * 1000) / _speed;
  			if (elapsed >= ((_frame - _startFrame) * 1000) / _speed) {
@@ -45541,13 +45543,19 @@ index 1c646316..d0c9d59f 100644
  					skipFrame = true;
  				else
  					skipFrame = false;
-+				Remaster::g_state.videoPeriod = smooth ? 1000.0f / _speed : 0.0f;
++				Remaster::g_state.videoPeriod = ahead ? 1000.0f / _speed : 0.0f;
 +				Remaster::g_state.videoDue = _vm->_system->getMillis(true) - (elapsed - ((_frame - _startFrame) * 1000) / _speed) + lead;
 +				Remaster::g_state.videoText = false;
  				timerCallback();
++				// Too late for more than one: only the last of them is seen, but all of them are heard.
++				for (int late = 0; late < 12 && ahead && !capture && !_insanity && !_endOfFile && !_vm->_smushVideoShouldFinish && !_paused && elapsed >= ((_frame - _startFrame + 1) * 1000) / _speed; late++) {
++					Remaster::g_state.videoDue += 1000 / _speed;
++					timerCallback();
++				}
  			}
  
-@@ -1570,11 +1614,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+ 			_vm->scummLoop_handleSound();
+@@ -1570,11 +1621,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  					frameHeight = MIN(_height, _vm->_screenHeight);
  					dst = _dst + _scrollY * _width + _scrollX;
  
@@ -45590,7 +45598,7 @@ index 1c646316..d0c9d59f 100644
  			}
  		}
  
-@@ -1598,9 +1672,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1598,9 +1679,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  			_vm->_system->updateScreen();
  		}
  
@@ -45833,7 +45841,7 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..cfd6352a
+index 00000000..486be7b0
 --- /dev/null
 +++ b/graphics/remaster.cpp
 @@ -0,0 +1,527 @@
@@ -45909,8 +45917,8 @@ index 00000000..cfd6352a
 +}
 +
 +void loadSettings() {
-+	// Settings of an older version, each step once: to HD with everything at its best, then movies in 16:9 at their own rate.
-+	enum { kSettingsHD = 294, kSettingsMovies = 298 };
++	// Settings of an older version, each step once: to HD with everything at its best, then movies in 16:9 with 60 pictures a second.
++	enum { kSettingsHD = 294, kSettingsMovies = 299 };
 +	ConfMan.registerDefault("remaster_settings", 0);
 +	const int from = ConfMan.getInt("remaster_settings");
 +	if (from < kSettingsMovies) {
@@ -45919,7 +45927,7 @@ index 00000000..cfd6352a
 +			bestPicture();
 +		}
 +		ConfMan.set("remaster_movies", kMovieKeys[kMoviesFull]);
-+		ConfMan.setBool("remaster_video_60", false);
++		ConfMan.setBool("remaster_video_60", true);
 +		ConfMan.setInt("remaster_settings", kSettingsMovies);
 +		ConfMan.flushToDisk();
 +	}
@@ -45938,7 +45946,7 @@ index 00000000..cfd6352a
 +			g_state.movies = i;
 +	ConfMan.registerDefault("remaster_movie_panels", true);
 +	g_state.moviePanels = ConfMan.getBool("remaster_movie_panels");
-+	ConfMan.registerDefault("remaster_video_60", false);
++	ConfMan.registerDefault("remaster_video_60", true);
 +	g_state.videoSmooth = ConfMan.getBool("remaster_video_60");
 +	ConfMan.registerDefault("remaster_space", true);
 +	g_state.space3d = ConfMan.getBool("remaster_space");
