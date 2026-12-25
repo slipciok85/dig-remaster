@@ -347,7 +347,7 @@ index 6cddd032..fefd101b 100644
  	event.joystick.position = ev.caxis.value;
  	event.type = Common::EVENT_JOYAXIS_MOTION;
 diff --git a/backends/graphics/opengl/opengl-graphics.cpp b/backends/graphics/opengl/opengl-graphics.cpp
-index 459563a8..5c75cbc4 100644
+index 459563a8..54de2334 100644
 --- a/backends/graphics/opengl/opengl-graphics.cpp
 +++ b/backends/graphics/opengl/opengl-graphics.cpp
 @@ -27,6 +27,7 @@
@@ -366,7 +366,7 @@ index 459563a8..5c75cbc4 100644
  	delete _gameScreen;
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
  	delete _renderer3d;
-@@ -749,6 +751,30 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -749,6 +751,31 @@ void OpenGLGraphicsManager::updateScreen() {
  	if (debugger)
  		debugger->onFrame();
  
@@ -380,13 +380,14 @@ index 459563a8..5c75cbc4 100644
 +			_remaster->capture(*_gameScreen->getSurface(), _gamePalette);
 +			_gameScreen->updateGLTexture(); // clears the dirty state
 +		}
++		// The picture first and then its place: the first one of a movie would still be laid out like the room before it.
++		if (_remaster->update())
++			_forceRedraw = true;
 +		if (updateRemasterRect()) {
 +			_targetBuffer->setScissorBox(_gameDrawRect.left, _windowHeight - _gameDrawRect.height() - _gameDrawRect.top, _gameDrawRect.width(), _gameDrawRect.height());
 +			recalculateCursorScaling();
 +			_forceRedraw = true;
 +		}
-+		if (_remaster->update())
-+			_forceRedraw = true;
 +	} else if (_remaster && !Remaster::g_state.active) {
 +		_remaster->contextLost(true);
 +		delete _remaster;
@@ -397,7 +398,7 @@ index 459563a8..5c75cbc4 100644
  	// We only update the screen when there actually have been any changes.
  	if (   !_forceRedraw
  	    && !_cursorNeedsRedraw
-@@ -817,7 +843,21 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -817,7 +844,21 @@ void OpenGLGraphicsManager::updateScreen() {
  	_targetBuffer->enableBlend(Framebuffer::kBlendModeOpaque);
  
  	// First step: Draw the (virtual) game screen.
@@ -420,7 +421,7 @@ index 459563a8..5c75cbc4 100644
  		_pipeline->drawTexture(_gameScreen->getGLTexture(), _gameDrawRect.left, _gameDrawRect.top, _gameDrawRect.width(), _gameDrawRect.height());
  	}
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1633,6 +1673,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
+@@ -1633,6 +1674,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
  }
  
  void OpenGLGraphicsManager::notifyContextDestroy() {
@@ -430,7 +431,7 @@ index 459563a8..5c75cbc4 100644
  	if (_gameScreen) {
  		_gameScreen->destroy();
  	}
-@@ -1852,6 +1895,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
+@@ -1852,6 +1896,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
  	return _currentState.scaleFactor;
  }
  
@@ -485,7 +486,7 @@ index 459563a8..5c75cbc4 100644
  void OpenGLGraphicsManager::recalculateDisplayAreas() {
  	if (!_gameScreen
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1872,6 +1963,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
+@@ -1872,6 +1964,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
  
  	WindowedGraphicsManager::recalculateDisplayAreas();
  
@@ -45832,10 +45833,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..0adc5bb0
+index 00000000..cfd6352a
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,521 @@
+@@ -0,0 +1,527 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "graphics/remaster.h"
 +#include "common/config-manager.h"
@@ -45896,9 +45897,9 @@ index 00000000..0adc5bb0
 +
 +static const char *const kMovieKeys[kMoviesCount] = { "middle", "whole", "full" };
 +
-+/** Everything that makes the picture: as good as it gets. The format of the movies, the language and the sound stay as they are. */
++/** Everything that makes the picture: as good as it gets. Format and motion of the movies, the language and the sound stay as they are. */
 +static void bestPicture() {
-+	static const char *const kOn[] = { "remaster_effects", "remaster_movie_panels", "remaster_video_60", "remaster_living", "remaster_actors_60", "remaster_sides", "remaster_dissolve",
++	static const char *const kOn[] = { "remaster_effects", "remaster_movie_panels", "remaster_living", "remaster_actors_60", "remaster_sides", "remaster_dissolve",
 +		"remaster_traces", "remaster_portraits", "remaster_water", "remaster_bloom", "remaster_heads", "remaster_pointer", "remaster_detail" };
 +	for (uint i = 0; i < ARRAYSIZE(kOn); i++)
 +		ConfMan.setBool(kOn[i], true);
@@ -45908,12 +45909,18 @@ index 00000000..0adc5bb0
 +}
 +
 +void loadSettings() {
-+	enum { kSettings = 294 }; // settings of an older version: once to HD, with everything at its best
++	// Settings of an older version, each step once: to HD with everything at its best, then movies in 16:9 at their own rate.
++	enum { kSettingsHD = 294, kSettingsMovies = 298 };
 +	ConfMan.registerDefault("remaster_settings", 0);
-+	if (ConfMan.getInt("remaster_settings") < kSettings) {
-+		ConfMan.setInt("remaster_settings", kSettings);
-+		ConfMan.set("remaster_style", "pixel");
-+		bestPicture();
++	const int from = ConfMan.getInt("remaster_settings");
++	if (from < kSettingsMovies) {
++		if (from < kSettingsHD) {
++			ConfMan.set("remaster_style", "pixel");
++			bestPicture();
++		}
++		ConfMan.set("remaster_movies", kMovieKeys[kMoviesFull]);
++		ConfMan.setBool("remaster_video_60", false);
++		ConfMan.setInt("remaster_settings", kSettingsMovies);
 +		ConfMan.flushToDisk();
 +	}
 +	ConfMan.registerDefault("remaster_style", "pixel");
@@ -45924,14 +45931,14 @@ index 00000000..0adc5bb0
 +	ConfMan.registerDefault("remaster_gpu", true);
 +	ConfMan.registerDefault("remaster_fps", 0);
 +	ConfMan.registerDefault("remaster_title", true);
-+	ConfMan.registerDefault("remaster_movies", "middle");
-+	g_state.movies = kMoviesMiddle;
++	ConfMan.registerDefault("remaster_movies", kMovieKeys[kMoviesFull]);
++	g_state.movies = kMoviesFull;
 +	for (int i = 0; i < kMoviesCount; i++)
 +		if (ConfMan.get("remaster_movies") == kMovieKeys[i])
 +			g_state.movies = i;
 +	ConfMan.registerDefault("remaster_movie_panels", true);
 +	g_state.moviePanels = ConfMan.getBool("remaster_movie_panels");
-+	ConfMan.registerDefault("remaster_video_60", true);
++	ConfMan.registerDefault("remaster_video_60", false);
 +	g_state.videoSmooth = ConfMan.getBool("remaster_video_60");
 +	ConfMan.registerDefault("remaster_space", true);
 +	g_state.space3d = ConfMan.getBool("remaster_space");
