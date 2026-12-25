@@ -29029,10 +29029,10 @@ index 00000000..2341e54a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..330cbcf6
+index 00000000..19e6328f
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,5773 @@
+@@ -0,0 +1,5788 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -29385,6 +29385,21 @@ index 00000000..330cbcf6
 +	vec2 a = q * map.xy + map.zw;
 +	if (a.x < box.x || a.y < box.y || a.x > box.z || a.y > box.w) return vec4(0.0);
 +	return texture2D(texUnder, a);
++}
++// How much of somebody is behind something else. That is known for the large pixels of 1995 only: along the edge of a wide
++// thing the steps become the curve they stood for. What is thin, a branch or a rail, stays as it is.
++float hiddenAt(vec2 p, vec4 which) {
++	float here = dot(texture2D(texUnder, p / 2048.0), which), sum = here;
++	vec2 slope = vec2(0.0);
++	for (int i = 0; i < 12; i++) {
++		float a = float(i) * 0.5236, r = i - i / 2 * 2 == 0 ? 1.5 : 2.9;
++		vec2 d = vec2(cos(a), sin(a));
++		float v = dot(texture2D(texUnder, clamp(p + d * r, vec2(0.5), frameSize - 0.5) / 2048.0), which);
++		sum += v;
++		slope += d * v;
++	}
++	float edge = smoothstep(0.12, 0.24, length(slope) / 12.0);
++	return mix(smoothstep(0.25, 0.75, here), smoothstep(0.36, 0.64, sum / 13.0), edge);
 +}
 +// The picture of one certain actor, times its coverage.
 +vec4 figureAt(vec2 q, float id) {
@@ -29981,7 +29996,7 @@ index 00000000..330cbcf6
 +			vec4 c = folkTex(folkMap[i], folkBox[i], q);
 +			if (c.a < 0.004) continue;
 +			vec4 which = vec4(i == 0 ? 1.0 : 0.0, i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0, i == 3 ? 1.0 : 0.0);
-+			c *= 1.0 - smoothstep(0.25, 0.75, dot(texture2D(texUnder, sceneP / 2048.0), which));
++			c *= 1.0 - hiddenAt(sceneP, which);
 +			if (c.a < 0.004) continue;
 +			vec3 who = c.rgb / c.a;
 +			vec2 at = clamp(q, vec2(picRect.x + 0.02, 0.02), vec2(picRect.y, frameSize.y) - 0.02);
