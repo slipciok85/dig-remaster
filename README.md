@@ -85,6 +85,7 @@ Press **F9** in the game to switch between the two at any time.
 </table>
 
 <table>
+<tr><td><img src="docs/orbit.jpg" alt="Portraits in every dialogue"></td><td><img src="docs/arm.jpg" alt="The redrawn arm of the shuttle lifts its load"></td></tr>
 <tr><td><img src="docs/faces.jpg" alt="The new people: Brink, Maggie and Low"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
 <tr><td><img src="docs/cursor.jpg" alt="The shapes of the new cursor"></td><td><img src="docs/medals.jpg" alt="Achievements"></td></tr>
 </table>
