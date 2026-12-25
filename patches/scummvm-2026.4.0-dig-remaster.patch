@@ -1265,10 +1265,10 @@ index 00000000..3eb3c86c
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..3fc4d71f
+index 00000000..50009e02
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,1773 @@
+@@ -0,0 +1,1795 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
@@ -1391,6 +1391,7 @@ index 00000000..3fc4d71f
 +	_labels.clear();
 +	_program = _sceneProgram = _logoProgram = _partProgram = _handProgram = 0;
 +	_scene.release(contextStillValid);
++	_sceneHD.release(contextStillValid);
 +}
 +
 +bool RemasterHud::setup(int windowH) {
@@ -1555,9 +1556,28 @@ index 00000000..3fc4d71f
 +}
 +
 +const RemasterHud::Label &RemasterHud::marker() {
-+	LabelMap::iterator it = _labels.find("marker");
++	LabelMap::iterator it = _labels.find(Remaster::g_state.style == Remaster::kStylePixel ? "markerHD" : "marker");
 +	if (it != _labels.end())
 +		return it->_value;
++	if (Remaster::g_state.style == Remaster::kStylePixel) {
++		// A cut stone with four soft points
++		const int size = MAX(24, _height / 24);
++		Canvas c(size, size);
++		for (int y = 0; y < size; y++)
++			for (int x = 0; x < size; x++) {
++				const float u = fabsf((x + 0.5f) / size * 2 - 1), v = fabsf((y + 0.5f) / size * 2 - 1), d = sqrtf(u) + sqrtf(v), px = 3.0f / size;
++				const float outside = CLIP((1.0f - d) / px * 0.5f + 0.5f, 0.0f, 1.0f), inside = CLIP((0.74f - d) / px * 0.5f + 0.5f, 0.0f, 1.0f), heart = CLIP((0.42f - d) / px * 0.5f + 0.5f, 0.0f, 1.0f);
++				if (outside <= 0)
++					continue;
++				byte *o = &c.rgba[(y * size + x) * 4];
++				const float shade[3] = { 60, 34, 24 }, gold[3] = { 226, 150, 70 }, pale[3] = { 255, 240, 214 };
++				for (int k = 0; k < 3; k++)
++					o[k] = (byte)((shade[k] + (gold[k] - shade[k]) * inside + (pale[k] - gold[k]) * heart) * outside + 0.5f);
++				o[3] = (byte)(outside * 255 + 0.5f);
++			}
++		_labels["markerHD"] = upload(c.rgba, size, size);
++		return _labels["markerHD"];
++	}
 +	static const char *const art[] = {
 +		"....#....",
 +		"...#+#...",
@@ -2617,7 +2637,7 @@ index 00000000..3fc4d71f
 +	const float fade = _menuFade * (2 - _menuFade);
 +
 +	const bool shade = setupScene();
-+	const bool scene = (menu.title || menu.art) && _scene.draw(_winW, _winH);
++	const bool scene = (menu.title || menu.art) && ((Remaster::g_state.style == Remaster::kStylePixel && _sceneHD.draw(_winW, _winH)) || _scene.draw(_winW, _winH));
 +	if (shade && (!scene || menu.layout)) {
 +		glUseProgram(_sceneProgram);
 +		glUniform1f(_uPage, menu.layout ? 1.0f : 0.0f);
@@ -2864,6 +2884,7 @@ index 00000000..3fc4d71f
 +	if (_hotFade <= 0 && _hoverFade <= 0 && rs.talkFace < 0 && _talkers[0].shown <= 0 && _talkers[1].shown <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numItems && !rs.pointerItem && rs.medal < 0 && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open && !pointer && !clicked && rs.buttonW <= 0 && rs.gridW <= 0 && rs.topicsW <= 0 && !rs.tablet.screen) {
 +		if (_menuFade > 0)
 +			_scene.release(true);
++			_sceneHD.release(true);
 +		_menuFade = 0;
 +		return;
 +	}
@@ -2891,6 +2912,7 @@ index 00000000..3fc4d71f
 +	} else {
 +		_menuFade = 0;
 +		_scene.release(true);
++		_sceneHD.release(true);
 +	}
 +	if (rs.panel) {
 +		const Label &p = panel(windowW, windowH);
@@ -3044,10 +3066,10 @@ index 00000000..3fc4d71f
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..842c12a2
+index 00000000..5431a303
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,129 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_HUD_H
@@ -3061,6 +3083,7 @@ index 00000000..842c12a2
 +#include "graphics/opengl/system_headers.h"
 +#include "graphics/remaster.h"
 +#include "backends/graphics/opengl/remaster_scene.h"
++#include "backends/graphics/opengl/remaster_scene_hd.h"
 +
 +namespace OpenGL {
 +
@@ -3155,6 +3178,7 @@ index 00000000..842c12a2
 +	// The menu
 +	Graphics::Font *_serif = nullptr, *_serifBig = nullptr;
 +	RemasterScene _scene;
++	RemasterSceneHD _sceneHD;
 +	GLuint _sceneProgram = 0, _logoProgram = 0;
 +	GLint _uPage = -1, _uOpen = -1;
 +	int _lastSelected = -1;
@@ -35773,6 +35797,645 @@ index 00000000..9cde13c0
 +} // End of namespace OpenGL
 +
 +#endif
+diff --git a/backends/graphics/opengl/remaster_scene_hd.cpp b/backends/graphics/opengl/remaster_scene_hd.cpp
+new file mode 100644
+index 00000000..7fce53f5
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_scene_hd.cpp
+@@ -0,0 +1,593 @@
++/* Dig Remaster - the painted landscape behind the title menu, for the HD style.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING.
++ *
++ * Two paintings, cut into layers: sky with moon, land, what lies behind the ledge, the ledge with
++ * its crystals, floating rocks. The view sways a little, and what is near moves more. Everything
++ * that is alive between the layers is computed for every pixel of the display. */
++#define FORBIDDEN_SYMBOL_ALLOW_ALL
++#include "backends/graphics/opengl/remaster_scene_hd.h"
++
++#include "common/compression/deflate.h"
++#include "common/archive.h"
++#include "common/stream.h"
++#include "common/system.h"
++#include "common/textconsole.h"
++
++namespace OpenGL {
++
++GLuint remasterBuildProgram(const char *vertex, const char *fragment);
++
++static const char *const kQuad =
++	"#version 120\n"
++	"attribute vec2 position;\n"
++	"varying vec2 uv;\n"
++	"void main() { uv = position * vec2(0.5, -0.5) + 0.5; gl_Position = vec4(position, 0.0, 1.0); }\n";
++
++static const char *const kPresent =
++	"#version 120\n"
++	"varying vec2 uv;\n"
++	"uniform sampler2D tex;\n"
++	"void main() { gl_FragColor = vec4(texture2D(tex, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0); }\n";
++
++static const char *const kScene = R"GLSL(#version 120
++varying vec2 uv;
++uniform sampler2D land, behind, masks, rocks, noise;
++uniform vec2 view;              // how much of the painting is seen: its pixels across and down
++uniform float t;                // seconds
++uniform vec4 rockAt[8];         // middle, half the size, in pixels of the painting
++uniform vec4 rockIn[8];         // the same in the atlas, 0..1
++uniform vec4 rockLook[8];       // cosine, sine, haze, rim
++uniform int numRocks;
++uniform vec4 meteor[3];         // head, way
++uniform vec3 meteorOn;
++uniform vec3 storm;             // two storms and the shape of the bolt
++const vec2 SIZE = vec2(2048.0, 1152.0);
++const float TAU = 6.28318530718;
++
++float sat(float v) { return clamp(v, 0.0, 1.0); }
++float cloud(vec2 p) { return texture2D(noise, p / vec2(512.0, 256.0)).r; }
++float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
++vec4 mask(vec2 p) { return texture2D(masks, p / SIZE); }  // river, sky, ledge, crystals
++// Two tones and a soft step between them, as gouache would have it.
++float gouache(float v, float n) { float s = v * n, f = fract(s); return (floor(s) + smoothstep(0.30, 0.70, f)) / n; }
++
++// One spark in every field of a grid that drifts. x, y: how it drifts, z: how large a field is
++float sparks(vec2 p, vec3 way, float seed, float size, out float id) {
++	vec2 q = p - way.xy * t, c = floor(q / way.z);
++	float s = 0.0; id = 0.0;
++	for (int k = 0; k < 4; k++) {
++		vec2 n = c + vec2(k == 1 || k == 3 ? 1.0 : 0.0, k > 1 ? 1.0 : 0.0) - 0.5 + step(0.5, fract(q / way.z)) - 0.5;
++		vec2 f = floor(n + 0.5);
++		float a = hash(f + seed);
++		vec2 at = (f + 0.5 + 0.34 * vec2(sin(t * (0.5 + a) + a * 40.0), cos(t * (0.4 + 0.7 * a) + a * 70.0))) * way.z;
++		float d = length(q - at), v = exp(-d * d / (size * size * (0.4 + a))) * (0.35 + 0.65 * sin(t * (1.5 + 3.0 * a) + a * 90.0));
++		if (v > s) { s = v; id = a; }
++	}
++	return max(s, 0.0);
++}
++
++float segment(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * sat(dot(p - a, d) / dot(d, d))); }
++
++void main() {
++	// The painting keeps to the right border; a wide display sees more night at the left.
++	vec2 p = vec2(SIZE.x - 12.0 - (1.0 - uv.x) * view.x, 6.0 + uv.y * view.y);
++	float sway = sin(t * 0.157) + 0.35 * sin(t * 0.402 + 1.0), lift = sin(t * 0.211 + 0.6);
++	float depth = smoothstep(500.0, 1150.0, p.y);
++	vec2 q = p + vec2(sway * (1.0 + 6.0 * depth), lift * 1.5 * depth);  // the land
++	vec2 g = p + vec2(sway * 11.0, lift * 3.5);                         // the ledge
++	float front = g.x > 1120.0 ? mask(g).b : 0.0;
++	vec4 m = mask(q);
++	float sky = m.g;
++	float far = 1.0 - smoothstep(140.0, 780.0, p.x);                    // the dark side
++
++	// The haze of light in the sky drifts through itself.
++	vec2 s = q;
++	float band = smoothstep(480.0, 640.0, q.x) * (1.0 - smoothstep(1180.0, 1320.0, q.x)) * smoothstep(40.0, 100.0, q.y) * (1.0 - smoothstep(270.0, 330.0, q.y));
++	vec3 col;
++	if (band > 0.0) {
++		vec2 flow = vec2(26.0, 9.0) * (vec2(cloud(q * 0.45 + 40.0), cloud(q.yx * 0.5 + 90.0)) - 0.35) * band;
++		float a = fract(t * 0.045), b = fract(t * 0.045 + 0.5);
++		vec3 c0 = texture2D(land, (q - flow * (a - 0.5) * 2.0) / SIZE).rgb, c1 = texture2D(land, (q - flow * (b - 0.5) * 2.0) / SIZE).rgb;
++		col = mix(c0, c1, abs(a - 0.5) * 2.0);
++		float n = cloud(q * vec2(0.55, 0.8) + vec2(t * 2.2, 0.0)) * 0.6 + cloud(q * vec2(1.1, 1.5) - vec2(t * 1.6, t)) * 0.4;
++		col += gouache(sat((n - 0.52) * 2.6), 4.0) * band * vec3(0.20, 0.08, 0.27);
++	} else {
++		col = texture2D(land, q / SIZE).rgb;
++	}
++	float light = dot(col, vec3(0.30, 0.55, 0.15));
++
++	if (sky > 0.002) {
++		vec3 c = col;
++		vec2 mo = q - vec2(1585.0, 372.0);
++		float md = length(mo), moon = 1.0 - smoothstep(248.0, 252.0, md);
++		// Stars, the brighter ones with a cross.
++		float night = (1.0 - smoothstep(0.10, 0.26, light)) * (1.0 - smoothstep(300.0, 470.0, p.y)) * (1.0 - moon);
++		if (night > 0.0)
++			for (int k = 0; k < 2; k++) {
++				float w = k == 0 ? 34.0 : 92.0;
++				vec2 f = floor(p / w);
++				float a = hash(f + float(k) * 17.0), b = hash(f + 5.3 + float(k));
++				if (a < 0.62) continue;
++				vec2 d = p - (f + 0.2 + 0.6 * vec2(b, fract(b * 57.0))) * w;
++				float tw = 0.45 + 0.55 * sin(t * (0.6 + 2.6 * b) + b * 60.0), r = k == 0 ? 0.75 : 1.25;
++				float v = exp(-dot(d, d) / (r * r));
++				if (k == 1) v += 0.55 * tw * (exp(-abs(d.x) * 1.8 - abs(d.y) * 0.20) + exp(-abs(d.y) * 1.8 - abs(d.x) * 0.20)) * step(0.80, a);
++				c += v * (0.35 + 0.65 * tw) * night * (k == 0 ? 0.65 : 0.95) * mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.86, 0.72), fract(a * 31.0));
++			}
++		// An aurora over the dark side.
++		if (p.x < 1150.0 && p.y < 440.0)
++			for (int k = 0; k < 2; k++) {
++				float n = float(k), base = 235.0 + n * 90.0 + 62.0 * sin(p.x * 0.0042 + t * 0.10 + n * 2.0) + 22.0 * sin(p.x * 0.0105 - t * 0.17 + n);
++				float ray = cloud(vec2(p.x * 0.42 + n * 200.0 + t * (k == 0 ? 3.4 : -2.8), n * 90.0 + t * 0.9)), fine = cloud(vec2(p.x * 1.5 - t * 7.0, 20.0 + n * 60.0));
++				float up = (base - p.y) / (80.0 + 130.0 * ray), v = (up < 0.0 ? exp(up * 9.0) : exp(-up * 1.7)) * sat((ray - 0.25) * 1.7) * (0.72 + 0.4 * fine);
++				v *= (1.0 - smoothstep(640.0, 1150.0, p.x)) * (0.75 + 0.25 * sin(t * 0.31 + n * 2.4));
++				c += v * 0.95 * mix(vec3(0.10, 0.62, 0.50), vec3(0.42, 0.18, 0.62), sat(up * 0.62));
++			}
++		// The moon breathes light into the air.
++		float breath = 0.82 + 0.18 * sin(t * 0.42);
++		if (moon < 1.0) c += exp(-max(md - 250.0, 0.0) / 95.0) * 0.20 * breath * vec3(1.0, 0.45, 0.20) * (1.0 - moon);
++		c += moon * (0.035 + 0.03 * sin(t * 0.42 - md * 0.012)) * vec3(1.0, 0.62, 0.25);
++		// Shooting stars.
++		for (int k = 0; k < 3; k++) {
++			float on = k == 0 ? meteorOn.x : k == 1 ? meteorOn.y : meteorOn.z;
++			if (on <= 0.0) continue;
++			vec2 d = p - meteor[k].xy, w = normalize(meteor[k].zw);
++			float along = -dot(d, w), off = abs(d.x * w.y - d.y * w.x);
++			if (along > -4.0) c += on * exp(-max(along, 0.0) / 85.0) * exp(-off * off / (1.1 + 1.6 * exp(-along * 0.05))) * mix(vec3(1.0, 0.62, 0.45), vec3(1.0), exp(-along / 30.0)) * (1.0 - moon);
++			c += on * exp(-dot(d, d) / 60.0) * vec3(0.7, 0.6, 0.6);
++		}
++		// Long flat clouds pass, dark with a burning lower edge.
++		float low = smoothstep(300.0, 400.0, p.y) * (1.0 - smoothstep(486.0, 512.0, p.y));
++		if (low > 0.0) {
++			vec2 w = vec2(q.x * 0.16 + t * 1.5, q.y * 1.45);
++			float n = cloud(w) * 0.62 + cloud(w * vec2(2.3, 1.7) + vec2(t * 0.6, 60.0)) * 0.38, under = cloud(w + vec2(0.0, 7.0)) * 0.62 + cloud((w + vec2(0.0, 7.0)) * vec2(2.3, 1.7) + vec2(t * 0.6, 60.0)) * 0.38;
++			float v = smoothstep(0.575, 0.60, n) * low, rim = v * (1.0 - smoothstep(0.565, 0.60, under));
++			float day = smoothstep(350.0, 1100.0, p.x);
++			c = mix(c, mix(vec3(0.07, 0.06, 0.20), vec3(0.42, 0.13, 0.27), day), v * 0.85);
++			c = mix(c, mix(vec3(0.30, 0.14, 0.26), vec3(0.98, 0.50, 0.20), day), rim * 0.75);
++		}
++		// A storm behind the horizon.
++		for (int k = 0; k < 2; k++) {
++			float v = k == 0 ? storm.x : storm.y;
++			if (v <= 0.0) continue;
++			vec2 d = (p - vec2(k == 0 ? 985.0 : 1275.0, 470.0)) / vec2(270.0, 105.0);
++			c += v * exp(-dot(d, d)) * (0.35 + 0.9 * cloud(p * vec2(0.5, 1.2))) * vec3(0.52, 0.48, 0.92);
++			float x = (k == 0 ? 985.0 : 1275.0), z = floor(storm.z);
++			if (v > 0.55 && abs(p.x - x) < 120.0 && p.y > 330.0) {
++				float bend = (cloud(vec2(p.y * 0.55 + z * 37.0, z * 11.0)) - 0.5) * 95.0 + (cloud(vec2(p.y * 3.1, z * 23.0)) - 0.5) * 26.0;
++				float off = abs(p.x - x - bend);
++				c += v * (exp(-off * off / 2.0) + 0.35 * exp(-off / 9.0)) * vec3(0.80, 0.78, 1.0) * smoothstep(330.0, 350.0, p.y);
++			}
++		}
++		// A flock crosses the moon.
++		vec2 lead = vec2(2150.0 - mod(t * 26.0, 1700.0), 300.0 + 26.0 * sin(t * 0.13));
++		if (abs(p.x - lead.x - 75.0) < 130.0 && abs(p.y - lead.y - 20.0) < 90.0)
++			for (int k = 0; k < 7; k++) {
++				float n = float(k);
++				vec2 b = p - lead - vec2(n * 21.0 + 6.0 * sin(n * 5.0), (k / 2 * 2 == k ? 1.0 : -1.0) * n * 5.5 + 5.0 * sin(t * 0.7 + n));
++				float beat = sin(t * (6.2 + 0.5 * sin(n * 9.0)) + n * 1.7), size = 7.5 + 1.5 * sin(n * 3.0);
++				b.x = abs(b.x);
++				float d = min(segment(b, vec2(0.0), vec2(size * 0.5, -size * 0.38 * beat)), segment(b, vec2(size * 0.5, -size * 0.38 * beat), vec2(size, size * 0.12 - size * 0.42 * beat)));
++				c = mix(c, vec3(0.07, 0.03, 0.10), (1.0 - smoothstep(0.7, 1.7, d)) * smoothstep(620.0, 900.0, p.x));
++			}
++		col = mix(col, c, sky);
++	}
++	if (sky < 0.998 && front < 0.998) {
++		vec3 c = col;
++		// Mist lies in the canyons, between the rocks rather than on them.
++		float deep = smoothstep(505.0, 600.0, p.y), row = q.y * 1.35;
++		float n = cloud(vec2(q.x * 0.30 + t * 2.1, row * 0.62)) * 0.50 + cloud(vec2(q.x * 0.62 - t * 2.9 + 60.0, row * 1.05 + 120.0)) * 0.32 + cloud(vec2(q.x * 1.3 + t * 3.6, row * 2.0 + 30.0)) * 0.18;
++		float v = gouache(sat((n - 0.40) * 2.3), 5.0) * deep * (0.35 + 0.65 * smoothstep(0.06, 0.26, light)) * (1.0 - 0.8 * m.r);
++		vec3 fog = mix(mix(vec3(0.13, 0.12, 0.30), vec3(0.62, 0.36, 0.60), smoothstep(250.0, 1000.0, p.x)), vec3(0.88, 0.48, 0.42), (1.0 - smoothstep(510.0, 640.0, p.y)) * smoothstep(900.0, 1400.0, p.x));
++		c = mix(c, fog, v * 0.40);
++		// The river carries the light towards us.
++		if (m.r > 0.01) {
++			float w = 1.0 + 2.6 * smoothstep(540.0, 1000.0, q.y);
++			float a = cloud(vec2(q.x * 1.6 / w + 9.0 * sin(t * 0.3), q.y * 5.2 / w - t * 11.0 / w)), b = cloud(vec2(q.x * 2.7 / w - t * 2.0, q.y * 8.0 / w - t * 15.0 / w + 77.0));
++			float g1 = smoothstep(0.55, 0.62, a * 0.6 + b * 0.4), dark = smoothstep(0.42, 0.34, a * 0.5 + b * 0.5);
++			c = mix(c, c * vec3(0.86, 0.66, 0.62), dark * m.r * 0.8);
++			c += g1 * m.r * vec3(0.24, 0.26, 0.16);
++		}
++		// Lightning reaches the land.
++		c += (storm.x * exp(-abs(p.x - 985.0) / 420.0) + storm.y * exp(-abs(p.x - 1275.0) / 420.0)) * (vec3(0.03, 0.03, 0.08) + c * vec3(0.55, 0.6, 1.0)) * (1.0 - smoothstep(500.0, 1000.0, p.y));
++		col = mix(c, col, sky);
++	}
++
++	// Rocks that float.
++	for (int k = 0; k < 8; k++) {
++		if (k >= numRocks) break;
++		vec2 d = p - rockAt[k].xy;
++		d = vec2(d.x * rockLook[k].x + d.y * rockLook[k].y, d.y * rockLook[k].x - d.x * rockLook[k].y) / rockAt[k].zw;
++		if (abs(d.x) >= 1.0 || abs(d.y) >= 1.0) continue;
++		vec4 r = texture2D(rocks, rockIn[k].xy + d * rockIn[k].zw);
++		if (r.a < 0.004) continue;
++		vec3 c = r.rgb / r.a;
++		c = mix(c * vec3(0.80, 0.62, 0.86), mix(vec3(0.20, 0.09, 0.32), vec3(0.62, 0.22, 0.36), smoothstep(80.0, 430.0, p.y)), rockLook[k].z);
++		c += (storm.x + storm.y) * 0.10 * vec3(0.6, 0.6, 1.0);
++		col = mix(col, c, r.a);
++	}
++
++	// Behind the ledge is what the painting does not show, where the ledge has swayed aside.
++	if (p.x > 1100.0 && m.b > 0.02) col = mix(col, texture2D(behind, q / SIZE).rgb, smoothstep(0.02, 0.35, m.b));
++	if (g.x > 1120.0 && front > 0.0) {
++		vec3 c = texture2D(land, g / SIZE).rgb;
++		vec4 gm = mask(g);
++		float pulse = 0.60 + 0.24 * sin(t * 1.05) + 0.16 * sin(t * 0.63 + 1.0), l = dot(c, vec3(0.33));
++		for (int k = 0; k < 4; k++) {
++			vec4 e = k == 0 ? vec4(1948.0, 660.0, 1.0, 175.0) : k == 1 ? vec4(1888.0, 715.0, 0.6, 105.0) : k == 2 ? vec4(2004.0, 775.0, 0.6, 105.0) : vec4(1925.0, 745.0, 0.4, 80.0);
++			vec2 d = (g - e.xy) * vec2(1.0, 1.15);
++			float own = pulse * (0.82 + 0.18 * sin(t * (0.9 + 0.3 * float(k)) + float(k) * 2.0));
++			c += exp(-dot(d, d) / (e.w * e.w)) * e.z * own * (vec3(0.01, 0.07, 0.035) + l * vec3(0.25, 0.95, 0.45));
++		}
++		// Light runs through the crystals.
++		float run = pow(0.5 + 0.5 * sin((g.x * 0.6 + g.y) * 0.035 - t * 1.5), 14.0);
++		c += gm.a * (run * vec3(0.38, 0.42, 0.34) + (pulse - 0.6) * vec3(0.10, 0.30, 0.16));
++		c += (storm.y) * 0.05 * vec3(0.5, 0.5, 1.0) * l * 4.0;
++		col = mix(col, c, front);
++	}
++	// Rays climb out of the large crystal.
++	{
++		vec2 d = g - vec2(1948.0, 720.0);
++		if (d.y < 60.0 && d.y > -520.0 && abs(d.x) < 330.0) {
++			float an = d.x / (150.0 - d.y), ray = cloud(vec2(an * 190.0 + t * 2.4, 33.0)) * 0.6 + cloud(vec2(an * 330.0 - t * 3.4, 90.0)) * 0.4;
++			float v = sat((ray - 0.44) * 2.6) * exp(d.y / 170.0) * sat(1.0 - abs(an) * 1.7) * (1.0 - smoothstep(0.0, 60.0, d.y)) * (0.75 + 0.25 * sin(t * 1.05));
++			col += v * vec3(0.10, 0.40, 0.22);
++		}
++	}
++	// Sparks from the crystals, and embers in the air.
++	float id;
++	if (p.x > 1640.0 && p.y > 260.0) {
++		vec2 d = (p - vec2(1945.0, 640.0)) / vec2(210.0, 270.0);
++		float room = exp(-dot(d, d) * 1.6);
++		if (room > 0.02) col += (sparks(g, vec3(-3.0, -27.0, 46.0), 3.0, 1.5, id) * 1.1 + 0.8 * sparks(g, vec3(5.0, -17.0, 31.0), 8.0, 1.0, id)) * room * vec3(0.55, 1.0, 0.68);
++	}
++	float air = 0.30 + 0.70 * smoothstep(620.0, 1100.0, p.x);
++	air *= smoothstep(120.0, 520.0, p.y);
++	if (air > 0.0) {
++		float a = sparks(p + vec2(sway * 9.0, 0.0), vec3(13.0, -21.0, 118.0), 21.0, 1.35, id) + 0.8 * sparks(p + vec2(sway * 20.0, 0.0), vec3(24.0, -34.0, 236.0), 33.0, 2.3, id);
++		col += a * air * vec3(1.0, 0.62, 0.32) * 0.85;
++	}
++
++	// The letters stand on the dark side.
++	float x = uv.x;
++	col *= 0.34 + 0.66 * smoothstep(0.04, 0.50, x);
++	col += (hash(gl_FragCoord.xy + fract(t) * 60.0) - 0.5) * 0.012; // no bands in the dark
++	gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
++}
++)GLSL";
++
++// ---- The paintings ---------------------------------------------------------------------------
++
++static bool unpack(Common::SeekableReadStream &f, uint size, Common::Array<byte> &out) {
++	const int packed = f.readSint32LE();
++	if (packed <= 0 || packed > 8000000 || f.err())
++		return false;
++	Common::Array<byte> in(packed);
++	out.resize(size);
++	unsigned long got = size;
++	return f.read(in.begin(), packed) == (uint32)packed && Common::inflateZlib(out.begin(), &got, in.begin(), packed) && got == size;
++}
++
++/** Cosine blocks of eight by eight, all first coefficients of a plane, then all second ones, and so on. */
++static const byte *readPlane(const byte *in, int w, int h, float q0, Common::Array<byte> &out) {
++	const int bw = (w + 7) / 8, bh = (h + 7) / 8, n = bw * bh;
++	static float wave[8][8];
++	if (!wave[0][0])
++		for (int u = 0; u < 8; u++)
++			for (int x = 0; x < 8; x++)
++				wave[u][x] = cosf((2 * x + 1) * u * (float)M_PI / 16) * (u ? 0.5f : 0.353553391f);
++	int order[64], at = 0;
++	for (int s = 0; s < 15; s++)
++		for (int k = 0; k < 8; k++) {
++			const int u = (s & 1) ? k : s - k, v = s - u; // u: line, v: column
++			if (u >= 0 && u < 8 && v >= 0 && v < 8)
++				order[at++] = u * 8 + v;
++		}
++	const byte *hi = in + n * 64;
++	out.resize(w * h);
++	Common::Array<int> dc(n);
++	for (int i = 0; i < n; i++) {
++		const int d = (int16)(in[i] | hi[i] << 8);
++		dc[i] = d + (i % bw ? dc[i - 1] : i ? dc[i - bw] : 0);
++	}
++	for (int i = 0; i < n; i++) {
++		float c[64], r[64];
++		for (int k = 0; k < 64; k++) {
++			const int u = order[k] / 8, v = order[k] % 8;
++			c[order[k]] = (k ? (int16)(in[k * n + i] | hi[k * n + i] << 8) : dc[i]) * (k ? q0 * (1 + 0.42f * (u + v)) : q0);
++		}
++		for (int u = 0; u < 8; u++)
++			for (int x = 0; x < 8; x++) {
++				float s = 0;
++				for (int v = 0; v < 8; v++)
++					s += c[u * 8 + v] * wave[v][x];
++				r[u * 8 + x] = s;
++			}
++		const int bx = i % bw * 8, by = i / bw * 8;
++		for (int x = 0; x < 8 && bx + x < w; x++)
++			for (int y = 0; y < 8 && by + y < h; y++) {
++				float s = 128.5f;
++				for (int u = 0; u < 8; u++)
++					s += r[u * 8 + x] * wave[u][y];
++				out[(by + y) * w + bx + x] = (byte)CLIP(s, 0.0f, 255.0f);
++			}
++	}
++	return in + n * 128;
++}
++
++static bool readPainting(Common::SeekableReadStream &f, Common::Array<byte> &rgba, int &w, int &h) {
++	w = f.readSint32LE();
++	h = f.readSint32LE();
++	const float q = f.readFloatLE();
++	if (w < 8 || h < 8 || w > 4096 || h > 4096)
++		return false;
++	const int cw = w / 2, ch = h / 2, whole = ((w + 7) / 8) * ((h + 7) / 8) * 128, half = ((cw + 7) / 8) * ((ch + 7) / 8) * 128;
++	Common::Array<byte> raw, y, r, b;
++	if (!unpack(f, whole + 2 * half, raw))
++		return false;
++	const byte *in = readPlane(raw.begin(), w, h, q, y);
++	in = readPlane(in, cw, ch, q * 1.5f, r);
++	readPlane(in, cw, ch, q * 1.5f, b);
++	rgba.resize(w * h * 4);
++	for (int j = 0; j < h; j++) {
++		const float fy = CLIP(j * 0.5f - 0.25f, 0.0f, ch - 1.001f);
++		const int y0 = (int)fy;
++		const float v = fy - y0;
++		for (int i = 0; i < w; i++) {
++			const float fx = CLIP(i * 0.5f - 0.25f, 0.0f, cw - 1.001f);
++			const int x0 = (int)fx, at = y0 * cw + x0;
++			const float u = fx - x0;
++			#define SOFT(p) (((p)[at] * (1 - u) + (p)[at + 1] * u) * (1 - v) + ((p)[at + cw] * (1 - u) + (p)[at + cw + 1] * u) * v - 128)
++			const float cr = SOFT(r), cb = SOFT(b), l = y[j * w + i];
++			#undef SOFT
++			byte *o = &rgba[(j * w + i) * 4];
++			o[0] = (byte)CLIP(l + 1.403f * cr + 0.5f, 0.0f, 255.0f);
++			o[1] = (byte)CLIP(l - 0.714f * cr - 0.344f * cb + 0.5f, 0.0f, 255.0f);
++			o[2] = (byte)CLIP(l + 1.773f * cb + 0.5f, 0.0f, 255.0f);
++			o[3] = 255;
++		}
++	}
++	return true;
++}
++
++static bool readGray(Common::SeekableReadStream &f, Common::Array<byte> &out, int &w, int &h) {
++	w = f.readSint32LE();
++	h = f.readSint32LE();
++	if (w < 1 || h < 1 || w > 4096 || h > 4096 || !unpack(f, w * h, out))
++		return false;
++	for (int y = 0; y < h; y++)
++		for (int x = 1; x < w; x++)
++			out[y * w + x] += out[y * w + x - 1];
++	return true;
++}
++
++void RemasterSceneHD::texture(int which, int w, int h, const byte *data, bool repeat) {
++	glActiveTexture(GL_TEXTURE0 + which);
++	if (!_tex[which])
++		glGenTextures(1, &_tex[which]);
++	glBindTexture(GL_TEXTURE_2D, _tex[which]);
++	glPixelStorei(GL_UNPACK_ALIGNMENT, repeat ? 1 : 4);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, which == kTexRocks ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
++	if (repeat)
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, w, h, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, data);
++	else
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
++	if (which == kTexRocks)
++		glGenerateMipmap(GL_TEXTURE_2D);
++}
++
++static uint32 scramble(uint32 a, uint32 b, uint32 c) {
++	uint32 h = a * 374761393u + b * 668265263u + c * 2246822519u;
++	h = (h ^ (h >> 13)) * 1274126177u;
++	return h ^ (h >> 16);
++}
++static float rnd(int a, int b) { return (scramble(a, b, 91) & 0xffff) / 65536.0f; }
++
++bool RemasterSceneHD::setup() {
++	if (_program)
++		return true;
++	if (_failed)
++		return false;
++	_failed = true;
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("menuhd.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'M', 'H')) {
++		warning("Remaster: menuhd.dat is missing");
++		return false;
++	}
++	_numRocks = f->readSint32LE();
++	if (_numRocks < 0 || _numRocks > kRocks)
++		return false;
++	for (int i = 0; i < _numRocks; i++)
++		for (int k = 0; k < 4; k++)
++			_rect[i][k] = f->readSint32LE();
++	Common::Array<byte> land, back, ledge, sky, river, crystal, rocks, cover;
++	int w, h, bw, bh, x, y, cw, ch;
++	if (!readPainting(*f, land, w, h) || !readPainting(*f, back, bw, bh) || !readGray(*f, ledge, x, y) || x != w || y != h || !readGray(*f, sky, x, y) || x != w || y != h
++			|| !readGray(*f, river, x, y) || x != w || y != h || !readGray(*f, crystal, cw, ch) || cw * 2 != w || ch * 2 != h
++			|| !readPainting(*f, rocks, _atlasW, _atlasH) || !readGray(*f, cover, x, y) || x != _atlasW || y != _atlasH) {
++		warning("Remaster: menuhd.dat is damaged");
++		return false;
++	}
++	_program = remasterBuildProgram(kQuad, kScene);
++	_present = remasterBuildProgram(kQuad, kPresent);
++	if (!_program || !_present) {
++		release(true);
++		_failed = true;
++		return false;
++	}
++	static const char *const names[kTexCount] = { "land", "behind", "masks", "rocks", "noise" };
++	glUseProgram(_program);
++	for (int i = 0; i < kTexCount; i++)
++		glUniform1i(glGetUniformLocation(_program, names[i]), i);
++	glUseProgram(_present);
++	glUniform1i(glGetUniformLocation(_present, "tex"), 0);
++	texture(kTexLand, w, h, land.begin(), false);
++	texture(kTexBehind, bw, bh, back.begin(), false);
++	for (int i = 0; i < w * h; i++) {
++		byte *o = &land[i * 4];
++		o[0] = river[i];
++		o[1] = sky[i];
++		o[2] = ledge[i];
++		o[3] = crystal[(i / w / 2) * cw + (i % w) / 2];
++	}
++	texture(kTexMasks, w, h, land.begin(), false);
++	for (int i = 0; i < _atlasW * _atlasH; i++) // the colours are multiplied with the cover already
++		rocks[i * 4 + 3] = cover[i];
++	texture(kTexRocks, _atlasW, _atlasH, rocks.begin(), false);
++	// Clouds that repeat at the borders.
++	Common::Array<byte> noise(512 * 256);
++	for (int j = 0; j < 256; j++)
++		for (int i = 0; i < 512; i++) {
++			float v = 0, a = 0.5f;
++			for (int o = 0, p = 8; o < 5; o++, p *= 2, a *= 0.5f) {
++				const float fx = i * p / 512.0f, fy = j * (p / 2) / 256.0f;
++				const int ix = (int)fx, iy = (int)fy, q = p / 2;
++				float s = fx - ix, t = fy - iy;
++				s = s * s * (3 - 2 * s);
++				t = t * t * (3 - 2 * t);
++				#define CORNER(k, l) ((scramble((ix + k) % p, (iy + l) % q, o) & 0xffff) / 65535.0f)
++				v += a * ((CORNER(0, 0) * (1 - s) + CORNER(1, 0) * s) * (1 - t) + (CORNER(0, 1) * (1 - s) + CORNER(1, 1) * s) * t);
++				#undef CORNER
++			}
++			noise[j * 512 + i] = (byte)(CLIP((v - 0.2f) / 0.56f, 0.0f, 1.0f) * 255 + 0.5f);
++		}
++	texture(kTexNoise, 512, 256, noise.begin(), true);
++	_failed = false;
++	_last = 0;
++	return true;
++}
++
++void RemasterSceneHD::release(bool contextStillValid) {
++	if (contextStillValid) {
++		if (_program)
++			glDeleteProgram(_program);
++		if (_present)
++			glDeleteProgram(_present);
++		if (_fbo) {
++			glDeleteFramebuffers(1, &_fbo);
++			glDeleteTextures(1, &_target);
++		}
++		for (int i = 0; i < kTexCount; i++)
++			if (_tex[i])
++				glDeleteTextures(1, &_tex[i]);
++	}
++	_program = _present = _fbo = _target = 0;
++	memset(_tex, 0, sizeof(_tex));
++	_w = _h = 0;
++}
++
++/** One flash of lightning: two short pulses, then a slow end. */
++static float strike(float t, float at) {
++	const float k = (t - at) / 1.3f;
++	if (k < 0 || k > 1)
++		return 0;
++	return k < 0.10f ? 1.0f : k < 0.18f ? 0.25f : k < 0.28f ? 0.9f : 0.9f * (1 - (k - 0.28f) / 0.72f) * (1 - (k - 0.28f) / 0.72f);
++}
++
++bool RemasterSceneHD::draw(int windowW, int windowH) {
++	if (!setup())
++		return false;
++	// Without a graphics card a smaller picture has to do.
++	const uint32 now = g_system->getMillis(true);
++	if (_last && now - _last < 1500) {
++		_took += (now - _last - _took) * 0.15f;
++		if (++_measured > 16 && _took > 42 && _scale > 0.4f) {
++			_scale *= _took > 90 ? 0.5f : 0.7f;
++			_measured = 0;
++			_took = 20;
++		}
++	}
++	_last = now;
++	const int w = MAX(320, (int)(windowW * _scale)), h = MAX(180, (int)(windowH * _scale));
++	GLint viewport[4], old = 0;
++	glGetIntegerv(GL_VIEWPORT, viewport);
++	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &old);
++	const bool direct = w == windowW && h == windowH;
++	if (!direct) {
++		if (!_fbo) {
++			glGenFramebuffers(1, &_fbo);
++			glGenTextures(1, &_target);
++		}
++		if (_w != w || _h != h) {
++			_w = w;
++			_h = h;
++			glActiveTexture(GL_TEXTURE0);
++			glBindTexture(GL_TEXTURE_2D, _target);
++			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++			glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
++			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _target, 0);
++		}
++		glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
++		glViewport(0, 0, w, h);
++	}
++	for (int i = 0; i < kTexCount; i++) {
++		glActiveTexture(GL_TEXTURE0 + i);
++		glBindTexture(GL_TEXTURE_2D, _tex[i]);
++	}
++	const float t = (now % 1800000) * 0.001f, tau = 6.28318530718f;
++	const float sway = sinf(t * 0.157f) + 0.35f * sinf(t * 0.402f + 1.0f);
++	// Where each rock is, how large, how hazy, how near.
++	static const float kPlace[kRocks][5] = { { 1030, 236, 0.60f, 0.18f, 8 }, { 1262, 96, 0.52f, 0.42f, 4 }, { 1905, 150, 0.62f, 0.22f, 7 }, { 1214, 398, 0.40f, 0.40f, 4.5f },
++		{ 948, 352, 0.36f, 0.34f, 5 }, { 1300, 300, 0.42f, 0.50f, 3 }, { 1176, 262, 0.42f, 0.34f, 5 }, { 0, 0, 0, 0, 0 } };
++	GLfloat at[kRocks * 4], in[kRocks * 4], look[kRocks * 4], way[12], on[3];
++	for (int i = 0; i < _numRocks; i++) {
++		const float a = rnd(i, 1) * tau, b = rnd(i, 2) * tau, turn = 0.022f * sinf(t * (0.19f + 0.09f * rnd(i, 3)) + b), size = kPlace[i][2];
++		at[i * 4] = kPlace[i][0] - sway * kPlace[i][4] + 5 * sinf(t * (0.17f + 0.1f * rnd(i, 4)) + a);
++		at[i * 4 + 1] = kPlace[i][1] + (4 + 8 * size) * sinf(t * (0.31f + 0.16f * rnd(i, 5)) + b);
++		at[i * 4 + 2] = _rect[i][2] * 0.5f * size;
++		at[i * 4 + 3] = _rect[i][3] * 0.5f * size;
++		in[i * 4] = (_rect[i][0] + _rect[i][2] * 0.5f) / _atlasW;
++		in[i * 4 + 1] = (_rect[i][1] + _rect[i][3] * 0.5f) / _atlasH;
++		in[i * 4 + 2] = _rect[i][2] * 0.5f / _atlasW;
++		in[i * 4 + 3] = _rect[i][3] * 0.5f / _atlasH;
++		look[i * 4] = cosf(turn);
++		look[i * 4 + 1] = sinf(turn);
++		look[i * 4 + 2] = kPlace[i][3];
++		look[i * 4 + 3] = 0;
++	}
++	for (int i = 0; i < 3; i++) {
++		// Every few seconds one, always somewhere else.
++		const float every = 7.3f + 4.1f * i, k = t / every + i * 0.37f, e = (k - floorf(k)) * every;
++		const int n = (int)k * 3 + i;
++		const float dir = rnd(n, 11) > 0.5f ? 1.0f : -1.0f, speed = 520 + 380 * rnd(n, 12);
++		way[i * 4 + 2] = dir;
++		way[i * 4 + 3] = 0.25f + 0.5f * rnd(n, 13);
++		way[i * 4] = 180 + 1100 * rnd(n, 14) + dir * speed * e;
++		way[i * 4 + 1] = 20 + 150 * rnd(n, 15) + way[i * 4 + 3] * speed * e;
++		on[i] = e > 1.1f ? 0.0f : CLIP(e * 7, 0.0f, 1.0f) * CLIP((1.1f - e) * 2.2f, 0.0f, 1.0f) * (0.55f + 0.45f * rnd(n, 16));
++	}
++	const float cycle = 23.0f, c = t / cycle, s = (c - floorf(c)) * cycle;
++	glUseProgram(_program);
++	const float viewH = 1140, viewW = viewH * windowW / windowH;
++	glUniform2f(glGetUniformLocation(_program, "view"), viewW, viewH);
++	glUniform1f(glGetUniformLocation(_program, "t"), t);
++	glUniform4fv(glGetUniformLocation(_program, "rockAt"), _numRocks, at);
++	glUniform4fv(glGetUniformLocation(_program, "rockIn"), _numRocks, in);
++	glUniform4fv(glGetUniformLocation(_program, "rockLook"), _numRocks, look);
++	glUniform1i(glGetUniformLocation(_program, "numRocks"), _numRocks);
++	glUniform4fv(glGetUniformLocation(_program, "meteor"), 3, way);
++	glUniform3f(glGetUniformLocation(_program, "meteorOn"), on[0], on[1], on[2]);
++	glUniform3f(glGetUniformLocation(_program, "storm"), strike(s, 5) + 0.7f * strike(s, 5.7f), strike(s, 16.5f), (int)(t * 11) % 97 + 0.5f);
++	glDisable(GL_BLEND);
++	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++	if (!direct) {
++		glBindFramebuffer(GL_FRAMEBUFFER, old);
++		glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
++		glActiveTexture(GL_TEXTURE0);
++		glBindTexture(GL_TEXTURE_2D, _target);
++		glUseProgram(_present);
++		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++	}
++	glActiveTexture(GL_TEXTURE0);
++	glEnable(GL_BLEND);
++	return true;
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_scene_hd.h b/backends/graphics/opengl/remaster_scene_hd.h
+new file mode 100644
+index 00000000..01b8a99c
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_scene_hd.h
+@@ -0,0 +1,34 @@
++/* Dig Remaster - the painted landscape behind the title menu, for the HD style.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_SCENE_HD_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_SCENE_HD_H
++
++#include "common/array.h"
++#include "graphics/opengl/system_headers.h"
++
++namespace OpenGL {
++
++class RemasterSceneHD {
++public:
++	/** Paint the whole window. Needs the bound quad of the HUD as attribute 0. False: no artwork. */
++	bool draw(int windowW, int windowH);
++	void release(bool contextStillValid);
++
++private:
++	enum { kTexLand, kTexBehind, kTexMasks, kTexRocks, kTexNoise, kTexCount };
++	enum { kRocks = 8 };
++	bool setup();
++	void texture(int which, int w, int h, const byte *data, bool repeat);
++
++	bool _failed = false;
++	GLuint _program = 0, _present = 0, _fbo = 0, _target = 0, _tex[kTexCount] = {};
++	int _rect[kRocks][4], _numRocks = 0, _atlasW = 1, _atlasH = 1;
++	int _w = 0, _h = 0;
++	uint32 _last = 0;
++	float _took = 0, _scale = 1;
++	int _measured = 0;
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/opengl/remaster_sides.cpp b/backends/graphics/opengl/remaster_sides.cpp
 new file mode 100644
 index 00000000..e8a83d21
@@ -37031,10 +37694,10 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..c6d4e24c 100644
+index 02a21d2f..b774b1f2 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,16 @@ ifdef USE_OPENGL
+@@ -196,6 +196,17 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
@@ -37042,6 +37705,7 @@ index 02a21d2f..c6d4e24c 100644
 +	graphics/opengl/remaster_nn.o \
 +	graphics/opengl/remaster_hud.o \
 +	graphics/opengl/remaster_scene.o \
++	graphics/opengl/remaster_scene_hd.o \
 +	graphics/opengl/remaster_light.o \
 +	graphics/opengl/remaster_sides.o \
 +	graphics/opengl/remaster_suits.o \

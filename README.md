@@ -30,6 +30,7 @@ Press **F9** in the game to switch between the two at any time.
 - The arm of the shuttle and the carrier for the tools are drawn anew, piece by piece, exactly where every picture of 1995 has them and seen from the same side. The shadow of the arm leaves the wall together with it.
 - A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, together with the place around them, and the close-ups of panels and riddles. With a graphics card it draws the neighbouring places ahead, so that they are ready when you come; computers without a graphics card use the small one.
 - Stone, sand, metal and roots have a surface now: a painted layer of brush strokes, cracks and dust lies on the old places, flat on the floor and upright on the walls, finer in the distance. No shape and no colour of the place changes.
+- The title has a landscape of its own in the HD style: painted for this project in the manner of the game, cut into layers and alive at the full resolution of the display. Clouds pass the moon, mist drifts through the canyon, the river glows, crystals breathe, rocks float. The other styles keep the one in pixels.
 - New pictures for everything you carry and for the topics of conversation, on a board of dark glass.
 - A tablet of today takes the place of the Pen Ultimate of 1995. Whoever you call is on camera, the same people as in the game, painted from the front, with lips that follow the sounds of the voice, brows that move and eyes that blink. Behind it lies the place where you stand, out of focus, and the hand that holds it is alive.
 - A living cursor in the style of the game: it opens over things, turns into a speech bubble over people and shows the way at exits.
@@ -123,7 +124,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.9.9, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.10, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
