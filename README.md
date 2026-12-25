@@ -7,14 +7,6 @@ An unofficial fan remaster of the 1995 LucasArts adventure for Windows 11 and Li
 HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hints, full gamepad support<br>and a New Game+ with new story.
 </p>
 
-<p align="center">
-<a href="../../raw/main/download/DigRemaster-windows.zip"><b>⬇ Windows 10 / 11</b></a> &nbsp;·&nbsp;
-<a href="../../raw/main/download/DigRemaster-linux.tar.xz"><b>⬇ Linux</b></a> &nbsp;·&nbsp;
-<a href="#new-game-memory-of-the-eye">New Game+</a> &nbsp;·&nbsp;
-<a href="#controls">Controls</a> &nbsp;·&nbsp;
-<a href="#build-it-yourself">Build it yourself</a>
-</p>
-
 > [!IMPORTANT]
 > You need your own copy of the game (CD version). Neither this repository nor the downloads contain its files.
 
