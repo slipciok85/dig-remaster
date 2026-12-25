@@ -34,8 +34,9 @@ Press **F9** in the game to switch between the two at any time.
 - Every person is a layer of the picture: two who pass each other or walk behind a plant stay whole. Light and shadow fall on them as on the place where they stand.
 - The creatures of the planet (the beast, the spider, birds, crabs, the native, the aliens) keep the drawing of 1995. It is redrawn while you play, four times as fine, in its own colours, with smooth outlines instead of steps.
 - The bridges of light can be seen as what they are, in every style: a whole walkway that glows and moves, and lights up whoever is on it. In 1995 there were only a few loose patches, and people and beasts seemed to walk on air. The spirits are made of light as well.
-- Portraits. In the HD style whoever speaks is shown beside the words: the crew and the Cocytans, painted as cels in the manner of the game, with open and shut mouths that follow the voice, and eyes that blink.
-- A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, and the close-ups of panels and riddles. It works in the background; computers without a graphics card use the small one.
+- Portraits. In the HD style a conversation stands in the upper corners, the one you play on the left and the other one on the right, with the words beside who says them. The crew, in helmets while it is in space, and the Cocytans are painted as cels in the manner of the game. Mouths follow every syllable, eyes blink, and who only listens stands in the shade.
+- The arm of the shuttle and the carrier for the tools are drawn anew, piece by piece, exactly where every picture of 1995 has them and seen from the same side.
+- A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, together with the place around them, and the close-ups of panels and riddles. With a graphics card it draws the neighbouring places ahead, so that they are ready when you come; computers without a graphics card use the small one.
 - Stone, sand, metal and roots have a surface now: a painted layer of brush strokes, cracks and dust lies on the old places, flat on the floor and upright on the walls, finer in the distance. No shape and no colour of the place changes.
 - New pictures for everything you carry and for the topics of conversation, on a board of dark glass.
 - A tablet of today takes the place of the Pen Ultimate of 1995. Whoever you call is on camera, the same people as in the game, painted from the front, with lips that follow the sounds of the voice, brows that move and eyes that blink. Behind it lies the place where you stand, out of focus, and the hand that holds it is alive.
@@ -50,7 +51,7 @@ Press **F9** in the game to switch between the two at any time.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. People walk out over the old edge of the picture instead of being cut in half there. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera, the movies, and the hand drawn characters, with pictures computed between those of 1995.
 - Movies, above all the dark ones, without the grain and the small squares of a palette of 256. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
-- With a graphics card a network draws the movies finer while they play. What stands still is the mean of several frames, so that the true shades come out, and nothing is sharpened.
+- With a graphics card a network draws the movies finer while they play. Fine lines are lifted a little, without halos.
 - The movies of 1995 are almost square. The middle way shows nearly all of them, with a frame chosen for each of their shots; narrow painted panels stand at the sides, stone and crystals of the planet or the flight deck of the shuttle, in the light of the movie. The whole 4:3 picture and full 16:9 are in the options.
 - Every frame of a movie comes at its own moment now, neither early nor late, and its sound with it.
 - Space has real stars, sharp and at different depths.
@@ -129,7 +130,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.9.3, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.9.4, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 

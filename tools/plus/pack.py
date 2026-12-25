@@ -27,12 +27,12 @@ for k in [611,613,615,618]+list(range(650,657))+list(range(660,691))+[691,692]:
     B[k]=open('/home/claude/work/plus/sfx4/%d.wav'%k,'rb').read()
 for k in list(range(700,713))+list(range(714,718)):
     B[k]=open('/home/claude/work/plus/sfx5/%d.wav'%k,'rb').read()
-for f in __import__('glob').glob('/home/claude/work/plus/sfx6/*.wav'): B[int(os.path.basename(f)[:-4])]=open(f,'rb').read() # animals, spirits, the sphere
+for f in __import__('glob').glob('/home/claude/work/plus/sfx[67]/*.wav'): B[int(os.path.basename(f)[:-4])]=open(f,'rb').read() # animals, spirits, the sphere
 for k in range(310,316): # the older portraits of the Cocytans, where the newer ones are missing
     f='/home/claude/work/plus/faces/%d.bin'%k
     if os.path.exists(f) and not os.path.exists('/home/claude/work/portraits/%d.bin'%(k+12)): B[k]=open(f,'rb').read()
-for k in range(316,332): # 328 and up: how the handheld computer sees the crew, tablet/make.py
-    f='/home/claude/work/%s/%d.bin'%('portraits' if k<328 else 'tablet',k)
+for k in range(316,335): # 328 to 331: how the handheld computer sees the crew, tablet/make.py
+    f='/home/claude/work/%s/%d.bin'%('portraits' if k<328 or k>331 else 'tablet',k)
     if os.path.exists(f): B[k]=open(f,'rb').read()
 from concurrent.futures import ThreadPoolExecutor
 def ogg(kv): # everything that sounds, as Ogg Vorbis

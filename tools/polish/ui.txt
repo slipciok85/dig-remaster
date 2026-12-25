@@ -453,9 +453,8 @@ A larger network draws the places, sharper than before. Needs a graphics card or
 New faces and fine bodies: they breathe, blink and speak with the voice. For the HD style only.|Nowe twarze i dokładne sylwetki: oddychają, mrugają i mówią zgodnie z głosem. Tylko w stylu HD.
 Cursor|Kursor
 The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.|Nowy kursor zmienia się zależnie od tego, co jest pod nim: rzeczy, ludzie, wyjścia. W innych stylach zostaje kursor z 1995 roku.
-Cursor and bag|Kursor i torba
-Small sounds when the cursor finds something, and when a thing is taken or put away.|Ciche dźwięki, gdy kursor coś znajdzie i gdy bierzesz lub odkładasz rzecz.
-Repainted|Od nowa
+Cursor, bag and menu|Kursor, torba i menu
+Small sounds when the cursor finds something, when a thing is taken or put away, and of this menu.|Ciche dźwięki, gdy kursor coś znajdzie, gdy bierzesz lub odkładasz rzecz, i w tym menu.
 Living|Żywy
 From 1995|Z 1995 roku
 Portraits|Portrety
@@ -468,3 +467,7 @@ No signal|Brak sygnału
 Connecting...|Łączenie...
 Bloom|Poświata świateł (bloom)
 Lava, the sun, lamps and crystals shine softly beyond their outlines. For the HD style, needs the light system.|Lawa, słońce, lampy i kryształy łagodnie świecą poza swój obrys. Dla stylu HD, wymaga systemu światła.
+Film grain|Ziarno filmowe
+A fine grain over the whole picture, as on film. It brings people and places closer together. For the HD style only.|Delikatne ziarno na całym obrazie, jak na taśmie filmowej. Lepiej łączy postacie z tłem. Tylko dla stylu HD.
+Previous page|Poprzednia strona
+Next page|Następna strona

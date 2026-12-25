@@ -1,6 +1,6 @@
 # icons.dat: the pictures of things, topics and medals. python3 pack.py out
 import cv2,sys,struct,zlib,numpy as np; from PIL import Image
-import os; os.chdir(os.path.dirname(os.path.abspath(__file__)))
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); os.chdir(os.path.dirname(os.path.abspath(__file__)))
 W,H=240,224; out=[]
 S={'a':(4,3,(619,620,621,628,629,630,631,632,637,643,651,635)),'b':(4,3,(633,634,636,652,678,892,691,657,658,659,660,648)),'c':(4,3,(639,640,641,642,647,649,662,663,664,680,666,672)),'d':(4,3,(667,864,851,668,682,683,684,685,686,694,695,665))}
 def fit(c,w,h,part):
@@ -37,6 +37,8 @@ g=b[...,1]-np.maximum(b[...,0],b[...,2]); al=np.clip(1-(g-14)/150,0,1); b[...,1]
 add(1300,Image.fromarray(np.clip(cv2.resize(b,(232,280),interpolation=cv2.INTER_AREA)+.5,0,255).astype(np.uint8),'RGBA'))
 import pickle # the handheld computer of the HD style, ../tablet/make.py
 for k,a in pickle.load(open('../tablet/tablet.pkl','rb')).items(): add(k,Image.fromarray(a,'RGBA'))
+import hourglass # 1350 its frame, 1351 and up the sand; what is transparent is multiplied already
+for n_,v in enumerate(hourglass.pictures()): add(1350+n_,Image.fromarray(v,'RGBA'))
 def tile(fn): # what is finer than a few pixels, so that it repeats without a seam
     g=cv2.imread(fn,0).astype(np.float32)[4:-4,4:-4]; g-=cv2.GaussianBlur(g,(0,0),22); n=600; k=88; g=g[40:40+n,300:300+n]; w=np.linspace(0,1,k)
     c=(w/np.sqrt(w*w+(1-w)**2)).astype(np.float32); d=((1-w)/np.sqrt(w*w+(1-w)**2)).astype(np.float32); m=n-k; a=g[:,:m].copy(); a[:,:k]=a[:,:k]*c+g[:,m:]*d; b=a[:m].copy(); b[:k]=b[:k]*c[:,None]+a[m:]*d[:,None]; assert b.shape==(512,512); return np.clip(128+b/b.std()*26,0,255)
