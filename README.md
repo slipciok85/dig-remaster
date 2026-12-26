@@ -18,6 +18,22 @@ HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hi
 
 Press **F9** in the game to switch between the two at any time.
 
+<table>
+<tr><td><img src="docs/compare-canyon.jpg" alt="Canyon, then and now"></td><td><img src="docs/compare-wreck.jpg" alt="Among the wrecks, then and now"></td></tr>
+<tr><td><img src="docs/compare-ship.jpg" alt="Old machine, then and now"></td><td><img src="docs/compare-arch.jpg" alt="Under the arches, then and now"></td></tr>
+<tr><td><img src="docs/compare-terrace.jpg" alt="Stone bridge, then and now"></td><td><img src="docs/compare-gate.jpg" alt="Gate above the sea, then and now"></td></tr>
+<tr><td><img src="docs/compare-light.jpg" alt="Hall of light, then and now"></td><td><img src="docs/compare-city.jpg" alt="City of glass, then and now"></td></tr>
+</table>
+
+Not only the places. The creatures are painted anew as well, picture by picture of every movement, and everybody who speaks has eight positions of the mouth, chosen by the sound of the voice.
+
+<img src="docs/creatures.jpg" width="100%" alt="Creatures of 1995 beside the painted ones of the remaster">
+
+<img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
+
+> [!NOTE]
+> These pictures show the coming version 2.12. The packages below are still 2.10, without the painted creatures and the new mouths.
+
 ## What is new
 
 **Picture**
