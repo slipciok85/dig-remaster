@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/menu.webp" width="100%" alt="The animated title menu of the remaster"></p>
+<p align="center"><img src="docs/menu.webp" width="100%" alt="The animated title menu of the REMAiSTER"></p>
 
-<h1 align="center">The Dig Remaster</h1>
+<h1 align="center">The Dig REMAiSTER</h1>
 
 <p align="center">
-An unofficial fan remaster of the 1995 LucasArts adventure for Windows 11 and Linux.<br>
+An unofficial fan REMAiSTER of the 1995 LucasArts adventure for Windows 11 and Linux.<br>
 HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hints, full gamepad support<br>and a New Game+ with new story.
 </p>
 
@@ -12,9 +12,9 @@ HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hi
 
 ## Then and now
 
-<img src="docs/comparison.jpg" width="100%" alt="The same place in the original and in the remaster">
+<img src="docs/comparison.jpg" width="100%" alt="The same place in the original and in the REMAiSTER">
 
-<p align="center">Left: 1995. Right: the remaster.</p>
+<p align="center">Left: 1995. Right: the REMAiSTER.</p>
 
 Press **F9** in the game to switch between the two at any time.
 
@@ -22,12 +22,13 @@ Press **F9** in the game to switch between the two at any time.
 <tr><td><img src="docs/compare-canyon.jpg" alt="Canyon, then and now"></td><td><img src="docs/compare-wreck.jpg" alt="Among the wrecks, then and now"></td></tr>
 <tr><td><img src="docs/compare-ship.jpg" alt="Old machine, then and now"></td><td><img src="docs/compare-arch.jpg" alt="Under the arches, then and now"></td></tr>
 <tr><td><img src="docs/compare-terrace.jpg" alt="Stone bridge, then and now"></td><td><img src="docs/compare-gate.jpg" alt="Gate above the sea, then and now"></td></tr>
-<tr><td><img src="docs/compare-light.jpg" alt="Hall of light, then and now"></td><td><img src="docs/compare-city.jpg" alt="City of glass, then and now"></td></tr>
+<tr><td><img src="docs/compare-light.jpg" alt="Hall of light, then and now"></td><td><img src="docs/compare-bridge.jpg" alt="Bridge of ice, then and now"></td></tr>
+<tr><td><img src="docs/compare-waterfall.jpg" alt="Waterfall, then and now"></td><td><img src="docs/compare-orbit.jpg" alt="The shuttle in orbit, then and now"></td></tr>
 </table>
 
 Not only the places. The creatures are painted anew as well, picture by picture of every movement, and everybody who speaks has eight positions of the mouth, chosen by the sound of the voice.
 
-<img src="docs/creatures.jpg" width="100%" alt="Creatures of 1995 beside the painted ones of the remaster">
+<img src="docs/creatures.jpg" width="100%" alt="Creatures of 1995 beside the painted ones of the REMAiSTER">
 
 <img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
 
@@ -87,7 +88,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 <tr><td><img src="docs/wide-shore.jpg" alt="Shore, wide to the edge of the display"></td><td><img src="docs/wide-lake.jpg" alt="Evening bay with real waves"></td></tr>
 <tr><td><img src="docs/canyon.jpg" alt="Canyon"></td><td><img src="docs/crystal.jpg" alt="Crystal cave"></td></tr>
 <tr><td><img src="docs/waterfall.jpg" alt="Waterfall"></td><td><img src="docs/cave.jpg" alt="Daylight falls into a cave"></td></tr>
-<tr><td><img src="docs/city.jpg" alt="City of glass"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
+<tr><td><img src="docs/nexus.jpg" alt="Below the great wall"></td><td><img src="docs/ship.jpg" alt="Old machine"></td></tr>
 <tr><td><img src="docs/garden.jpg" alt="The two of them among the vines"></td><td><img src="docs/truepixels.jpg" alt="The pixel art style"></td></tr>
 <tr><td><img src="docs/tablet.jpg" alt="The new tablet, with the faces of the crew"></td><td><img src="docs/lava.jpg" alt="Lava that lights up a cave"></td></tr>
 <tr><td><img src="docs/hotspots.jpg" alt="Names of everything you can use"></td><td><img src="docs/options.jpg" alt="Options for the sound"></td></tr>
