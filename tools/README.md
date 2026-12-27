@@ -17,3 +17,5 @@ Tools that made the data files. None of them contains anything from the game; th
 - `beasts/`: looks at the costumes of the creatures of your own copy; `cel.py` is the first version of how the game redraws them
 - `panels/`: the painted panels beside the movies, for `icons.dat`. The four pictures were made with ElevenLabs and are not kept here
 - `shuttle/`: the arm of the shuttle and the carrier, `arm.dat`. `cels` reads the pictures of both animations as your own copy shows them, `fit4` and `fit5` find the joints in each, `poses` smooths them, `pig3` turns the drawn carrier into a body seen from every side, `scene` and `bay` put all together for a look, `packarm` writes the file. The two drawings were made with ElevenLabs and are not kept here
+
+`intro/`: the painted movies. `smush_dump.cpp` writes out what the game shows of a movie, `keys.py` puts the moments that were painted on sheets, `render.py` (`pig.py` for the lifting of the Pig) moves the paintings the way the movie moves, `pack.py` packs them as AV1 for `films.dat`. The pictures themselves are not here: they come from your own disc.

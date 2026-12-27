@@ -1443,6 +1443,304 @@ index 00000000..3eb3c86c
 +};
 +
 +#endif
+diff --git a/backends/graphics/opengl/remaster_film.cpp b/backends/graphics/opengl/remaster_film.cpp
+new file mode 100644
+index 00000000..8a1ef2dc
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_film.cpp
+@@ -0,0 +1,252 @@
++/* Dig Remaster - movies that were painted anew.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include <dav1d/dav1d.h>
++#include <atomic>
++#include <chrono>
++#include <condition_variable>
++#include <cstring>
++#include <mutex>
++#include <thread>
++#include <vector>
++#define FORBIDDEN_SYMBOL_ALLOW_ALL
++#include "backends/graphics/opengl/remaster_film.h"
++#include "common/archive.h"
++#include "common/stream.h"
++#include "graphics/remaster.h"
++
++namespace OpenGL {
++
++/** One movie, and the thread that unpacks it a little ahead of what is shown. */
++struct RemasterFilm::Reel {
++	enum { kAhead = 10 };
++	struct Picture {
++		int number = -1;
++		std::vector<byte> planes;
++	};
++	const Remaster::Film *film = nullptr;
++	int w = 0, h = 0, count = 0;
++	std::vector<uint32> starts;  ///< Where each picture begins in the file, and the end of the last one
++	std::vector<byte> whole;     ///< 1 for a picture that needs no other
++	Common::SeekableReadStream *file = nullptr;
++	Dav1dContext *decoder = nullptr;
++
++	std::mutex lock;
++	std::condition_variable wake;
++	std::vector<Picture> ready;  ///< In the order of their numbers
++	std::vector<std::vector<byte> > spare;
++	int wanted = 0;
++	bool over = false;
++	std::thread worker;
++
++	bool open(const Remaster::Film *f);
++	void run();
++	bool unpack(int number, std::vector<byte> &out);
++	~Reel();
++};
++
++bool RemasterFilm::Reel::open(const Remaster::Film *f) {
++	film = f;
++	file = SearchMan.createReadStreamForMember("films.dat");
++	if (!file)
++		return false;
++	w = f->w;
++	h = f->h;
++	count = f->pictures;
++	starts.resize(count + 1);
++	whole.resize(count);
++	file->seek(f->table);
++	for (int i = 0; i <= count; i++) {
++		const uint32 v = file->readUint32LE();
++		starts[i] = v & 0x7FFFFFFF;
++		if (i < count)
++			whole[i] = v >> 31;
++	}
++	if (file->err() || count < 1 || w < 16 || h < 16 || w > 4096 || h > 4096 || (w & 1) || (h & 1))
++		return false;
++	Dav1dSettings s;
++	dav1d_default_settings(&s);
++	s.n_threads = CLIP<int>(std::thread::hardware_concurrency(), 1, 4);
++	s.max_frame_delay = 1;
++	s.logger.callback = nullptr;
++	if (dav1d_open(&decoder, &s) < 0)
++		return false;
++	worker = std::thread([this] { run(); });
++	return true;
++}
++
++RemasterFilm::Reel::~Reel() {
++	if (worker.joinable()) {
++		{
++			std::lock_guard<std::mutex> guard(lock);
++			over = true;
++		}
++		wake.notify_all();
++		worker.join();
++	}
++	if (decoder)
++		dav1d_close(&decoder);
++	delete file;
++}
++
++/** The packed picture with this number goes into the decoder, and what it gives into @p out: nothing if something is wrong with it. */
++bool RemasterFilm::Reel::unpack(int number, std::vector<byte> &out) {
++	const uint32 size = starts[number + 1] - starts[number];
++	Dav1dData data;
++	memset(&data, 0, sizeof(data));
++	uint8_t *const to = size && size < 40000000 ? dav1d_data_create(&data, size) : nullptr;
++	if (!to)
++		return false;
++	file->seek(starts[number]);
++	if (file->read(to, size) != size || dav1d_send_data(decoder, &data) < 0) {
++		dav1d_data_unref(&data);
++		return false;
++	}
++	Dav1dPicture p;
++	memset(&p, 0, sizeof(p));
++	if (dav1d_get_picture(decoder, &p) < 0)
++		return false;
++	const bool good = p.p.w == w && p.p.h == h && p.p.layout == DAV1D_PIXEL_LAYOUT_I420 && p.p.bpc == 8;
++	if (good) {
++		out.resize(w * (h + h / 2));
++		for (int y = 0; y < h; y++)
++			memcpy(&out[y * w], (const byte *)p.data[0] + y * p.stride[0], w);
++		for (int y = 0; y < h / 2; y++)
++			for (int c = 0; c < 2; c++)
++				memcpy(&out[(h + y) * w + c * (w / 2)], (const byte *)p.data[1 + c] + y * p.stride[1], w / 2);
++	}
++	dav1d_picture_unref(&p);
++	return good;
++}
++
++void RemasterFilm::Reel::run() {
++	int next = 0; // what the decoder is ready for
++	std::unique_lock<std::mutex> guard(lock);
++	while (!over) {
++		while (!ready.empty() && (ready[0].number < wanted - 1 || ready.back().number > wanted + kAhead + 2)) {
++			std::vector<Picture>::iterator old = ready[0].number < wanted - 1 ? ready.begin() : ready.end() - 1;
++			spare.push_back(std::move(old->planes));
++			ready.erase(old);
++		}
++		if (!ready.empty() && ready[0].number > wanted) { // back to an earlier place
++			for (Picture &p : ready)
++				spare.push_back(std::move(p.planes));
++			ready.clear();
++		}
++		const int last = ready.empty() ? wanted - 1 : ready.back().number;
++		if (last >= MIN(wanted + kAhead, count - 1)) {
++			wake.wait(guard);
++			continue;
++		}
++		int number = last + 1;
++		if (number != next) {
++			// From somewhere else on: the last one before it that needs no other comes first. Between two of them it may be quicker to go on.
++			int from = number;
++			while (from > 0 && !whole[from])
++				from--;
++			if (number < next || from > next) {
++				dav1d_flush(decoder);
++				next = from;
++			}
++			number = next;
++		}
++		Picture p;
++		if (!spare.empty()) {
++			p.planes = std::move(spare.back());
++			spare.pop_back();
++		}
++		const bool shown = number >= wanted - 1;
++		guard.unlock();
++		const bool good = unpack(number, p.planes);
++		guard.lock();
++		next = number + 1;
++		p.number = number;
++		if (good && shown)
++			ready.push_back(std::move(p));
++		else if (!good && shown) { // the one before it stays a little longer
++			if (!ready.empty())
++				p.planes = ready.back().planes;
++			if (p.planes.size() == (size_t)(w * (h + h / 2)))
++				ready.push_back(std::move(p));
++			else
++				over = true;
++		} else
++			spare.push_back(std::move(p.planes));
++		wake.notify_all();
++	}
++}
++
++RemasterFilm::RemasterFilm() {}
++RemasterFilm::~RemasterFilm() {
++	delete _reel;
++}
++
++void RemasterFilm::stop() {
++	delete _reel;
++	_reel = nullptr;
++	_seen = -1;
++}
++
++bool RemasterFilm::show(const char *name, int picture) {
++	const Remaster::Film *const film = Remaster::paintedFilm(name, picture);
++	if (!film)
++		return false;
++	if (!_reel || _reel->film != film) {
++		stop();
++		_reel = new Reel();
++		if (!_reel->open(film)) {
++			_reel->over = true; // it stays, so that nobody asks again and again
++			return false;
++		}
++	}
++	Reel &r = *_reel;
++	picture -= film->first;
++	if (picture == _seen && _tex)
++		return true;
++	std::unique_lock<std::mutex> guard(r.lock);
++	if (r.over)
++		return false;
++	r.wanted = picture;
++	r.wake.notify_all();
++	// It is nearly always there. At the start and after a jump a moment is better than the picture of 1995.
++	const Reel::Picture *found = nullptr;
++	const auto look = [&] {
++		found = nullptr;
++		for (const Reel::Picture &p : r.ready)
++			if (p.number == picture)
++				found = &p;
++		return found || r.over;
++	};
++	r.wake.wait_for(guard, std::chrono::milliseconds(_seen < 0 ? 400 : 25), look);
++	if (!found)
++		return _seen >= 0 && _tex;
++	if (!_tex) {
++		glGenTextures(1, &_tex);
++		_texW = 0;
++	}
++	glBindTexture(GL_TEXTURE_2D, _tex);
++	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++	if (_texW != r.w || _texH != r.h) {
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, r.w, r.h + r.h / 2, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, found->planes.data());
++		_texW = r.w;
++		_texH = r.h;
++	} else {
++		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, r.w, r.h + r.h / 2, GL_LUMINANCE, GL_UNSIGNED_BYTE, found->planes.data());
++	}
++	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++	_seen = picture;
++	return true;
++}
++
++void RemasterFilm::release(bool contextStillValid) {
++	if (contextStillValid && _tex)
++		glDeleteTextures(1, &_tex);
++	_tex = 0;
++	_texW = _texH = 0;
++	_seen = -1;
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_film.h b/backends/graphics/opengl/remaster_film.h
+new file mode 100644
+index 00000000..ca9a5f6b
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_film.h
+@@ -0,0 +1,34 @@
++/* Dig Remaster - movies that were painted anew.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_FILM_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_FILM_H
++
++#include "graphics/opengl/system_headers.h"
++
++namespace OpenGL {
++
++/** films.dat has movies of the game with two painted pictures for every one of 1995, packed as AV1. The game goes on playing its own
++ *  movie, with its clock, its sound and its writing: only what is seen comes from here. */
++class RemasterFilm {
++public:
++	RemasterFilm();
++	~RemasterFilm();
++	/** The picture of the movie @p name (without its ending) that is to be seen now, counted from 0, thirty in a second.
++	 *  Puts it into the texture and says so; false if there is none, or none yet: scenes with people are drawn while they run, like all other movies. */
++	bool show(const char *name, int picture);
++	/** Nothing of a movie is needed any more. */
++	void stop();
++	/** Luminance above, below it the two halves of the colour side by side. */
++	GLuint texture() const { return _tex; }
++	void release(bool contextStillValid);
++
++private:
++	struct Reel;
++	Reel *_reel = nullptr;
++	GLuint _tex = 0;
++	int _texW = 0, _texH = 0, _seen = -1;
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/opengl/remaster_gas.cpp b/backends/graphics/opengl/remaster_gas.cpp
 new file mode 100644
 index 00000000..d700acce
@@ -1898,10 +2196,10 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..716e6e57
+index 00000000..3a284364
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,2087 @@
+@@ -0,0 +1,2105 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
@@ -3791,7 +4089,7 @@ index 00000000..716e6e57
 +	const float toast = (rs.toast[0] && toastAge > 0 && toastAge < 2.4f) ? CLIP(MIN(toastAge * 8, (2.4f - toastAge) * 3), 0.0f, 1.0f) : 0.0f;
 +	const bool pointer = wantsPointer();
 +	const bool clicked = rs.newPointer && !rs.video && rs.hd && rs.style == Remaster::kStylePixel && rs.clickTime && now - rs.clickTime < 420;
-+	if (_hotFade <= 0 && _hoverFade <= 0 && rs.talkFace < 0 && _talkers[0].shown <= 0 && _talkers[1].shown <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numItems && !rs.pointerItem && rs.medal < 0 && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open && !pointer && !clicked && rs.buttonW <= 0 && rs.gridW <= 0 && rs.topicsW <= 0 && !_tablet.screen && !_flight.screen) {
++	if (!rs.numMovieLines && _hotFade <= 0 && _hoverFade <= 0 && rs.talkFace < 0 && _talkers[0].shown <= 0 && _talkers[1].shown <= 0 && !rs.caption[0] && !rs.sentence[0] && !rs.story[0] && !rs.numItems && !rs.pointerItem && rs.medal < 0 && !rs.numGlints && !rs.numFigures && !rs.panel && toast <= 0 && !Remaster::g_menu.open && !pointer && !clicked && rs.buttonW <= 0 && rs.gridW <= 0 && rs.topicsW <= 0 && !_tablet.screen && !_flight.screen) {
 +		if (_menuFade > 0) {
 +			_scene.release(true);
 +			_sceneHD.release(true);
@@ -3951,6 +4249,24 @@ index 00000000..716e6e57
 +			blit(l, (windowW - l.w + room) / 2, MIN<float>(bottom, windowH - windowH / 18) - l.h, 1);
 +			if (who)
 +				blit(*who, (windowW - l.w - room) / 2, MIN<float>(bottom, windowH - windowH / 18) - who->h, 1);
++		}
++	}
++
++	for (int i = 0; i < rs.numMovieLines && Remaster::filmShown(); i++) {
++		const Remaster::State::MovieLine &l = rs.movieLines[i];
++		byte ink[3];
++		for (int k = 0; k < 3; k++) // the deep blue of 1995 can hardly be read before space
++			ink[k] = (l.rgb[k] * 3 + 255 * 5) / 8;
++		Common::String rest(l.text);
++		for (int row = 0; !rest.empty(); row++) {
++			size_t end = rest.findFirstOf("\n\r");
++			const Common::String one = end == Common::String::npos ? rest : rest.substr(0, end);
++			rest = end == Common::String::npos ? Common::String() : rest.substr(end + 1);
++			if (one.empty())
++				continue;
++			const Label t = label(one, _fine, kStyleName, windowW, ink);
++			const int pad = _fine->getFontHeight() * 2 / 5 + 1;
++			blit(t, game.left + (rs.picX + l.x) * sx - (l.centred ? t.w / 2 : pad), game.top + (l.y + row * 9.5f) * sy, 1);
 +		}
 +	}
 +
@@ -31303,10 +31619,10 @@ index 00000000..5a438477
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..ac7c20d8
+index 00000000..a1f48d4c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,7318 @@
+@@ -0,0 +1,7357 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -31381,6 +31697,7 @@ index 00000000..ac7c20d8
 +uniform vec4 mood;               // New Game+: night, storm, eclipse, lightning
 +uniform float sight;             // this world, seen from the other side
 +uniform float taint;             // what the crystals have done
++uniform float filmOn;                // a movie that was painted anew lies in texOld, luminance above, colours below
 +uniform sampler2D texOld, texLimbs; // the picture before this one, and how the limbs moved since
 +uniform vec2 actTween[6];        // how far on the way from the old picture, its mask value; 1 for none
 +uniform vec2 actFrom[6];         // where the character was then, from where it is now
@@ -32196,6 +32513,13 @@ index 00000000..ac7c20d8
 +	c = mix(c, mix(storm, col, lamp), mood.y);
 +	return mix(c, mix(dark, col, lamp * 0.6), mood.z);
 +}
++vec3 filmAt(vec2 p) {
++	vec2 u = clamp(vec2((p.x - picRect.x) / (picRect.y - picRect.x), p.y / frameSize.y), vec2(0.0007), vec2(0.9993));
++	float l = 1.16438 * (texture2D(texOld, vec2(u.x, u.y * 0.666667)).r - 0.062745);
++	vec2 c = vec2(clamp(u.x * 0.5, 0.0007, 0.4993), 0.666667 + clamp(u.y, 0.001, 0.999) * 0.333333);
++	float b = texture2D(texOld, c).r - 0.501961, r = texture2D(texOld, c + vec2(0.5, 0.0)).r - 0.501961;
++	return clamp(vec3(l + 1.79274 * r, l - 0.213249 * b - 0.532909 * r, l + 2.11240 * b), 0.0, 1.0);
++}
 +void main() {
 +	vec2 win = uv * windowSize;
 +	vec2 p = (win - gameRect.xy) / gameRect.zw * frameSize;
@@ -32277,7 +32601,9 @@ index 00000000..ac7c20d8
 +	vec3 lastWho = vec3(inP, 67.0); // the feet, and how tall
 +	vec4 lastMap = vec4(0.0), lastBox = vec4(0.0);
 +	if (layered < 0.5) {
-+		if (tween.x >= 0.0 && tween.x < 0.995) {
++		if (filmOn > 0.5) {
++			col = filmAt(inP);
++		} else if (tween.x >= 0.0 && tween.x < 0.995) {
 +			// Between two frames of a movie: move both of them to where things are right now.
 +			vec2 at = clamp(vec2((inP.x - picRect.x) / (picRect.y - picRect.x), inP.y / frameSize.y), vec2(0.008, 0.0125), vec2(0.992, 0.9875));
 +			vec4 fl = (texture2D(texFlow, vec2(at.x, at.y * 0.5)) * 255.0 - 128.0) * tween.y;
@@ -32289,7 +32615,7 @@ index 00000000..ac7c20d8
 +		} else {
 +			col = styled(inP, 0.0);
 +		}
-+		if (videoOn > 0.5 && pixelGrid.x < 0.5 && crisp > 0.5) {
++		if (videoOn > 0.5 && filmOn < 0.5 && pixelGrid.x < 0.5 && crisp > 0.5) {
 +			// The movies were stored in little space: lift what is left of their fine lines, without halos.
 +			float which = 0.0;
 +			vec2 at = inP;
@@ -32925,11 +33251,11 @@ index 00000000..ac7c20d8
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "prints", "printDir", "printBox", "printCount", "insects", "brush", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "prints", "printDir", "printBox", "printCount", "insects", "brush", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", "filmOn", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox, uFilmOn };
 +
 +/** A spark of the jets. Those stay as they are. */
 +static bool isSpark(byte colour) {
@@ -33166,6 +33492,7 @@ index 00000000..ac7c20d8
 +	_hud.contextLost(contextStillValid);
 +	_gas.release(contextStillValid);
 +	_plate.release(contextStillValid);
++	_film.release(contextStillValid);
 +	_lamps.contextLost(contextStillValid);
 +}
 +
@@ -33680,7 +34007,8 @@ index 00000000..ac7c20d8
 +			}
 +		}
 +		COST_BEGIN(submit);
-+		RemasterNN::submit(_both.begin(), s.w, kBothLines, s.state.scrollX, s.state.scrollY, s.state.video, s.state.room, s.plate != 0);
++		if (!s.state.video || !Remaster::filmShown())
++			RemasterNN::submit(_both.begin(), s.w, kBothLines, s.state.scrollX, s.state.scrollY, s.state.video, s.state.room, s.plate != 0);
 +		COST_END(submit);
 +	}
 +	// The network has the scene without the new drawings, they come over what it makes of it. The shader compares
@@ -38273,6 +38601,26 @@ index 00000000..ac7c20d8
 +	glUniform1fv(_uni[uFolkId], count, who);
 +}
 +
++/** Is there a painted picture for what the movie of the game shows right now? */
++bool RemasterRenderer::showFilm() {
++	const Remaster::State &s = _cur.state;
++	if (!s.video) {
++		_film.stop();
++		return false;
++	}
++	if (!Remaster::filmShown() || s.videoFrame < 1)
++		return false;
++	// Two of them for every one of 1995. While the way to a new one is shown, the movie is at the one before.
++	float at = s.videoFrame - 1;
++	if (_cur.motion == RemasterMotion::kMotion && isMovie(s))
++		at += CLIP((int32)(_movieMoment - s.videoDue) / s.videoPeriod, 0.0f, 0.999f) - 1;
++	glActiveTexture(GL_TEXTURE0);
++	const bool there = _film.show(s.videoName, MAX(0, (int)(at * 2 + 0.02f)));
++	glActiveTexture(GL_TEXTURE0);
++	glBindTexture(GL_TEXTURE_2D, _tex[kTexLow]);
++	return there;
++}
++
 +bool RemasterRenderer::drawPicture(int windowW, int windowH, const Common::Rect &game) {
 +	if (!_haveCur || !createGL())
 +		return false;
@@ -38379,7 +38727,8 @@ index 00000000..ac7c20d8
 +	// Pixel art goes through an off-screen grid of a quarter of the game pixels that covers the window.
 +	const bool pixel = live.style == Remaster::kStylePixel || live.style == Remaster::kStyleRetro;
 +	const bool plate = live.style == Remaster::kStylePixel && live.hd && !_cur.state.video && _cur.plate;
-+	const int cells = live.style == Remaster::kStyleRetro ? 1 : plate ? gridOf(live) : 4;
++	const bool film = showFilm();
++	const int cells = live.style == Remaster::kStyleRetro ? 1 : plate || film ? gridOf(live) : 4;
 +	_folkFine = cells < 5 ? 5.4f : cells < 6 ? 6.7f : 8.0f; // for the next picture
 +	GLint viewport[4], oldFbo = 0;
 +	float gridLeft = 0;
@@ -38505,6 +38854,12 @@ index 00000000..ac7c20d8
 +	const bool between = _cur.motion == RemasterMotion::kMotion && isMovie(_cur.state);
 +	glUniform2f(_uni[uTween], !between ? -1.0f : _cur.stay ? 0.0f : CLIP<float>((int32)(_movieMoment - _cur.state.videoDue) / _cur.state.videoPeriod, 0.0f, 1.0f), _cur.motionScale);
 +
++	glUniform1f(_uni[uFilmOn], film ? 1.0f : 0.0f);
++	if (film) {
++		glActiveTexture(GL_TEXTURE0 + kTexOld);
++		glBindTexture(GL_TEXTURE_2D, _film.texture());
++	}
++
 +	// Positions between two frames of the game. Pixel art moves in steps of its own grid.
 +	float camX = 0, camY = 0;
 +	if (live.hd && !_cur.state.video) {
@@ -38627,14 +38982,15 @@ index 00000000..ac7c20d8
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..c7303960
+index 00000000..1b2dff7d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,442 @@
+@@ -0,0 +1,445 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +
++#include "backends/graphics/opengl/remaster_film.h"
 +#include "backends/graphics/opengl/remaster_gas.h"
 +#include "backends/graphics/opengl/remaster_hud.h"
 +#include "backends/graphics/opengl/remaster_light.h"
@@ -38931,6 +39287,8 @@ index 00000000..c7303960
 +	void movieClock(uint32 now, float interval);
 +	static bool isMovie(const Remaster::State &s) { return s.video && s.hd && s.videoPeriod > 0; }
 +	RemasterGas _gas;
++	RemasterFilm _film;
++	bool showFilm();
 +	Common::Array<byte> _litBack;
 +	Common::Array<byte> _backBeam;   ///< The scene without actors, and below it the light of the bridges
 +	Common::Array<byte> _place;      ///< The last picture of a place, without people
@@ -42489,10 +42847,10 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..a4902ca0 100644
+index 02a21d2f..c5f94946 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,20 @@ ifdef USE_OPENGL
+@@ -196,6 +196,21 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
@@ -42502,6 +42860,7 @@ index 02a21d2f..a4902ca0 100644
 +	graphics/opengl/remaster_scene.o \
 +	graphics/opengl/remaster_scene_hd.o \
 +	graphics/opengl/remaster_gas.o \
++	graphics/opengl/remaster_film.o \
 +	graphics/opengl/remaster_lander.o \
 +	graphics/opengl/remaster_light.o \
 +	graphics/opengl/remaster_sides.o \
@@ -47053,10 +47412,10 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..dd3dc1b4
+index 00000000..6214e919
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,1115 @@
+@@ -0,0 +1,1116 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -47097,6 +47456,7 @@ index 00000000..dd3dc1b4
 +	{ "Cursor", "remaster_pointer", "Living", "From 1995", "The new cursor changes with what lies under it: things, people and ways out. The other art styles keep the one from 1995.", kActToggle, kScreenPicture },
 +	{ "Picture format", "remaster_narrow", "16:9 widescreen", "4:3 original", "Of the game itself. 16:9 shows more of every place, 4:3 as much as in 1995.", kActToggleInverted, kScreenPicture },
 +	{ "Movie format", nullptr, nullptr, nullptr, "Middle way: a little less above and below, chosen for every shot. 4:3: everything. 16:9: always the middle of the picture, without a quarter of it.", kActMovies, kScreenMovies },
++	{ "Painted movies", "remaster_films", "On", "Off", "The intro and the lifting of the Pig, painted anew and with twice as many pictures. All others are redrawn while they run. For the HD style only.", kActToggle, kScreenMovies },
 +	{ "Beside the movies", "remaster_movie_panels", "Painted panels", "Dark", "Stone and crystals of the planet, or the flight deck of the shuttle, in the light of the movie. For the HD style only.", kActToggle, kScreenMovies },
 +	{ "Living backgrounds", "remaster_living", "On", "Off", "Clouds drift, plants sway, stars twinkle and mist rises from the waterfalls. Needs the light system.", kActToggle, kScreenPicture },
 +	{ "Character motion", "remaster_actors_60", "Smooth", "Original", "Adds pictures between those the characters were drawn in. Not used by the pixel art style.", kActToggle, kScreenPicture },
@@ -51615,7 +51975,7 @@ index 0e5aa900..7130448d 100644
  	friend class Insane;
  	friend class InsaneRebel1;
 diff --git a/engines/scumm/smush/smush_player.cpp b/engines/scumm/smush/smush_player.cpp
-index 1c646316..f0e0c643 100644
+index 1c646316..89450fb2 100644
 --- a/engines/scumm/smush/smush_player.cpp
 +++ b/engines/scumm/smush/smush_player.cpp
 @@ -33,6 +33,7 @@
@@ -51670,7 +52030,7 @@ index 1c646316..f0e0c643 100644
  	}
  
  	// if subtitles disabled and bit 3 is set, then do not draw
-@@ -747,7 +755,23 @@ void SmushPlayer::handleTextResource(uint32 subType, int32 subSize, Common::Seek
+@@ -747,7 +755,34 @@ void SmushPlayer::handleTextResource(uint32 subType, int32 subSize, Common::Seek
  	// bit 7 - skip ^ codes (COMI)     0x80        (should be irrelevant for Smush, we strip these commands anyway)
  	// bit 8 - no vertical fix (COMI)  0x100       (COMI handles this in the printing method, but I haven't seen a case where it is used)
  
@@ -51691,11 +52051,22 @@ index 1c646316..f0e0c643 100644
 +			cap += '\n';
 +		cap += str;
 +		Common::strlcpy(Remaster::g_state.caption, cap.c_str(), sizeof(Remaster::g_state.caption));
++	} else if (_vm->_rmWide && !(flags & 8) && Remaster::filmShown()) {
++		// It is written over the painted picture, by the display.
++		Remaster::State &rs = Remaster::g_state;
++		if (rs.numMovieLines < ARRAYSIZE(rs.movieLines)) {
++			Remaster::State::MovieLine &l = rs.movieLines[rs.numMovieLines++];
++			Common::strlcpy(l.text, str, sizeof(l.text));
++			l.x = pos_x;
++			l.y = pos_y;
++			l.centred = flags & 1;
++			memcpy(l.rgb, _pal + (color & 255) * 3, 3);
++		}
 +	} else if (handleGameTextRendering(str, fontId, color, pos_x, pos_y, left, top, width, height, flg)) {
  		// Handled by game-specific renderer
  	} else {
  		SmushFont *sf = getFont(fontId);
-@@ -1031,6 +1055,10 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
+@@ -1031,6 +1066,10 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
  	debugC(DEBUG_SMUSH, "SmushPlayer::handleFrame(%d)", _frame);
  	uint8 *audioChunk = nullptr;
  	_skipNext = false;
@@ -51706,7 +52077,7 @@ index 1c646316..f0e0c643 100644
  	handleGameFrameStart();
  
  	if (_insanity) {
-@@ -1342,7 +1370,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
+@@ -1342,7 +1381,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
  	if (_vm->_macScreen) {
  		_vm->mac_drawBufferToScreen(src, srcPitch, 0, 0, width, height);
  	} else {
@@ -51715,7 +52086,7 @@ index 1c646316..f0e0c643 100644
  	}
  }
  
-@@ -1465,6 +1493,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1465,6 +1504,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  
  	int skipped = 0;
  
@@ -51726,7 +52097,7 @@ index 1c646316..f0e0c643 100644
  	for (;;) {
  		bool skipFrame = false;
  
-@@ -1499,12 +1531,32 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1499,12 +1542,34 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  				elapsed = now - _startTime;
  			}
  
@@ -51750,16 +52121,18 @@ index 1c646316..f0e0c643 100644
 +				Remaster::g_state.videoDue = _vm->_system->getMillis(true) - (elapsed - ((_frame - _startFrame) * 1000) / _speed) + lead;
 +				Remaster::g_state.videoStart = Remaster::g_state.videoDue - ((int)(_frame - _startFrame) - (smooth ? 1 : 0)) * 1000 / (int)_speed;
 +				Remaster::g_state.videoText = false;
++				Remaster::g_state.numMovieLines = 0;
  				timerCallback();
 +				// Too late for more than one: only the last of them is seen, but all of them are heard.
 +				for (int late = 0; late < 12 && ahead && !capture && !_insanity && !_endOfFile && !_vm->_smushVideoShouldFinish && !_paused && elapsed >= ((_frame - _startFrame + 1) * 1000) / _speed; late++) {
 +					Remaster::g_state.videoDue += 1000 / _speed;
++					Remaster::g_state.numMovieLines = 0;
 +					timerCallback();
 +				}
  			}
  
  			_vm->scummLoop_handleSound();
-@@ -1570,11 +1622,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1570,11 +1635,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  					frameHeight = MIN(_height, _vm->_screenHeight);
  					dst = _dst + _scrollY * _width + _scrollX;
  
@@ -51802,7 +52175,7 @@ index 1c646316..f0e0c643 100644
  			}
  		}
  
-@@ -1598,9 +1680,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1598,9 +1693,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  			_vm->_system->updateScreen();
  		}
  
@@ -52070,10 +52443,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..732439dd
+index 00000000..d9f65b7d
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,665 @@
+@@ -0,0 +1,701 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include <atomic>
 +#include "graphics/remaster.h"
@@ -52158,7 +52531,7 @@ index 00000000..732439dd
 +
 +/** Everything that makes the picture: as good as it gets. Format and motion of the movies, the language and the sound stay as they are. */
 +static void bestPicture() {
-+	static const char *const kOn[] = { "remaster_effects", "remaster_movie_panels", "remaster_living", "remaster_actors_60", "remaster_sides", "remaster_dissolve",
++	static const char *const kOn[] = { "remaster_effects", "remaster_movie_panels", "remaster_films", "remaster_living", "remaster_actors_60", "remaster_sides", "remaster_dissolve",
 +		"remaster_traces", "remaster_portraits", "remaster_water", "remaster_bloom", "remaster_heads", "remaster_pointer", "remaster_detail" };
 +	for (uint i = 0; i < ARRAYSIZE(kOn); i++)
 +		ConfMan.setBool(kOn[i], true);
@@ -52197,6 +52570,8 @@ index 00000000..732439dd
 +			g_state.movies = i;
 +	ConfMan.registerDefault("remaster_movie_panels", true);
 +	g_state.moviePanels = ConfMan.getBool("remaster_movie_panels");
++	ConfMan.registerDefault("remaster_films", true);
++	g_state.films = ConfMan.getBool("remaster_films");
 +	ConfMan.registerDefault("remaster_space", true);
 +	g_state.space3d = ConfMan.getBool("remaster_space");
 +	g_state.fade = 1;
@@ -52738,13 +53113,47 @@ index 00000000..732439dd
 +	}
 +}
 +
++const Film *paintedFilm(const char *name, int picture) {
++	static Common::Array<Film> *films = nullptr;
++	if (!films) {
++		films = new Common::Array<Film>();
++		Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("films.dat"));
++		if (f && f->readUint32BE() == MKTAG('D', 'F', 'L', '2'))
++			for (uint32 left = MIN<uint32>(f->readUint32LE(), 100); left; left--) {
++				Film film;
++				memset(&film, 0, sizeof(film));
++				f->read(film.name, 16);
++				film.w = f->readUint16LE();
++				film.h = f->readUint16LE();
++				film.first = f->readUint32LE();
++				film.pictures = f->readUint32LE();
++				film.table = f->readUint32LE();
++				if (f->err() || film.first < 0 || film.pictures < 1 || film.pictures > 200000)
++					break;
++				films->push_back(film);
++			}
++	}
++	Common::String plain(name);
++	const size_t dot = plain.findFirstOf('.');
++	if (dot != Common::String::npos)
++		plain = plain.substr(0, dot);
++	for (uint i = 0; i < films->size(); i++)
++		if (picture >= (*films)[i].first && picture - (*films)[i].first < (*films)[i].pictures && plain.equalsIgnoreCase((*films)[i].name))
++			return &(*films)[i];
++	return nullptr;
++}
++
++bool filmShown() {
++	return g_state.video && g_state.hd && g_state.style == kStylePixel && g_state.films && paintedFilm(g_state.videoName, MAX(0, g_state.videoFrame - 1) * 2);
++}
++
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..d6aa291a
+index 00000000..24d88978
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,437 @@
+@@ -0,0 +1,447 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -52820,6 +53229,8 @@ index 00000000..d6aa291a
 +	bool video;        ///< A SMUSH movie is playing
 +	char videoName[24];
 +	int videoFrame;
++	struct MovieLine { char text[200]; int16 x, y; bool centred; byte rgb[3]; } movieLines[6]; ///< What is written over a painted movie
++	int numMovieLines = 0;
 +	bool videoText;    ///< Some writing is part of this frame of the movie
 +	uint32 videoDue;   ///< When this frame starts to replace the one before it
 +	float videoPeriod; ///< and how long that takes, in ms
@@ -52949,6 +53360,7 @@ index 00000000..d6aa291a
 +	int language;      ///< Of everything that is written; the voices are English
 +	bool hd, effects, audio, labels, fill;
 +	int movies;                      ///< How much of a movie is seen, see Movies
++	bool films = true;               ///< Movies that were painted anew, where there are any
 +	bool moviePanels;                ///< Painted panels beside a movie
 +	bool newPointer;                 ///< The cursor of this version, which shows what can be done
 +	int pointerKind, pointerWay;     ///< See PointerKind; for ways out 1 left, 2 right, 3 up, 4 down, 0 into the picture
@@ -53113,6 +53525,13 @@ index 00000000..d6aa291a
 +
 +/** Everything that was said, oldest first. */
 +extern Common::Array<Common::String> &g_log;
++
++/** A piece of a movie in films.dat that was painted anew: @c pictures of them from @c first on, two for every one of 1995. */
++struct Film { char name[24]; int w, h, first, pictures; uint32 table; };
++/** The piece that has this picture of the movie, null if there is none. */
++const Film *paintedFilm(const char *name, int picture);
++/** Is that what is seen right now instead of the movie of 1995? */
++bool filmShown();
 +
 +/** What is being said right now, for the mouths. */
 +void hearVoice(const int16 *samples, int count, int step, int rate);
