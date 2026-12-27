@@ -1,0 +1,1 @@
+python3 pack.py /tmp/films.new pigout=part2/14_0000.mp4 sq1:0=l0.txt sq1:2162=l1081.txt sq1:4690=l2345.txt sq1:6456=l3228.txt

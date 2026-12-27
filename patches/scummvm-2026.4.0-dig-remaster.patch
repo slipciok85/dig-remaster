@@ -1445,7 +1445,7 @@ index 00000000..3eb3c86c
 +#endif
 diff --git a/backends/graphics/opengl/remaster_film.cpp b/backends/graphics/opengl/remaster_film.cpp
 new file mode 100644
-index 00000000..8a1ef2dc
+index 00000000..9e97fe7e
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_film.cpp
 @@ -0,0 +1,252 @@
@@ -1650,7 +1650,7 @@ index 00000000..8a1ef2dc
 +		}
 +	}
 +	Reel &r = *_reel;
-+	picture -= film->first;
++	picture = MIN(picture - film->first, film->pictures - 1);
 +	if (picture == _seen && _tex)
 +		return true;
 +	std::unique_lock<std::mutex> guard(r.lock);
@@ -31619,10 +31619,10 @@ index 00000000..5a438477
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..a1f48d4c
+index 00000000..0c6bfce5
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,7357 @@
+@@ -0,0 +1,7358 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -34007,7 +34007,8 @@ index 00000000..a1f48d4c
 +			}
 +		}
 +		COST_BEGIN(submit);
-+		if (!s.state.video || !Remaster::filmShown())
++		// Before the painted pictures end the network begins again, or what it made of an earlier shot would lie on the next one.
++		if (!s.state.video || !Remaster::filmShown() || !Remaster::filmShown(8))
 +			RemasterNN::submit(_both.begin(), s.w, kBothLines, s.state.scrollX, s.state.scrollY, s.state.video, s.state.room, s.plate != 0);
 +		COST_END(submit);
 +	}
@@ -51975,7 +51976,7 @@ index 0e5aa900..7130448d 100644
  	friend class Insane;
  	friend class InsaneRebel1;
 diff --git a/engines/scumm/smush/smush_player.cpp b/engines/scumm/smush/smush_player.cpp
-index 1c646316..89450fb2 100644
+index 1c646316..5ed6d5ba 100644
 --- a/engines/scumm/smush/smush_player.cpp
 +++ b/engines/scumm/smush/smush_player.cpp
 @@ -33,6 +33,7 @@
@@ -52030,7 +52031,7 @@ index 1c646316..89450fb2 100644
  	}
  
  	// if subtitles disabled and bit 3 is set, then do not draw
-@@ -747,7 +755,34 @@ void SmushPlayer::handleTextResource(uint32 subType, int32 subSize, Common::Seek
+@@ -747,7 +755,44 @@ void SmushPlayer::handleTextResource(uint32 subType, int32 subSize, Common::Seek
  	// bit 7 - skip ^ codes (COMI)     0x80        (should be irrelevant for Smush, we strip these commands anyway)
  	// bit 8 - no vertical fix (COMI)  0x100       (COMI handles this in the printing method, but I haven't seen a case where it is used)
  
@@ -52056,7 +52057,17 @@ index 1c646316..89450fb2 100644
 +		Remaster::State &rs = Remaster::g_state;
 +		if (rs.numMovieLines < ARRAYSIZE(rs.movieLines)) {
 +			Remaster::State::MovieLine &l = rs.movieLines[rs.numMovieLines++];
-+			Common::strlcpy(l.text, str, sizeof(l.text));
++			// Codes for font and colour stand at the start of every line of it.
++			uint to = 0;
++			for (const char *c = str; *c && to < sizeof(l.text) - 1;) {
++				if (c[0] == '^' && c[1] == 'f' && c[2] && c[3])
++					c += 4;
++				else if (c[0] == '^' && c[1] == 'c' && c[2] && c[3] && c[4])
++					c += 5;
++				else
++					l.text[to++] = *c++;
++			}
++			l.text[to] = 0;
 +			l.x = pos_x;
 +			l.y = pos_y;
 +			l.centred = flags & 1;
@@ -52066,7 +52077,7 @@ index 1c646316..89450fb2 100644
  		// Handled by game-specific renderer
  	} else {
  		SmushFont *sf = getFont(fontId);
-@@ -1031,6 +1066,10 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
+@@ -1031,6 +1076,10 @@ void SmushPlayer::handleFrame(int32 frameSize, Common::SeekableReadStream &b) {
  	debugC(DEBUG_SMUSH, "SmushPlayer::handleFrame(%d)", _frame);
  	uint8 *audioChunk = nullptr;
  	_skipNext = false;
@@ -52077,7 +52088,7 @@ index 1c646316..89450fb2 100644
  	handleGameFrameStart();
  
  	if (_insanity) {
-@@ -1342,7 +1381,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
+@@ -1342,7 +1391,7 @@ void SmushPlayer::handleGameUpdateScreen(const byte *src, int srcPitch, int widt
  	if (_vm->_macScreen) {
  		_vm->mac_drawBufferToScreen(src, srcPitch, 0, 0, width, height);
  	} else {
@@ -52086,7 +52097,7 @@ index 1c646316..89450fb2 100644
  	}
  }
  
-@@ -1465,6 +1504,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1465,6 +1514,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  
  	int skipped = 0;
  
@@ -52097,7 +52108,7 @@ index 1c646316..89450fb2 100644
  	for (;;) {
  		bool skipFrame = false;
  
-@@ -1499,12 +1542,34 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1499,12 +1552,34 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  				elapsed = now - _startTime;
  			}
  
@@ -52132,7 +52143,7 @@ index 1c646316..89450fb2 100644
  			}
  
  			_vm->scummLoop_handleSound();
-@@ -1570,11 +1635,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1570,11 +1645,41 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  					frameHeight = MIN(_height, _vm->_screenHeight);
  					dst = _dst + _scrollY * _width + _scrollX;
  
@@ -52175,7 +52186,7 @@ index 1c646316..89450fb2 100644
  			}
  		}
  
-@@ -1598,9 +1693,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
+@@ -1598,9 +1703,18 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
  			_vm->_system->updateScreen();
  		}
  
@@ -52443,10 +52454,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..d9f65b7d
+index 00000000..6be322b2
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,701 @@
+@@ -0,0 +1,711 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include <atomic>
 +#include "graphics/remaster.h"
@@ -53137,20 +53148,30 @@ index 00000000..d9f65b7d
 +	const size_t dot = plain.findFirstOf('.');
 +	if (dot != Common::String::npos)
 +		plain = plain.substr(0, dot);
-+	for (uint i = 0; i < films->size(); i++)
-+		if (picture >= (*films)[i].first && picture - (*films)[i].first < (*films)[i].pictures && plain.equalsIgnoreCase((*films)[i].name))
-+			return &(*films)[i];
++	const Film *last = nullptr;
++	for (uint i = 0; i < films->size(); i++) {
++		const Film &f = (*films)[i];
++		if (!plain.equalsIgnoreCase(f.name))
++			continue;
++		if (picture >= f.first && picture - f.first < f.pictures)
++			return &f;
++		if (!last || f.first > last->first)
++			last = &f;
++	}
++	// The game may count a little further than the movie goes: its last picture stays.
++	if (last && picture >= last->first + last->pictures && picture < last->first + last->pictures + 12)
++		return last;
 +	return nullptr;
 +}
 +
-+bool filmShown() {
-+	return g_state.video && g_state.hd && g_state.style == kStylePixel && g_state.films && paintedFilm(g_state.videoName, MAX(0, g_state.videoFrame - 1) * 2);
++bool filmShown(int ahead) {
++	return g_state.video && g_state.hd && g_state.style == kStylePixel && g_state.films && g_state.videoFrame > 0 && paintedFilm(g_state.videoName, (g_state.videoFrame - 1 + ahead) * 2);
 +}
 +
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..24d88978
+index 00000000..e47b0a4d
 --- /dev/null
 +++ b/graphics/remaster.h
 @@ -0,0 +1,447 @@
@@ -53531,7 +53552,7 @@ index 00000000..24d88978
 +/** The piece that has this picture of the movie, null if there is none. */
 +const Film *paintedFilm(const char *name, int picture);
 +/** Is that what is seen right now instead of the movie of 1995? */
-+bool filmShown();
++bool filmShown(int ahead = 0);
 +
 +/** What is being said right now, for the mouths. */
 +void hearVoice(const int16 *samples, int count, int step, int rate);
