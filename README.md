@@ -10,6 +10,12 @@ HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hi
 > [!IMPORTANT]
 > You need your own copy of the game (CD version). Neither this repository nor the downloads contain its files.
 
+## Trailer
+
+<p align="center"><a href="https://www.youtube.com/watch?v=GV5CWUQDpE8"><img src="docs/trailer.jpg" width="100%" alt="Watch the trailer on YouTube"></a></p>
+
+<p align="center"><a href="https://www.youtube.com/watch?v=GV5CWUQDpE8">Watch the trailer on YouTube</a> (90 seconds)</p>
+
 ## Then and now
 
 <img src="docs/comparison.jpg" width="100%" alt="The same place in the original and in the REMAiSTER">
@@ -24,6 +30,7 @@ Press **F9** in the game to switch between the two at any time.
 <tr><td><img src="docs/compare-terrace.jpg" alt="Stone bridge, then and now"></td><td><img src="docs/compare-gate.jpg" alt="Gate above the sea, then and now"></td></tr>
 <tr><td><img src="docs/compare-light.jpg" alt="Hall of light, then and now"></td><td><img src="docs/compare-bridge.jpg" alt="Bridge of ice, then and now"></td></tr>
 <tr><td><img src="docs/compare-waterfall.jpg" alt="Waterfall, then and now"></td><td><img src="docs/compare-orbit.jpg" alt="The shuttle in orbit, then and now"></td></tr>
+<tr><td><img src="docs/compare-alien.jpg" alt="An alien in the mist, then and now"></td><td><img src="docs/compare-eye.jpg" alt="The Eye, then and now"></td></tr>
 </table>
 
 Not only the places. The creatures are painted anew as well, picture by picture of every movement, and everybody who speaks has eight positions of the mouth, chosen by the sound of the voice.
@@ -32,16 +39,13 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 
 <img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
 
-> [!NOTE]
-> These pictures show the coming version 2.12. The packages below are still 2.10, without the painted creatures and the new mouths.
-
 ## What is new
 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
 - New people. Low, Maggie and Brink are painted anew from head to boot, in their clothes and in their space suits, as cels in the manner of 1995. The face is a part of the figure: no head sits on an old body any more. Poses, proportions and colours follow the figures of 1995. They stand, walk and turn in all eight directions, reach, dig, jump, throw, kneel, climb, swim and lie, with about 350 drawings behind almost 7000 pictures of 1995. They breathe and shift their weight while they stand, blink, and move their lips with the voice. The people of 1995 are one switch away.
 - Every person is a layer of the picture: two who pass each other or walk behind a plant stay whole, and whoever comes out from behind a rock does so along a smooth edge. Light and shadow fall on them as on the place where they stand, and in the dark the brightest thing nearby draws a thin line of light along them.
-- The creatures of the planet (the beast, the spider, birds, crabs, the native, the aliens) keep the drawing of 1995. It is redrawn while you play, four times as fine, in its own colours, with smooth outlines instead of steps.
+- The creatures of the planet (the beasts, the spider, the turtle, the birds, the alien in the mist) are painted anew as well, every picture of every movement, in their own colours.
 - The bridges of light can be seen as what they are, in every style: a whole walkway that glows and moves, and lights up whoever is on it. In 1995 there were only a few loose patches, and people and beasts seemed to walk on air. The spirits are made of light as well: they breathe and lean, and the hems of their robes drift like smoke.
 - Portraits. In the HD style a conversation stands in the upper corners, the one you play on the left and the other one on the right, with the words beside who says them. The crew, in helmets while it is in space, and the Cocytans are painted as cels in the manner of the game. Mouths follow every syllable, eyes blink, and who only listens stands in the shade.
 - The arm of the shuttle and the carrier for the tools are drawn anew, piece by piece, exactly where every picture of 1995 has them and seen from the same side. The shadow of the arm leaves the wall together with it.
@@ -131,7 +135,7 @@ The story is an invention of this project. Its voices are licensed library voice
 
 ## Play
 
-1. Download the package for [Windows](../../raw/main/download/DigRemaster-windows.zip) or [Linux](../../raw/main/download/DigRemaster-linux.tar.xz) and unpack it into an ordinary folder, not into Program Files.
+1. Download the package for [Windows](../../releases/latest/download/DigRemaster-windows.zip) or [Linux](../../releases/latest/download/DigRemaster-linux.zip) and unpack it into an ordinary folder, not into Program Files.
 2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
 3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
 
@@ -141,7 +145,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.10, tested with the USA rerelease. Its places were checked one by one from saved games, in both ways through the game. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.12, tested with the USA rerelease. With an earlier version an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and saw all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
@@ -172,7 +176,7 @@ scripts/build.sh linux
 scripts/build.sh windows
 ```
 
-On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies `patches/` and leaves the result in `dist/`.
+On Ubuntu 24.04. The script fetches ScummVM 2026.4.0 and the libraries, applies `patches/`, takes the pictures and other data made for this project from the newest package, and leaves the result in `dist/`.
 
 ## Credits and rights
 

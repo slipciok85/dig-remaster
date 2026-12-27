@@ -1517,7 +1517,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-LaMa and DreamShaper (tools for data/sides.dat, not part of the program)
+LaMa, DreamShaper and IP-Adapter (tools for data/sides.dat, not part of the program)
 ==============================================================================
 Resolution-robust Large Mask Inpainting with Fourier Convolutions
 Copyright 2021 Samsung Research. Apache License 2.0,
@@ -1526,7 +1526,42 @@ https://github.com/advimman/lama
 DreamShaper 8 inpainting (Stable Diffusion 1.5), CreativeML OpenRAIL-M,
 https://huggingface.co/Lykon/dreamshaper-8-inpainting, with LCM-LoRA, OpenRAIL++,
 https://huggingface.co/latent-consistency/lcm-lora-sdv1-5. Used the same way.
+IP-Adapter, Apache License 2.0, https://github.com/tencent-ailab/IP-Adapter,
+which showed it the room that it had to go on with.
 data/sides.dat holds only what these painted beside the rooms, never the rooms.
+
+==============================================================================
+FILM (tool for data/between.dat and data/ways.dat, not part of the program)
+==============================================================================
+FILM: Frame Interpolation for Large Motion. Copyright 2022 Google LLC,
+Apache License 2.0, https://github.com/google-research/frame-interpolation.
+It drew what lies between two of this project's own paintings of the crew.
+
+==============================================================================
+AMD FidelityFX Super Resolution 1.0
+==============================================================================
+The enlargement of the HD style in backends/graphics/opengl/remaster_renderer.cpp
+follows its edge adaptive upsampling (EASU).
+
+Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 ==============================================================================
 libogg

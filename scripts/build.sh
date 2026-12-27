@@ -44,6 +44,11 @@ make -j$(nproc)
 O=$ROOT/dist/DigRemaster-$T; mkdir -p "$O/data"; S=$W/scummvm
 if [ $T = windows ]; then $H-strip -o "$O/DigRemaster.exe" scummvm.exe; else strip -o "$O/DigRemaster" scummvm; fi
 cp $S/gui/themes/{scummremastered.zip,gui-icons.dat} $S/dists/engine-data/fonts.dat "$O/data/"
-# menu, menuhd, light, movies60, polish, memory, sides, water, icons, heads, detail and suits: from the repository, or from the data folder of the program
-D=$ROOT/data; [ -d "$D" ] || D=$ROOT/../data; cp "$D"/{menu,menuhd,light,movies60,polish,memory,sides,water,icons,heads,detail,suits}.dat "$O/data/"
+# The painted places, creatures, menus and tables (.dat) that were made for this project: out of the newest release, they are too big for
+# the repository. Whoever has a package already names its data folder: DATA=/path/to/DigRemaster-linux/data scripts/build.sh linux
+if [ -z "$DATA" ]; then
+  Z=$W/release.zip; [ -e "$Z" ] || curl -fL -o "$Z" https://github.com/slipciok85/dig-remaster/releases/latest/download/DigRemaster-linux.zip
+  unzip -qoj "$Z" '*/data/*.dat' -d "$W/release-data"; DATA=$W/release-data
+fi
+for f in "$DATA"/*.dat; do [ "$(basename "$f")" = fonts.dat ] || cp "$f" "$O/data/"; done
 echo "Done: $O"
