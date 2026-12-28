@@ -1,0 +1,40 @@
+# When a release is published, the game's own small updates are made from its zip files:
+# update.txt and the files that changed are added to the same release.
+name: Small updates
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to make them for, e.g. v2.15
+        required: true
+permissions:
+  contents: write
+concurrency: small-updates
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the packages, the notes and the list of the version before
+        run: |
+          mkdir packages
+          gh release download "$TAG" --dir packages --pattern 'DigRemaster*.zip'
+          gh release view "$TAG" --json body --jq .body > notes.txt
+          gh release list --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '.[].tagName' | while read -r old; do
+            if [ "$old" != "$TAG" ] && [ "$(printf '%s\n%s\n' "$old" "$TAG" | sort -V | tail -1)" = "$TAG" ] \
+              && gh release download "$old" --pattern update.txt --output before.txt; then
+              echo "compared with $old"; break
+            fi
+          done
+      - name: Make the small updates
+        run: python3 scripts/make_update.py "$TAG" packages out --before before.txt --notes notes.txt
+      - name: Add them to the release, the list last
+        run: |
+          find out -type f ! -name update.txt -print0 | xargs -0 -r gh release upload "$TAG" --clobber
+          gh release upload "$TAG" out/update.txt --clobber
