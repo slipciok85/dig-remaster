@@ -474,3 +474,12 @@ Next page|Następna strona
 Main menu|Menu główne
 To the main menu? Unsaved progress is lost.|Do menu głównego? Niezapisany postęp przepadnie.
 Yes, to the main menu|Tak, do menu głównego
+The story of 1995, from the asteroid to its end. For everybody who plays it for the first time, or once more as it was. Places, riddles and dialogue are those of the original.|Historia z 1995 roku, od asteroidy aż do końca. Dla każdego, kto gra pierwszy raz albo chce przeżyć ją znowu taką, jaka była. Miejsca, zagadki i dialogi są takie jak w oryginale.
+New Game+: Memory of the Eye|Nowa gra+: Pamięć Oka
+Play the story of 1995|Zagraj w historię z 1995 roku
+Play Memory of the Eye|Zagraj w Pamięć Oka
+LucasArts Entertainment Company. Project leader, designer and director: Sean Clark. Based on a concept by Steven Spielberg. Dialogue: Orson Scott Card and Sean Clark. Earlier design and story: Brian Moriarty. Lead artist: Bill Tiller. Music: Michael Land. Voice director: Darragh O'Farrell.|LucasArts Entertainment Company. Kierownik projektu, projektant i reżyser: Sean Clark. Na podstawie pomysłu Stevena Spielberga. Dialogi: Orson Scott Card i Sean Clark. Wcześniejszy projekt i fabuła: Brian Moriarty. Główny grafik: Bill Tiller. Muzyka: Michael Land. Reżyser głosów: Darragh O'Farrell.
+Robert Patrick: Boston Low. Mari Weiss: Maggie Robbins. Steven Jay Blum: Ludger Brink. Leilani Jones: Cora Miles.|Robert Patrick: Boston Low. Mari Weiss: Maggie Robbins. Steven Jay Blum: Ludger Brink. Leilani Jones: Cora Miles.
+Everybody else|Wszyscy pozostali
+The complete list of all who made the game is in its own credits, after the ending. The Dig is a trademark of its owner. All of its pictures, music, voices and movies come from your own copy.|Pełna lista twórców gry jest w jej własnych napisach, po zakończeniu. The Dig jest znakiem towarowym swojego właściciela. Cała grafika, muzyka, głosy i filmy pochodzą z twojej kopii gry.
+A fan project by slipciok85, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.|Projekt fanowski slipciok85, niezwiązany z właścicielem gry. Bezpłatny i niezawierający niczego z samej gry.

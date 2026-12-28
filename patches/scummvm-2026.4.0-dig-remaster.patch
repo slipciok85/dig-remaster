@@ -2543,15 +2543,16 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..ece9d333
+index 00000000..16cd9298
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,2209 @@
+@@ -0,0 +1,2219 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
 +#include "backends/graphics/opengl/remaster_nn.h"
 +#include "backends/graphics/opengl/remaster_hud.h"
++#include "graphics/remaster_update.h"
 +
 +#include "common/archive.h"
 +#include "common/savefile.h"
@@ -2983,24 +2984,33 @@ index 00000000..ece9d333
 +		}
 +	} else if (rs.panel == Remaster::kPanelCredits) {
 +		static const char *const kCredits[] = {
-+			"The Dig", "Created by LucasArts Entertainment Company, 1995. The Dig is a trademark of its owner. All pictures, music, voices and movies come from your own copy of the game.",
-+			"The Dig REMAiSTER", "A fan project, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.",
++			"The Dig (1995)", "LucasArts Entertainment Company. Project leader, designer and director: Sean Clark. Based on a concept by Steven Spielberg. Dialogue: Orson Scott Card and Sean Clark. Earlier design and story: Brian Moriarty. Lead artist: Bill Tiller. Music: Michael Land. Voice director: Darragh O'Farrell.",
++			"Voices", "Robert Patrick: Boston Low. Mari Weiss: Maggie Robbins. Steven Jay Blum: Ludger Brink. Leilani Jones: Cora Miles.",
++			"Everybody else", "The complete list of all who made the game is in its own credits, after the ending. The Dig is a trademark of its owner. All of its pictures, music, voices and movies come from your own copy.",
++			"The Dig REMAiSTER", "A fan project by slipciok85, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.",
 +			"Engine", "A modified version of ScummVM 2026.4.0, copyright the ScummVM Team. Free software under the GNU General Public License, version 3 or later. The source code of all changes comes with the program.",
 +			"Image network", "Real-ESRGAN by Xintao Wang and others (BSD licence), run by ncnn from Tencent (BSD licence).",
 +			"New Game+", "The story of Memory of the Eye is an invention of this project. Its voices are licensed voices of the ElevenLabs library, not those of the original cast.",
 +			"Fonts", "Noto by Google and Liberation by Red Hat (SIL Open Font License)."
 +		};
-+		int y = top;
-+		const int lh = _small->getFontHeight() * 6 / 5;
++		// The authors of 1995 over the whole width, everything else below them in two columns
++		const int lh = _small->getFontHeight() * 6 / 5, half = (w - 3 * m) / 2;
++		int y[2] = { top, top };
 +		for (uint i = 0; i < ARRAYSIZE(kCredits); i += 2) {
-+			c.text(_normal, Common::U32String(Remaster::tr(kCredits[i])), m, y, w - 2 * m, kInk, Graphics::kTextAlignLeft, false);
-+			y += lh * 5 / 4;
++			const bool whole = i < 4;
++			const int side = !whole && y[1] < y[0], x = side ? 2 * m + half : m, wide = whole ? w - 2 * m : half;
++			int &at = y[side];
++			c.text(_normal, Common::U32String(Remaster::tr(kCredits[i])), x, at, wide, kInk, Graphics::kTextAlignLeft, false);
++			at += lh * 6 / 5;
 +			Common::Array<Common::U32String> lines;
-+			_small->wordWrapText(Common::U32String(Remaster::tr(kCredits[i + 1])), w - 2 * m, lines);
-+			for (uint k = 0; k < lines.size(); k++, y += lh)
-+				c.text(_small, lines[k], m, y, w - 2 * m, dim, Graphics::kTextAlignLeft, false);
-+			y += lh * 2 / 3;
++			_small->wordWrapText(Common::U32String(Remaster::tr(kCredits[i + 1])), wide, lines);
++			for (uint k = 0; k < lines.size(); k++, at += lh)
++				c.text(_small, lines[k], x, at, wide, dim, Graphics::kTextAlignLeft, false);
++			at += lh / 3;
++			if (whole)
++				y[1] = y[0];
 +		}
++		c.text(_small, Common::U32String(Common::String::format("%s / %s", REMASTER_VERSION, REMASTER_BUILD)), m, m, w - 2 * m, dim, Graphics::kTextAlignRight, false);
 +	} else {
 +		// Newest line at the bottom; the wheel goes back in time.
 +		const int lh = _small->getFontHeight() * 5 / 4;
@@ -5279,10 +5289,10 @@ index 00000000..32d80806
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..7ed4ed59
+index 00000000..e2954d60
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,1309 @@
+@@ -0,0 +1,1316 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -6009,6 +6019,13 @@ index 00000000..7ed4ed59
 +		for (int i = 0; i < n; i++)
 +			if (!_surf[i * 4])
 +				_surf[i * 4 + 1] = (byte)(air[i] * 255 + 0.5f);
++	}
++	// Plants and stones that lie before people: they are no ground, so a shadow goes by between them and not across.
++	Common::Array<int> spots;
++	Remaster::nearSpots(r.id, w, h, spots);
++	for (uint i = 0; i < spots.size(); i++) {
++		_surf[spots[i] * 4] = 0;
++		_surf[spots[i] * 4 + 1] = 255;
 +	}
 +	// Normals, from slopes over a few pixels.
 +	const float K = 3.0f;
@@ -32292,16 +32309,17 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..512153b1
+index 00000000..6565b425
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8313 @@
+@@ -0,0 +1,8357 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
 + * rest in a single fragment shader at the resolution of the display. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
++#include <atomic>
 +#include <chrono>
 +#include <condition_variable>
 +#include <deque>
@@ -32409,7 +32427,7 @@ index 00000000..512153b1
 +uniform float bloomOn, stars;    // whether there is any, and whether this is out in space
 +uniform vec4 skyBox;             // out in space texGrain is another picture: where the sky of this place is in it
 +uniform vec4 farThing;           // what is seen far away: its place, half its height, 1 the asteroid, 2 the shuttle
-+uniform vec3 flight;             // from the shuttle, 0, to the asteroid, 1; whether they are on the way right now; by how much people have changed since they were drawn
++uniform vec4 flight;             // from the shuttle, 0, to the asteroid, 1; whether they are on the way right now; by how much people have changed since they were drawn; how far the picture lies aside, as it does at rest at either end
 +uniform vec2 adrift;             // how far the player has come, so that what is near passes faster
 +uniform sampler2D texHead;       // outlines of the new heads: the figures now, and those before
 +uniform float headOn;
@@ -33340,7 +33358,7 @@ index 00000000..512153b1
 +	vec2 beyond = plate.z > 0.5 ? vec2(16.0) : vec2(0.0);
 +	sceneP = clamp(sceneP, vec2(picRect.x, 0.0) + 0.02 - beyond, vec2(picRect.y, frameSize.y) - 0.02 + beyond);
 +	if (plate.z > 0.5) sceneP = clamp(sceneP, min(plate.xy - scroll + 0.02, vec2(picRect.x, 0.0) + 0.02), max(plate.xy + plate.zw - scroll - 0.02, vec2(picRect.y, frameSize.y) - 0.02));
-+	vec2 stage = flight.y > 0.5 ? p : sceneP; // on the way the place itself flies by, the steps of the game's camera are no part of that
++	vec2 stage = flight.y > 0.5 ? p + vec2(flight.w, 0.0) : sceneP; // on the way the place itself flies by, the steps of the game's camera are no part of that
 +	float thing_ = 0.0, hide_ = 0.0;
 +	vec2 lightAt = stage;
 +	vec4 flown = vec4(0.0);          // the small paintings, on the way
@@ -33365,7 +33383,7 @@ index 00000000..512153b1
 +		else {
 +			// The painted stars of the one place go out, then those of the other come.
 +			sceneP = stage + (flight.x > 0.5 ? vec2(528.0, 0.0) : vec2(0.0)) - scroll;
-+			hide_ = max(1.0 - smoothstep(0.0, 0.8, abs(2.0 * flight.x - 1.0)), 1.0 - min(min(skyAt(sceneP + scroll + vec2(9.0, 8.0)), skyAt(sceneP + scroll - vec2(9.0, 8.0))), min(min(skyAt(sceneP + scroll + vec2(9.0, -8.0)), skyAt(sceneP + scroll + vec2(-9.0, 8.0))), min(skyAt(sceneP + scroll - vec2(0.0, 9.0)), skyAt(sceneP + scroll)))));
++			hide_ = max(1.0 - smoothstep(0.0, 0.8, abs(2.0 * flight.x - 1.0)), (1.0 - calm_) * (1.0 - min(min(skyAt(sceneP + scroll + vec2(9.0, 8.0)), skyAt(sceneP + scroll - vec2(9.0, 8.0))), min(min(skyAt(sceneP + scroll + vec2(9.0, -8.0)), skyAt(sceneP + scroll + vec2(-9.0, 8.0))), min(skyAt(sceneP + scroll - vec2(0.0, 9.0)), skyAt(sceneP + scroll))))));
 +			flown = tR * (1.0 - tS.a) + tS;
 +		}
 +	}
@@ -33551,11 +33569,11 @@ index 00000000..512153b1
 +			// clouds of gas glow faintly, and now and then a star falls.
 +			vec2 r = look + scroll;
 +			float sky = flight.y > 0.5 ? (thing_ > 0.5 ? 0.0 : 1.0) : skyAt(r), empty = 0.0;
-+			if (sky < 0.999 && skyBox.y > 0.66 && skyBox.y < 0.67) {
++			if (sky < 0.999 && skyBox.y > 0.66 && skyBox.y < 0.67 && sceneP.x + scroll.x < 488.0) {
 +				// The outline of the painting is a little wider than the thing itself. What is nearly black there is sky as well, or a dark
-+				// rim goes round the shuttle and the asteroid.
++				// rim goes round the shuttle.
 +				vec2 q = sceneP + scroll;
-+				float wide = q.x < 488.0 ? 9.0 : 5.0, open_ = 0.0;
++				float wide = 9.0, open_ = 0.0;
 +				for (int i = 0; i < 8; i++) {
 +					float a = float(i) * 0.7854;
 +					vec2 d = vec2(cos(a) * 1.2, sin(a)) * wide;
@@ -33748,7 +33766,7 @@ index 00000000..512153b1
 +			if (i >= folkCount) break;
 +			vec2 q = sceneP - folkMove[i].xy;
 +			vec4 body = folkLife[i];
-+			if (flight.y > 0.5) q = body.xy + (q + camShift - body.xy) / flight.z;
++			if (flight.y > 0.5) q = body.xy + (q + camShift - vec2(flight.w, 0.0) - body.xy) / flight.z;
 +			if (body.z > 0.0) {
 +				float up = clamp((body.y - q.y) / body.z, 0.0, 1.1);
 +				float chest = smoothstep(0.42, 0.62, up) * (1.0 - smoothstep(0.72, 0.84, up));
@@ -34301,10 +34319,16 @@ index 00000000..512153b1
 +	}
 +};
 +
++struct RemasterRenderer::GlareWork {
++	std::thread thread;
++	std::atomic<bool> ready { false };
++};
++
 +RemasterRenderer::RemasterRenderer()
-+	: _camera(), _black(0), _gain(1), _levelRoom(-1), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
-+	  _lightW(0), _lightH(0), _ambW(0), _ambH(0), _skew(0), _skewRoom(-1), _failed(false), _program(0), _present(0), _vbo(0), _fbo(0), _gridTex(0), _gridW(0), _gridH(0) {
++	: _camera(), _haveNext(false), _haveCur(false), _uploadAll(true), _uploadHD(true), _nextSince(0), _lastDraw(0), _lastPending(0),
++	  _failed(false), _program(0), _present(0), _vbo(0), _fbo(0), _gridTex(0), _gridW(0), _gridH(0) {
 +	_studio = new Studio;
++	_glareWork = new GlareWork;
 +	memset(_tex, 0, sizeof(_tex));
 +	memset(_panels, 0, sizeof(_panels));
 +	memset(_texW, 0, sizeof(_texW));
@@ -34324,6 +34348,8 @@ index 00000000..512153b1
 +}
 +
 +RemasterRenderer::~RemasterRenderer() {
++	takeLight(true);
++	delete _glareWork;
 +	delete _studio;
 +	RemasterNN::shutdown();
 +}
@@ -38232,7 +38258,28 @@ index 00000000..512153b1
 +		if ((i & 3) != 3)
 +			_litBack[i] = 255 - (255 - _litBack[i]) * (255 - _cur.beam[i]) / 255;
 +	_lamps.begin(_cur.state, _cur.w, _cur.h, _litBack.begin());
-+	buildLight(_cur);
++	// What shines is worked out beside the drawing: it takes as long as half a picture of the display, and would hold up one of them ten times
++	// a second. It is there one picture later. A new place, and shadows that belong to this very moment, cannot wait.
++	takeLight(true);
++	const Remaster::State &lit = _cur.state;
++	const bool lamps = _lamps.ready();
++	if (std::thread::hardware_concurrency() > 1 && lamps && lit.hd && lit.effects && !lit.video && !lit.anyFlat && lit.room == _glare.levelRoom && _glare.lightW == _cur.w) {
++		_glareOf.w = _cur.w;
++		_glareOf.h = _cur.h;
++		_glareOf.rgba = _cur.all();
++		_glareOf.back = _cur.back;
++		_glareOf.state = _cur.state;
++		_glareNext.black = _glare.black;
++		_glareNext.gain = _glare.gain;
++		_glareNext.levelRoom = _glare.levelRoom;
++		_glareWork->ready = false;
++		_glareWork->thread = std::thread([this]() {
++			buildLight(_glareOf, _glareNext, true);
++			_glareWork->ready = true;
++		});
++	} else {
++		buildLight(_cur, _glare, lamps);
++	}
 +	COST_END(light);
 +	COST_BEGIN(motion);
 +	countTick(_cur.state, _committed);
@@ -38718,18 +38765,18 @@ index 00000000..512153b1
 +	}
 +}
 +
-+void RemasterRenderer::buildLight(const Snapshot &s) {
++void RemasterRenderer::buildLight(const Snapshot &s, Glare &o, bool lamps) {
 +	const int w = s.w, h = s.h;
 +	const byte *all = s.all().begin();
 +	const int px0 = CLIP(s.state.picX, 0, w - 1), px1 = CLIP(s.state.picX + s.state.picW, px0 + 1, w);
 +
 +	// Ambience: the scene at a quarter of the resolution, without the interface.
-+	_ambW = w / 4;
-+	_ambH = h / 4;
-+	Common::Array<float> amb(_ambW * _ambH * 3, 0.0f);
-+	for (int y = 0; y < _ambH; y++)
-+		for (int x = 0; x < _ambW; x++) {
-+			float *d = &amb[(y * _ambW + x) * 3];
++	o.ambW = w / 4;
++	o.ambH = h / 4;
++	Common::Array<float> amb(o.ambW * o.ambH * 3, 0.0f);
++	for (int y = 0; y < o.ambH; y++)
++		for (int x = 0; x < o.ambW; x++) {
++			float *d = &amb[(y * o.ambW + x) * 3];
 +			for (int j = 0; j < 4; j++)
 +				for (int i = 0; i < 4; i++) {
 +					const byte *p = &all[((y * 4 + j) * w + CLIP(x * 4 + i, px0, px1 - 1)) * 4];
@@ -38737,12 +38784,12 @@ index 00000000..512153b1
 +						d[c] += p[c] / 255.0f / 16.0f;
 +				}
 +		}
-+	boxBlur(amb, _ambW, _ambH, 3, 3);
-+	_ambient.resize(_ambW * _ambH * 4);
-+	for (int i = 0; i < _ambW * _ambH; i++) {
++	boxBlur(amb, o.ambW, o.ambH, 3, 3);
++	o.ambient.resize(o.ambW * o.ambH * 4);
++	for (int i = 0; i < o.ambW * o.ambH; i++) {
 +		for (int c = 0; c < 3; c++)
-+			_ambient[i * 4 + c] = (byte)CLIP(amb[i * 3 + c] * 255.0f + 0.5f, 0.0f, 255.0f);
-+		_ambient[i * 4 + 3] = 255;
++			o.ambient[i * 4 + c] = (byte)CLIP(amb[i * 3 + c] * 255.0f + 0.5f, 0.0f, 255.0f);
++		o.ambient[i * 4 + 3] = 255;
 +	}
 +
 +	// Levels: stretch a flat picture a little, but keep dark places dark.
@@ -38763,22 +38810,22 @@ index 00000000..512153b1
 +			hi--;
 +		const float black = MIN(lo / 255.0f * 0.6f, 0.05f);
 +		const float gain = CLIP(0.97f / MAX(hi / 255.0f - black, 0.1f), 1.0f, 1.16f);
-+		const float speed = s.state.room == _levelRoom ? 0.06f : 1.0f;
-+		_levelRoom = s.state.room;
-+		_black += (black - _black) * speed;
-+		_gain += (gain - _gain) * speed;
++		const float speed = s.state.room == o.levelRoom ? 0.06f : 1.0f;
++		o.levelRoom = s.state.room;
++		o.black += (black - o.black) * speed;
++		o.gain += (gain - o.gain) * speed;
 +	} else {
-+		_black = 0;
-+		_gain = 1;
-+		_levelRoom = -1;
++		o.black = 0;
++		o.gain = 1;
++		o.levelRoom = -1;
 +	}
 +
-+	_lightW = w;
-+	_lightH = h * 2;
-+	_light.resize(w * h * 2 * 4);
-+	_bloomShown = false;
++	o.lightW = w;
++	o.lightH = h * 2;
++	o.light.resize(w * h * 2 * 4);
++	o.bloom = false;
 +	if (!s.state.effects || !s.state.hd) {
-+		memset(_light.begin(), 0, _light.size());
++		memset(o.light.begin(), 0, o.light.size());
 +		return;
 +	}
 +
@@ -38796,7 +38843,7 @@ index 00000000..512153b1
 +						for (int k = 0; k < 3; k++)
 +							c[k] += p[k] / 1020.0f;
 +				}
-+			const float *a = &amb[(MIN(y / 2, _ambH - 1) * _ambW + MIN(x / 2, _ambW - 1)) * 3];
++			const float *a = &amb[(MIN(y / 2, o.ambH - 1) * o.ambW + MIN(x / 2, o.ambW - 1)) * 3];
 +			const float la = 0.3f * a[0] + 0.59f * a[1] + 0.11f * a[2];
 +			const float peak = MAX(c[0], MAX(c[1], c[2]));
 +			const float over = CLIP((peak - 0.52f - 0.30f * la) / 0.35f, 0.0f, 1.0f) * CLIP(1.35f - la, 0.25f, 1.0f);
@@ -38839,7 +38886,7 @@ index 00000000..512153b1
 +	};
 +
 +	// Shadows: every figure is laid down on the floor, away from the brighter side.
-+	const bool shades = !s.state.video && s.state.maskValid && !_lamps.ready();
++	const bool shades = !s.state.video && s.state.maskValid && !lamps;
 +	Common::Array<float> shadow;
 +	const bool flat = !s.state.video && s.state.maskValid && s.state.anyFlat;
 +	if (shades || flat) {
@@ -38847,8 +38894,8 @@ index 00000000..512153b1
 +		memset(shadow.begin(), 0, shadow.size() * sizeof(float));
 +	}
 +	if (shades) {
-+		if (s.state.room != _skewRoom)
-+			_skew = 0;
++		if (s.state.room != o.skewRoom)
++			o.skew = 0;
 +		for (int n = 0; n < s.state.numActors; n++) {
 +			const Remaster::ActorInfo &a = s.state.actors[n];
 +			if (!a.shadow || a.flat)
@@ -38869,22 +38916,22 @@ index 00000000..512153b1
 +				for (int y = MAX(0, a.top - 40) / 4; y < CLIP(a.y, 0, h - 1) / 4; y++)
 +					for (int x = x0 / 4; x < x1 / 4; x++)
 +						if (x >= px0 / 4 && x < px1 / 4) {
-+							const float *c = &amb[(y * _ambW + x) * 3];
++							const float *c = &amb[(y * o.ambW + x) * 3];
 +							side[k] += c[0] + c[1] + c[2];
 +							cnt++;
 +						}
 +				side[k] /= cnt;
 +			}
 +			const float want = CLIP((side[0] - side[1]) / (side[0] + side[1] + 0.1f) * 2.2f, -0.9f, 0.9f);
-+			_skew = (s.state.room != _skewRoom) ? want : _skew + (want - _skew) * 0.08f;
-+			_skewRoom = s.state.room;
++			o.skew = (s.state.room != o.skewRoom) ? want : o.skew + (want - o.skew) * 0.08f;
++			o.skewRoom = s.state.room;
 +
 +			for (int y = MAX(0, a.top); y < MIN(h, a.y); y++)
 +				for (int x = MAX(px0, a.left); x < MIN(px1, a.right); x++) {
 +					if (all[(y * w + x) * 4 + 3] != own)
 +						continue;
 +					const float up = a.y - y;
-+					const int tx = (int)(x + up * _skew), ty = (int)(a.y - 1 + up * 0.20f);
++					const int tx = (int)(x + up * o.skew), ty = (int)(a.y - 1 + up * 0.20f);
 +					if (tx >= px0 && tx < px1 && ty >= 0 && ty < h)
 +						shadow[ty * w + tx] = MAX(shadow[ty * w + tx], 0.62f * (1.0f - 0.75f * up / MAX(height, 1)));
 +				}
@@ -38908,13 +38955,13 @@ index 00000000..512153b1
 +
 +	// In space there is no air that could shine.
 +	const bool space = s.state.room == 2 || s.state.room == 17 || (s.state.room >= 4 && s.state.room <= 10);
-+	_bloomShown = s.state.bloom && s.state.style == Remaster::kStylePixel && !s.state.video && !space;
++	o.bloom = s.state.bloom && s.state.style == Remaster::kStylePixel && !s.state.video && !space;
 +	std::thread helper;
-+	if (_bloomShown && std::thread::hardware_concurrency() > 1)
++	if (o.bloom && std::thread::hardware_concurrency() > 1)
 +		helper = std::thread(shine);
 +	else
 +		shine();
-+	if (_bloomShown) {
++	if (o.bloom) {
 +		// What is really bright shines: lava, the sun, lamps, crystals. Not people, and hardly a whole sky or a white wall.
 +		bool person[256] = { false };
 +		for (int i = 0; i < s.state.numBodies; i++)
@@ -38967,7 +39014,7 @@ index 00000000..512153b1
 +		for (int y = 0; y < h; y++) {
 +			const float fy = CLIP(y * 0.5f - 0.25f, 0.0f, hh - 1.001f), ty = fy - (int)fy;
 +			const float *up = &sum[(int)fy * hw * 4], *low = up + hw * 4;
-+			byte *d = &_light[(h + y) * w * 4];
++			byte *d = &o.light[(h + y) * w * 4];
 +			for (int x = 0; x < w; x++, d += 4) {
 +				const float fx = CLIP(x * 0.5f - 0.25f, 0.0f, hw - 1.001f), tx = fx - (int)fx;
 +				const int i = (int)fx * 4;
@@ -38983,7 +39030,7 @@ index 00000000..512153b1
 +		helper.join();
 +	for (int y = 0; y < h; y += 2) {
 +		const int line = MIN(y / 2, hh - 1) * hw;
-+		byte *d = &_light[y * w * 4];
++		byte *d = &o.light[y * w * 4];
 +		for (int x = 0; x < w; x += 2) {
 +			const int i = (line + MIN(x / 2, hw - 1)) * 3;
 +			const F4::V v = (F4::at(&glow[i]) * 0.34f + F4::at(&wide[i]) * 0.60f + F4::at(&shaft[i]) * 0.42f) * 255.0f;
@@ -38998,7 +39045,16 @@ index 00000000..512153b1
 +	}
 +	if (shades || flat)
 +		for (int i = 0; i < w * h; i++)
-+			_light[i * 4 + 3] = (byte)CLIP(shadow[i] * 200.0f, 0.0f, 170.0f);
++			o.light[i * 4 + 3] = (byte)CLIP(shadow[i] * 200.0f, 0.0f, 170.0f);
++}
++
++/** The light that was worked out beside the drawing. @p wait for it if it is still on its way. */
++void RemasterRenderer::takeLight(bool wait) {
++	if (!_glareWork->thread.joinable() || (!wait && !_glareWork->ready))
++		return;
++	_glareWork->thread.join();
++	SWAP(_glare, _glareNext);
++	_uploadGlare = true;
 +}
 +
 +/** The mask of a picture tells the light where a pane of glass lies over it: 1 or 2 more than it is. */
@@ -39559,10 +39615,14 @@ index 00000000..512153b1
 +/** Hands the graphics card whatever is new, and says for each person which picture on the way to another pose is shown. */
 +void RemasterRenderer::uploadChanged(const Snapshot::Folk::Step **way) {
 +	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++	takeLight(false);
++	if ((_uploadAll && !_glareWork->thread.joinable()) || _uploadGlare) {
++		uploadTexture(kTexLight, _glare.lightW, _glare.lightH, _glare.light.begin());
++		uploadTexture(kTexAmbient, _glare.ambW, _glare.ambH, _glare.ambient.begin());
++		_uploadGlare = false;
++	}
 +	if (_uploadAll) {
 +		uploadTexture(kTexLow, _cur.w, _cur.h, withPanes(_cur.rgba));
-+		uploadTexture(kTexLight, _lightW, _lightH, _light.begin());
-+		uploadTexture(kTexAmbient, _ambW, _ambH, _ambient.begin());
 +		_backBeam.resize(_cur.w * _cur.h * 8);
 +		memcpy(_backBeam.begin(), _cur.back.begin(), _cur.w * _cur.h * 4);
 +		if (!_cur.beam.empty())
@@ -40249,13 +40309,14 @@ index 00000000..512153b1
 +	m.snap = live.style == Remaster::kStylePixel ? 0.0f : live.style == Remaster::kStyleRetro ? 1.0f : 8.0f;
 +	const float now = (float)(fmod(moment, 3600000.0) / 1000.0);
 +	// The picture is a little wider than the display, for the camera to glide. At the ends of a wide place it moves so far that the last columns are seen as well.
-+	float shift = 0;
++	float shift = 0, aside = 0;
 +	const int beyond = _cur.state.wholeW - _cur.w;
 +	if (m.snap == 0 && live.hd && !_cur.state.video && _cur.w == _cur.state.frameW && beyond > 8 && _cur.state.wholeW != 1808 && game.left < 0) {
 +		float x, y;
 +		_camera.at(m.shows, x, y);
 +		const auto end = [](float d) { const float v = 1 - CLIP(d / 64.0f, 0.0f, 1.0f); return v * v * (3 - 2 * v); };
-+		shift = -game.left * (float)_cur.w / game.width() * (end(x) - end(beyond - x));
++		aside = -game.left * (float)_cur.w / game.width();
++		shift = aside * (end(x) - end(beyond - x));
 +	}
 +	Remaster::g_state.viewShift = shift;
 +	RemasterLight::Figure figures[RemasterLight::kMaxFigures];
@@ -40396,7 +40457,7 @@ index 00000000..512153b1
 +			else
 +				glUniform4f(_uni[uSkyBox], ((place & 1) * 512 + 62) / 2048.0f, (place < 6 ? 1224 : 1374) / 1536.0f, 1 / 2048.0f, 0.75f / 1536);
 +		}
-+		glUniform1f(_uni[uBloomOn], !_bloomShown ? 0.0f : there && place == 2 ? 1 - CLIP(MIN(_flight, 1 - _flight) / 0.05f, 0.0f, 1.0f) : 1.0f); // it belongs to the place at rest
++		glUniform1f(_uni[uBloomOn], !_glare.bloom ? 0.0f : there && place == 2 ? 1 - CLIP(MIN(_flight, 1 - _flight) / 0.05f, 0.0f, 1.0f) : 1.0f); // it belongs to the place at rest
 +		glUniform1f(_uni[uStars], there && live.living ? 1.0f : 0.0f);
 +		glUniform4f(_uni[uFarThing], x, y, MAX(r, 1.0f), (float)far_);
 +		float px = 0, py = 0;
@@ -40429,10 +40490,10 @@ index 00000000..512153b1
 +			_flight += (_flightSoft - _flight) * (1 - expf(-dt * 2.6f));
 +			if (fabsf(_flight - _flightTo) < 0.0004f && (_flightTo == 0 || _flightTo == 1))
 +				_flight = _flightSoft = _flightTo;
-+			glUniform3f(_uni[uFlight], _flight, _flight > 0 && _flight < 1 ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn));
++			glUniform4f(_uni[uFlight], _flight, _flight > 0 && _flight < 1 ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn), aside * (2 * _flight - 1));
 +			Remaster::g_state.flight = _flight;
 +		} else {
-+			glUniform3f(_uni[uFlight], 0, 0, 1);
++			glUniform4f(_uni[uFlight], 0, 0, 1, 0);
 +			Remaster::g_state.flight = 0;
 +		}
 +		_driftAt = m.shows;
@@ -40547,7 +40608,7 @@ index 00000000..512153b1
 +	if (_dissolving == kRun && here >= kDissolve)
 +		_dissolving = kNone;
 +	const float fade = _dissolving == kRun ? 1.0f : CLIP(here / 260.0f, 0.0f, 1.0f);
-+	glUniform3f(_uni[uLevels], _black, _gain, (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
++	glUniform3f(_uni[uLevels], _glare.black, _glare.gain, (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +
 +	const bool few = pixel && cells == 1;
@@ -40611,10 +40672,10 @@ index 00000000..512153b1
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..8abd3309
+index 00000000..0fe1ab01
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,513 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -40739,11 +40800,13 @@ index 00000000..8abd3309
 +
 +	bool createGL();
 +	void commit();
-+	void buildLight(const Snapshot &s);
++	struct Glare;
++	static void buildLight(const Snapshot &s, Glare &o, bool lamps);
++	Snapshot _glareOf;                   ///< What is being worked on beside the drawing
 +	void uploadTexture(int which, int w, int h, const byte *data);
 +	const byte *withPanes(const Common::Array<byte> &px);
 +	Common::Array<byte> _paned;
-+	void boxBlur(Common::Array<float> &buf, int w, int h, int ch, int radius);
++	static void boxBlur(Common::Array<float> &buf, int w, int h, int ch, int radius);
 +
 +	/** Glides from one position to the next in the time of one game frame. */
 +	struct Glide {
@@ -40878,7 +40941,17 @@ index 00000000..8abd3309
 +		byte open[Remaster::kHeight];    ///< Lines in which nothing stood before him at the edge
 +	};
 +	Common::Array<Beside> _beside;
-+	bool _bloomShown = false;
++	/** What shines on the screen, how bright the place is, and shadows for places without lamps */
++	struct Glare {
++		Common::Array<byte> light, ambient;
++		int lightW = 0, lightH = 0, ambW = 0, ambH = 0, levelRoom = -1, skewRoom = -1;
++		float black = 0, gain = 1, skew = 0;
++		bool bloom = false;
++	} _glare, _glareNext;
++	struct GlareWork;                    ///< The thread that does it, and whether it has finished
++	GlareWork *_glareWork;
++	bool _uploadGlare = false;
++	void takeLight(bool wait);
 +	/** A movement that is spread over the repeated pictures after it. */
 +	struct Slow {
 +		int until = -1;
@@ -41039,9 +41112,7 @@ index 00000000..8abd3309
 +	bool _anyLimbs = false;
 +	Glide _camera;
 +	Common::Array<Glide> _glides;
-+	float _black, _gain;
 +	uint32 _fadeStart = 0;
-+	int _levelRoom;
 +	RemasterHud _hud;
 +	RemasterLight _lamps;
 +	RemasterSides _sides;
@@ -41095,10 +41166,7 @@ index 00000000..8abd3309
 +	void setFolk(const Moment &m, const Snapshot::Folk::Step *const *way, const RemasterLight::Figure *figures, int numFigures, bool alive);
 +	int _lastPending;
 +
-+	Common::Array<byte> _hd, _light, _ambient;
-+	int _lightW, _lightH, _ambW, _ambH;
-+	float _skew;
-+	int _skewRoom;
++	Common::Array<byte> _hd;
 +
 +	bool _failed;
 +	GLuint _panels[4];           ///< Beside the movies: stone narrow and wide, the shuttle narrow and wide
@@ -47300,7 +47368,7 @@ index 4e8ea57e..3794b9fd 100644
  	void clearRadioChatter();
  	int  clearMixerBuffer();
 diff --git a/engines/scumm/input.cpp b/engines/scumm/input.cpp
-index 3525910f..44886405 100644
+index 3525910f..5546c1e7 100644
 --- a/engines/scumm/input.cpp
 +++ b/engines/scumm/input.cpp
 @@ -28,6 +28,7 @@
@@ -47394,7 +47462,7 @@ index 3525910f..44886405 100644
  		break;
  	case Common::EVENT_LBUTTONUP:
  		_leftBtnPressed &= ~msDown;
-@@ -384,7 +417,18 @@ void ScummEngine_v0::processInput() {
+@@ -384,7 +417,23 @@ void ScummEngine_v0::processInput() {
  
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::processInput() {
@@ -47404,6 +47472,11 @@ index 3525910f..44886405 100644
 +	_rmClicked = false;
 +	if (clicked)
 +		_mouse = _rmClickAt;
++	// A click goes on to the next line while somebody speaks. If one can walk meanwhile it does what it always does as well.
++	if (_rmWide && (_leftBtnPressed & msClicked) && !_smushActive && !rmLanding() && !_keyPressed.ascii && VAR(VAR_HAVE_MSG) && (!rmInControl() || vm.cutScenePtr[vm.cutSceneStackPointer])) {
++		_keyPressed = Common::KeyState(Common::KEYCODE_PERIOD, '.');
++		_leftBtnPressed &= ~msClicked;
++	}
  	ScummEngine::processInput();
 +	if (clicked) {
 +		rmTellMouse(_rmClickRaw);
@@ -47413,7 +47486,7 @@ index 3525910f..44886405 100644
  
  	if (_skipVideo && !_smushActive) {
  		abortCutscene();
-@@ -401,6 +445,10 @@ void ScummEngine::processInput() {
+@@ -401,6 +450,10 @@ void ScummEngine::processInput() {
  	//
  	// Clip the mouse coordinates, and compute _virtualMouse.x (and clip it, too)
  	//
@@ -47424,7 +47497,7 @@ index 3525910f..44886405 100644
  	if (_mouse.x < 0)
  		_mouse.x = 0;
  	if (_mouse.x > _screenWidth-1)
-@@ -411,7 +459,7 @@ void ScummEngine::processInput() {
+@@ -411,7 +464,7 @@ void ScummEngine::processInput() {
  		_mouse.y = _screenHeight-1;
  
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
@@ -47433,7 +47506,7 @@ index 3525910f..44886405 100644
  	_virtualMouse.y = _mouse.y - vs->topline;
  	if (_game.version >= 7)
  		_virtualMouse.y += _screenTop;
-@@ -575,10 +623,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
+@@ -575,10 +628,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
  	// a version dialog, unless VAR_VERSION_KEY is set to 0. However, the COMI
  	// version string is hard coded in the engine, hence we don't invoke
  	// versionDialog for it. Dig/FT version strings are partly hard coded, too.
@@ -47849,10 +47922,10 @@ index a3758d7f..5afbb845 100644
  		table[i] = i;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..38509c8c
+index 00000000..e0d0e78e
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,1734 @@
+@@ -0,0 +1,1754 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -48319,6 +48392,7 @@ index 00000000..38509c8c
 +	enum { kCodeBeam = 1, kCodeGhost = 2 }; // no values of the mask
 +	byte code[256];
 +	memset(code, Remaster::kMaskActorOther, sizeof(code));
++	int beside[Remaster::kMaxActors] = { 0 };
 +	for (int i = 1; i < _numActors && rs.numActors < Remaster::kMaxActors; i++) {
 +		Actor *a = _actors[i];
 +		if (!a->isInCurrentRoom() || !a->rmVisible())
@@ -48337,6 +48411,25 @@ index 00000000..38509c8c
 +		ai.y = a->getPos().y - a->getElevation() - _screenTop;
 +		ai.top = a->rmTop() - _screenTop;
 +		ai.bottom = a->rmBottom() - _screenTop;
++		// The round corridor goes on beside the picture of 1995, and so do the people there: also when the game sees nothing of them,
++		// or has them at the other end of its picture, which is the same place.
++		beside[rs.numActors] = 0;
++		for (uint k = 0; k < _rmBodies.size() && _roomWidth == 1808 && _rmBorder > 0 && _rmHeadsOn && ai.bottom <= ai.top; k++) {
++			const RmBody &b = _rmBodies[k];
++			if (b.actor != i || !b.picture)
++				continue;
++			const Remaster::BodyPicture &p = *b.picture;
++			for (int turn = -1; turn <= 1; turn++) {
++				const float x = b.x - vs.xstart + _rmBorder + turn * 1473;
++				if (x + (p.x + p.w) * b.sx < 0 || x + p.x * b.sx > rs.frameW)
++					continue;
++				beside[rs.numActors] = turn * 1473;
++				ai.x += turn * 1473;
++				ai.top = (int)floorf(b.y + p.y * b.sy) - _screenTop;
++				ai.bottom = (int)ceilf(b.y + (p.y + p.h) * b.sy) - _screenTop;
++				break;
++			}
++		}
 +		if (ai.bottom <= ai.top || ai.top < -200 || ai.bottom > _screenHeight + 200)
 +			continue;
 +		const int h = ai.bottom - ai.top;
@@ -48470,7 +48563,7 @@ index 00000000..38509c8c
 +				d.costume = _actors[d.id]->_costume;
 +				d.runs = _rmRuns && d.id == VAR(VAR_EGO);
 +				d.mask = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * k;
-+				d.x = _rmBodies[i].x - vs.xstart + _rmBorder;
++				d.x = _rmBodies[i].x - vs.xstart + _rmBorder + beside[k];
 +				d.y = _rmBodies[i].y - _screenTop;
 +				d.sx = _rmBodies[i].sx;
 +				d.sy = _rmBodies[i].sy;
@@ -50041,10 +50134,10 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..82040e54
+index 00000000..6790b994
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
-@@ -0,0 +1,1183 @@
+@@ -0,0 +1,1185 @@
 +/* Dig Remaster - the title screen, the pause menu, saved games and options.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -50365,8 +50458,7 @@ index 00000000..82040e54
 +			const bool any = !savedGames().empty();
 +			if (any)
 +				m.items.push_back(item("Continue", kActContinue));
-+			m.items.push_back(item("New Game", kActNew));
-+			m.items.push_back(item("New Game+", kActScreen, kScreenPlus));
++			m.items.push_back(item("New Game", kActScreen, kScreenPlus));
 +			m.items.push_back(item("Load Game", kActScreen, kScreenLoad, any));
 +		} else {
 +			m.items.push_back(item("Resume", kActResume));
@@ -50381,7 +50473,7 @@ index 00000000..82040e54
 +			m.items.push_back(item(readVar(kPlusSight) ? "Look back into this world" : "Look at the other side", kActSight));
 +		m.items.push_back(item("Achievements", kActScreen, kScreenMedals));
 +		m.items.push_back(item("Options", kActScreen, kScreenOptions));
-+		m.items.push_back(item(Common::String::format("%s   %s / %s", Remaster::tr("Credits").c_str(), REMASTER_VERSION, REMASTER_BUILD).c_str(), kActCredits));
++		m.items.push_back(item("Credits", kActCredits));
 +		if (m.title) {
 +			const Remaster::Update u = Remaster::updateNow();
 +			if (u.state != Remaster::Update::kNothing) {
@@ -50570,12 +50662,15 @@ index 00000000..82040e54
 +			m.items.push_back(item(_rmStoryItems[i].c_str(), kActStory, i));
 +		break;
 +
-+	case kScreenPlus:
++	case kScreenPlus: // which of the two
 +		m.layout = 3;
-+		m.heading = "New Game+";
-+		m.body.push_back(Remaster::tr("Memory of the Eye"));
++		m.heading = "New Game";
++		m.body.push_back(Remaster::tr("The Dig"));
++		m.body.push_back(Remaster::tr("The story of 1995, from the asteroid to its end. For everybody who plays it for the first time, or once more as it was. Places, riddles and dialogue are those of the original."));
++		m.body.push_back(Remaster::tr("New Game+: Memory of the Eye"));
 +		m.body.push_back(Remaster::tr("For those who know how it ends. The same journey, remembered differently: somebody stayed behind when they all left, and she left records. Crystals have a price. Locks and machines have changed, night and storm have come, and there is one more end to find."));
-+		m.items.push_back(item("Begin", kActPlus));
++		m.items.push_back(item("Play the story of 1995", kActNew));
++		m.items.push_back(item("Play Memory of the Eye", kActPlus));
 +		m.items.push_back(item("Back", kActBack));
 +		break;
 +
@@ -55183,10 +55278,10 @@ index d6847ef5..809f6393 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..8b915f09
+index 00000000..102b6eb0
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,793 @@
+@@ -0,0 +1,807 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include <atomic>
 +#include "graphics/remaster.h"
@@ -55495,8 +55590,10 @@ index 00000000..8b915f09
 +	return true;
 +}
 +
-+bool nearThings(int room, int left, int top, int border, State &s) {
-+	struct Thing { int16 room, x, y, w, h, base; Common::Array<byte> bits; };
++struct NearThing { int16 room, x, y, w, h, base; Common::Array<byte> bits; };
++
++static const Common::Array<NearThing> &nearAll() {
++	typedef NearThing Thing;
 +	static Common::Array<Thing> *all = nullptr;
 +	if (!all) {
 +		all = new Common::Array<Thing>();
@@ -55518,8 +55615,20 @@ index 00000000..8b915f09
 +				all->push_back(t);
 +			}
 +	}
++	return *all;
++}
++
++void nearSpots(int room, int w, int h, Common::Array<int> &spots) {
++	for (const NearThing &t : nearAll())
++		for (int y = 0; t.room == room && y < t.h; y++)
++			for (int x = 0; x < t.w; x++)
++				if ((t.bits[y * ((t.w + 7) / 8) + (x >> 3)] & (0x80 >> (x & 7))) && t.x + x >= 0 && t.x + x < w && t.y + y >= 0 && t.y + y < h)
++					spots.push_back((t.y + y) * w + t.x + x);
++}
++
++bool nearThings(int room, int left, int top, int border, State &s) {
 +	bool any = false;
-+	for (const Thing &t : *all) {
++	for (const NearThing &t : nearAll()) {
 +		const int x0 = t.x - left + border, y0 = t.y - top;
 +		if (t.room != room || x0 >= s.frameW || x0 + t.w <= 0 || y0 >= kHeight || y0 + t.h <= 0)
 +			continue;
@@ -55982,10 +56091,10 @@ index 00000000..8b915f09
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..0684d847
+index 00000000..01ceefac
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,464 @@
+@@ -0,0 +1,466 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -56339,6 +56448,8 @@ index 00000000..0684d847
 +/** What is seen far away out in space: 1 the asteroid, 2 the shuttle. Its middle and half its height, in the room. */
 +/** Fills State::closer for this part of the room. */
 +bool nearThings(int room, int left, int top, int border, State &s);
++/** The same spots of the whole room: @p w wide, one number for each. */
++void nearSpots(int room, int w, int h, Common::Array<int> &spots);
 +int farThing(int room, int scrollX, float &x, float &y, float &r);
 +
 +/** The new heads of the people. They take the place of the old ones within the pictures of the costumes,
@@ -56684,7 +56795,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..5064c877
+index 00000000..3aef7dd1
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56694,7 +56805,7 @@ index 00000000..5064c877
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "9" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "10" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +

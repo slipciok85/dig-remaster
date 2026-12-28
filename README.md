@@ -165,7 +165,7 @@ Version 2.14, tested with the USA rerelease. For version 2.13 an automatic playe
 | Mouse | Right stick | Move the cursor |
 | Tab (hold) | **Y** | Show everything you can use |
 | Q / E | **LB** / **RB** | Cursor to the previous / next object |
-| . | **B** | Skip one line of dialogue |
+| Click, or . | **B** | Skip one line of dialogue |
 | Esc | **Back** | Skip the scene, otherwise the menu, and from there back to the title |
 | F (hold) | **RT** | Fast forward |
 | L | **R3** | Dialogue log |
