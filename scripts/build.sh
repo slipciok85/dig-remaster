@@ -52,8 +52,11 @@ cp $S/gui/themes/{scummremastered.zip,gui-icons.dat} $S/dists/engine-data/fonts.
 # The painted places, creatures, menus and tables (.dat) that were made for this project: out of the newest release, they are too big for
 # the repository. Whoever has a package already names its data folder: DATA=/path/to/DigRemaster-linux/data scripts/build.sh linux
 if [ -z "$DATA" ]; then
-  Z=$W/release.zip; [ -e "$Z" ] || curl -fL -o "$Z" https://github.com/slipciok85/dig-remaster/releases/latest/download/DigRemaster-linux.zip
-  unzip -qoj "$Z" '*/data/*.dat' -d "$W/release-data"; DATA=$W/release-data
+  R=https://github.com/slipciok85/dig-remaster/releases/latest/download
+  for n in data-1 data-2 linux; do  # the program's package last: what it holds is newer
+    Z=$W/$n.zip; [ -e "$Z" ] || curl -fL -o "$Z" "$R/DigRemaster-$n.zip"
+    unzip -qoj "$Z" '*/data/*' -d "$W/release-data"
+  done; DATA=$W/release-data
 fi
-for f in "$DATA"/*.dat; do [ "$(basename "$f")" = fonts.dat ] || cp "$f" "$O/data/"; done
+for f in "$DATA"/*.dat "$DATA"/dig-*; do [ "$(basename "$f")" = fonts.dat ] || cp "$f" "$O/data/"; done
 echo "Done: $O"

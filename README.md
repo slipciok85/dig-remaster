@@ -37,6 +37,10 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 
 <img src="docs/creatures.jpg" width="100%" alt="Creatures of 1995 beside the painted ones of the REMAiSTER">
 
+<img src="docs/run.jpg" width="100%" alt="Low runs: to the side, towards us and away, six moments of each">
+
+<img src="docs/space-flight.jpg" width="100%" alt="From the shuttle to the asteroid in one flight">
+
 <img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
 
 ## What is new
@@ -44,6 +48,8 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 **Picture**
 - Three art styles. **HD**: four times as fine, in full colour and without dithering; a small neural network does this on your computer while you play. **Original**: the untouched picture of 1995. **Pixel art**: big pixels, clean areas and lines, and a small palette chosen for each place.
 - New people. Low, Maggie and Brink are painted anew from head to boot, in their clothes and in their space suits, as cels in the manner of 1995. The face is a part of the figure: no head sits on an old body any more. Poses, proportions and colours follow the figures of 1995. They stand, walk and turn in all eight directions, reach, dig, jump, throw, kneel, climb, swim and lie, with more than 700 drawings behind almost 7000 pictures of 1995. Between two poses there are up to three drawings of their own, so a step, a turn or a gesture is a movement and not a row of pictures, and the shadow on the ground moves with it. They breathe and shift their weight while they stand, blink, and move their lips with the voice. The people of 1995 are one switch away.
+- They walk and run after the motion of a real runner, in every direction, and arms and legs keep their length and thickness in every step. Whoever goes to the side is seen in profile. Hair and clothes move along, people look at each other and open their hands while they talk, and each of the three has idle movements of their own.
+- What stands in the foreground hides whoever is behind it, down to the last plant at somebody's boots.
 - Every person is a layer of the picture: two who pass each other or walk behind a plant stay whole, and whoever comes out from behind a rock does so along a smooth edge. Light and shadow fall on them as on the place where they stand, and in the dark the brightest thing nearby draws a thin line of light along them.
 - The creatures of the planet (the beasts, the spider, the turtle, the birds, the alien in the mist) are painted anew as well, every picture of every movement, in their own colours. Each picture turns into the next one, along the way the limbs really take.
 - The bridges of light can be seen as what they are, in every style: a whole walkway that glows and moves, and lights up whoever is on it. In 1995 there were only a few loose patches, and people and beasts seemed to walk on air. The spirits are made of light as well: they breathe and lean, and the hems of their robes drift like smoke.
@@ -61,7 +67,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - Shadows of clouds pass over the open places, and what stands in front glides a little faster than the rest.
 - New water in 21 places: waves that run to the horizon, reflections that break on them, glitter, surf and falls. The classic water is one switch away.
 - Wet or smooth ground mirrors the characters.
-- Living backgrounds. Clouds drift, plants sway and bend when somebody walks through them, stars twinkle, water flows and mist rises from the waterfalls. Insects gather around the lights, boots leave prints in sand and dust, and clothes get wet in the rain.
+- Living backgrounds. Clouds drift, plants sway and bend when somebody walks through them, stars twinkle, water flows and mist rises from the waterfalls. Insects gather around the lights, boots leave prints in sand and dust, and clothes get wet in the rain. Mist lies on the ground and parts in front of people, light falls in shafts, flocks pass and spores drift.
 - True 16:9 in every place. Wide rooms show more of the scene, and the 83 narrow ones go on to the edge of the display, painted on in the manner of the room. People walk out over the old edge of the picture instead of being cut in half there. Nothing is stretched. If you prefer 4:3, switch to it while you play. Made for 1080p, 1440p and 4K; 16:10 and 21:9 work too.
 - 60 fps: the camera and the hand drawn characters, with pictures computed between those of 1995.
 - The places around you are drawn before you get there, so nothing sharpens before your eyes. Breath shows in the cold, rings run over still water, and one place dissolves into the next.
@@ -69,7 +75,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - With a graphics card a network draws the movies finer while they play. Fine lines are lifted a little, without halos.
 - The movies of 1995 are almost square. They fill the 16:9 screen now, with 30 pictures a second. The options have two more ways: the whole picture in 4:3, and a middle way that shows nearly all of it, with a frame chosen for each shot and narrow painted panels at the sides, stone and crystals of the planet or the flight deck of the shuttle, in the light of the movie. The rate of 1995 is a switch away.
 - Every frame of a movie comes at its own moment now, neither early nor late, and its sound goes on even when a picture takes longer.
-- Space has real stars, sharp and at different depths.
+- Space has real stars, sharp and at different depths, and a faint nebula behind them. From the shuttle you see the asteroid, and from the asteroid the shuttle. Click on it and the three fly there, while it grows in front of them without a cut. The lamps and displays of their suits glow.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
@@ -87,6 +93,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
 - Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
 - Quick save, autosave, saved games with pictures, a log of everything that was said, subtitles in three sizes.
+- The game finds new versions by itself and fetches only the files that changed. Saved games and settings stay.
 - Texts in English or Polish. The voices are English.
 
 <table>
@@ -100,7 +107,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 </table>
 
 <table>
-<tr><td><img src="docs/orbit.jpg" alt="Portraits in every dialogue"></td><td><img src="docs/arm.jpg" alt="The redrawn arm of the shuttle lifts its load"></td></tr>
+<tr><td><img src="docs/orbit.jpg" alt="Out in space, the asteroid far away"></td><td><img src="docs/arm.jpg" alt="The redrawn arm of the shuttle lifts its load"></td></tr>
 <tr><td><img src="docs/faces.jpg" alt="The new people: Brink, Maggie and Low"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
 <tr><td><img src="docs/cursor.jpg" alt="The shapes of the new cursor"></td><td><img src="docs/medals.jpg" alt="Achievements"></td></tr>
 </table>
@@ -136,7 +143,7 @@ The story is an invention of this project. Its voices are licensed library voice
 
 ## Play
 
-1. Download the package for [Windows](../../releases/latest/download/DigRemaster-windows.zip) or [Linux](../../releases/latest/download/DigRemaster-linux.zip) and unpack it into an ordinary folder, not into Program Files.
+1. Get the zip files of the [latest release](../../releases/latest): the one for Windows or the one for Linux, and the data packages beside it. Unpack them into the same ordinary folder, not into Program Files, the Windows or Linux package last (let it replace files).
 2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
 3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
 
@@ -146,7 +153,7 @@ The story is an invention of this project. Its voices are licensed library voice
 | **Linux** | 64-bit, glibc 2.38 or later: Ubuntu 24.04, Mint 22, Debian 13, Fedora 39 and later. |
 | **Graphics** | OpenGL 2.1. Vulkan speeds up the finer picture, otherwise the processor does the work. |
 
-Version 2.13, tested with the USA rerelease. An automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and another one did anything at all for thousands of steps, both also in a build that checks every access to memory. An earlier version was played to all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
+Version 2.14, tested with the USA rerelease. For version 2.13 an automatic player went through the normal game and through New Game+ with all eight chapters, from the first scene to the credits, and another one did anything at all for thousands of steps, both also in a build that checks every access to memory. An earlier version was played to all six endings. Real players find other ways, so keep more than one saved game and [report](../../issues) what you find.
 
 ## Controls
 
