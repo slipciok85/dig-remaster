@@ -91,7 +91,8 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - 31 achievements for the normal game and New Game+, with their own page in the menu.
 - Hard mode for those who want to look for themselves: no hints and no marks.
 - Gamepads: walk with the stick, the closest object is picked by itself. Plug one in at any time.
-- Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines, fast forward.
+- Hold Tab to see everything you can use. Run, walk with the keyboard, skip lines with a click, fast forward.
+- One New Game in the menu: its page explains the story of 1995 and New Game+ and lets you choose.
 - Quick save, autosave, saved games with pictures, a log of everything that was said, subtitles in three sizes.
 - The game finds new versions by itself and fetches only the files that changed. Saved games and settings stay.
 - Texts in English or Polish. The voices are English.
