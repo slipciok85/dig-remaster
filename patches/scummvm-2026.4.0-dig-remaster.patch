@@ -32292,10 +32292,10 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..8ee748a6
+index 00000000..bbbee5e0
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8291 @@
+@@ -0,0 +1,8297 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -32743,6 +32743,7 @@ index 00000000..8ee748a6
 +
 +// Both small ones are the big paintings themselves. So one point of the picture stays where it is while the shuttle or the asteroid
 +// grows from the one to the other, and nothing jumps. Its middle and half its size in the room, how it is seen from the other place.
++const vec3 kViolet = vec3(0.642, 0.634, 0.967);
 +const vec3 kShuttle = vec3(136.400, 104.667, 199.344), kRock = vec3(823.700, 98.167, 97.939);
 +vec4 smallOne(vec2 d, float which) { // d from its middle, 1 at the edge
 +	if (max(abs(d.x), abs(d.y)) > 0.99) return vec4(0.0);
@@ -33786,6 +33787,7 @@ index 00000000..8ee748a6
 +			if (flight.y < 0.5) c *= 1.0 - hiddenAt(sceneP, i);
 +			if (c.a < 0.004) continue;
 +			vec3 who = c.rgb / c.a;
++			if (flight.x > 0.0) who *= mix(vec3(1.0), kViolet, smoothstep(0.10, 0.90, flight.x)); // the light of the asteroid grows with every yard
 +			if (folkHand[i].w > 0.0) { // the lamps and the display on the suit are on: they breathe a little, and light what is around them
 +				float cool = clamp((min(who.g, who.b) - who.r - 0.05) * 3.0, 0.0, 1.0), warm = clamp((who.r - max(who.g, who.b) - 0.10) * 2.0, 0.0, 1.0) * (1.0 - smoothstep(0.06, 0.16, abs(who.g - who.b)));
 +				float pane = clamp((min(who.g, who.b) - who.r - 0.18) * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.30, 0.42, who.r));
@@ -36714,6 +36716,10 @@ index 00000000..8ee748a6
 +		}
 +		if (q.pose->kind)
 +			q.by->light(t.bodies[k].costume, p, palette, q.gain);
++		// Between the shuttle and the asteroid the game goes over to the violet light at once. Here they stay as white as beside the
++		// shuttle, and the light changes with the way they have come, see the shader.
++		if (t.room == 2 && s.plate && _space && !q.pose->kind && q.gain[2] > q.gain[0] * 1.01f)
++			q.gain[0] = q.gain[1] = q.gain[2] = 0.975f;
 +		found++;
 +		q.was = t.bodies[k].picture;
 +		if (first < 0)
