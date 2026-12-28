@@ -32292,10 +32292,10 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..bbbee5e0
+index 00000000..512153b1
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8297 @@
+@@ -0,0 +1,8313 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -33344,6 +33344,7 @@ index 00000000..bbbee5e0
 +	float thing_ = 0.0, hide_ = 0.0;
 +	vec2 lightAt = stage;
 +	vec4 flown = vec4(0.0);          // the small paintings, on the way
++	float calm_ = flight.y > 0.5 ? 1.0 - smoothstep(0.0, 0.06, min(flight.x, 1.0 - flight.x)) : 1.0; // what belongs to the place at rest comes and goes softly
 +	if (flight.y > 0.5) {
 +		// The camera flies along: the one ahead grows until it is the place itself, the one behind becomes small.
 +		const vec4 farS = vec4(610.0 - 528.0, 108.0, 20.0, 0.0), farR = vec4(402.0, 110.0, 19.0, 0.0);
@@ -33550,6 +33551,18 @@ index 00000000..bbbee5e0
 +			// clouds of gas glow faintly, and now and then a star falls.
 +			vec2 r = look + scroll;
 +			float sky = flight.y > 0.5 ? (thing_ > 0.5 ? 0.0 : 1.0) : skyAt(r), empty = 0.0;
++			if (sky < 0.999 && skyBox.y > 0.66 && skyBox.y < 0.67) {
++				// The outline of the painting is a little wider than the thing itself. What is nearly black there is sky as well, or a dark
++				// rim goes round the shuttle and the asteroid.
++				vec2 q = sceneP + scroll;
++				float wide = q.x < 488.0 ? 9.0 : 5.0, open_ = 0.0;
++				for (int i = 0; i < 8; i++) {
++					float a = float(i) * 0.7854;
++					vec2 d = vec2(cos(a) * 1.2, sin(a)) * wide;
++					open_ = max(open_, max(skyAt(q + d), skyAt(q + d * 0.5)));
++				}
++				sky = max(sky, open_ * (1.0 - smoothstep(0.045, 0.10, lum(col))));
++			}
 +			vec2 starR = skyBox.x == 0.0 && skyBox.z > 0.0 && skyBox.y > 0.66 && skyBox.y < 0.67 ? stage + vec2(70.0 * flight.x, 0.0) : r; // one sky for both places
 +			col *= 1.0 - sky * (1.0 - smoothstep(0.035, 0.10, lum(col))); // the grey haze of the painting: empty is empty, also where something leaves
 +			if (sky > 0.0) {
@@ -33664,12 +33677,13 @@ index 00000000..bbbee5e0
 +				}
 +			}
 +		}
-+		if (glass > 0.5 && flight.y < 0.5) {
++		if (glass > 0.5 && (flight.y < 0.5 || (calm_ > 0.0 && thing_ > 0.5))) {
 +			// Light that lies on the panes. It goes another way than they do when the camera moves.
 +			vec2 r = sceneP + scroll;
 +			float pane;
 +			if (glass < 1.5) pane = smoothstep(0.30, 0.12, lum(col)) * step(180.0, r.x) * step(r.x, 294.0) * step(152.0 - 0.02 * r.x, r.y) * step(r.y, 192.0) * step(r.x - 294.0, (r.y - 151.0) * 0.1);
 +			else pane = smoothstep(0.12, 0.34, col.b - col.r) * smoothstep(0.62, 0.36, col.g) * (1.0 - smoothstep(138.0, 150.0, sceneP.y));
++			pane *= calm_;
 +			if (pane > 0.004) {
 +				float k = glass < 1.5 ? 1.0 : 0.62, at = (r.x * 0.45 + sceneP.x * 0.55 + sceneP.y * 0.62) / (74.0 / k) + 0.012 * sin(time * 0.23), f = fract(at);
 +				float band = smoothstep(0.10, 0.16, f) * (1.0 - smoothstep(0.34, 0.42, f)) + 0.6 * smoothstep(0.50, 0.53, f) * (1.0 - smoothstep(0.58, 0.61, f));
@@ -33923,7 +33937,7 @@ index 00000000..bbbee5e0
 +		}
 +
 +		// Bloom and shafts of light, screened so that highlights keep their detail.
-+		vec3 glow = light.rgb * mix(1.0, 0.25, m.y) * (1.0 - flight.y);
++		vec3 glow = light.rgb * mix(1.0, 0.25, m.y) * calm_;
 +		col = 1.0 - (1.0 - col) * (1.0 - glow * 0.75);
 +
 +		if (videoOn < 0.5 && roomSeed >= 0.0)
@@ -33948,9 +33962,9 @@ index 00000000..bbbee5e0
 +		if (pixelGrid.x < 0.5 || pixelGrid.x > 1.5) col *= 1.0 - 0.15 * smoothstep(0.18, 0.62, dot(v, v) * 1.6) * scene;
 +	}
 +
-+	if (bloomOn > 0.5) {
++	if (bloomOn > 0.004) {
 +		vec3 b = smoothFetch(texLight, vec2(frameSize.x, frameSize.y * 2.0), vec2(st.x, 0.5 + clamp(st.y, 1.5 / frameSize.y, 1.0) * 0.5)).rgb;
-+		b *= b * (1.0 - m.y) * (1.0 - 0.8 * m.x); // people do not shine
++		b *= b * (1.0 - m.y) * (1.0 - 0.8 * m.x) * bloomOn; // people do not shine
 +		vec3 c = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 +		col = pow(1.0 - (1.0 - c) * (1.0 - b), vec3(1.0 / 2.2));
 +	}
@@ -40382,7 +40396,7 @@ index 00000000..bbbee5e0
 +			else
 +				glUniform4f(_uni[uSkyBox], ((place & 1) * 512 + 62) / 2048.0f, (place < 6 ? 1224 : 1374) / 1536.0f, 1 / 2048.0f, 0.75f / 1536);
 +		}
-+		glUniform1f(_uni[uBloomOn], _bloomShown && !(there && place == 2 && _flight > 0 && _flight < 1) ? 1.0f : 0.0f); // it belongs to the picture that slides by
++		glUniform1f(_uni[uBloomOn], !_bloomShown ? 0.0f : there && place == 2 ? 1 - CLIP(MIN(_flight, 1 - _flight) / 0.05f, 0.0f, 1.0f) : 1.0f); // it belongs to the place at rest
 +		glUniform1f(_uni[uStars], there && live.living ? 1.0f : 0.0f);
 +		glUniform4f(_uni[uFarThing], x, y, MAX(r, 1.0f), (float)far_);
 +		float px = 0, py = 0;
@@ -40404,15 +40418,17 @@ index 00000000..bbbee5e0
 +		if (there && place == 2) {
 +			const float at = CLIP(_cur.state.scrollX / 528.0f, 0.0f, 1.0f), dt = CLIP(m.shows - _driftAt, 0.0, 100.0) * 0.001f;
 +			if (place != _driftPlace)
-+				_flight = _flightTo = at, _flightHome = at > 0.5f ? 1 : 0;
++				_flight = _flightTo = _flightSoft = at, _flightHome = at > 0.5f ? 1 : 0;
 +			if (at <= 0.004f || at >= 0.996f)
 +				_flightHome = _flightTo = at > 0.5f ? 1 : 0;
 +			else
 +				_flightTo = _flightHome > 0.5f ? MIN(at, _flightTo - 0.045f * dt) : MAX(at, _flightTo + 0.045f * dt);
 +			_flightTo = CLIP(_flightTo, 0.0f, 1.0f);
-+			_flight += (_flightTo - _flight) * (1 - expf(-dt * 1.5f));
-+			if (fabsf(_flight - _flightTo) < 0.003f && (_flightTo == 0 || _flightTo == 1))
-+				_flight = _flightTo;
++			// Smoothed twice: the camera of the game goes in steps, and neither the way nor its speed may show them.
++			_flightSoft += (_flightTo - _flightSoft) * (1 - expf(-dt * 2.6f));
++			_flight += (_flightSoft - _flight) * (1 - expf(-dt * 2.6f));
++			if (fabsf(_flight - _flightTo) < 0.0004f && (_flightTo == 0 || _flightTo == 1))
++				_flight = _flightSoft = _flightTo;
 +			glUniform3f(_uni[uFlight], _flight, _flight > 0 && _flight < 1 ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn));
 +			Remaster::g_state.flight = _flight;
 +		} else {
@@ -40595,7 +40611,7 @@ index 00000000..bbbee5e0
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..a0fa1d9d
+index 00000000..8abd3309
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
 @@ -0,0 +1,506 @@
@@ -40833,7 +40849,7 @@ index 00000000..a0fa1d9d
 +	float _driftX = 0, _driftY = 0; ///< See the uniform adrift
 +	double _driftAt = 0;
 +	int _driftPlace = -1;
-+	float _flight = 0, _flightTo = 0, _flightHome = 0; ///< See the uniform flight
++	float _flight = 0, _flightTo = 0, _flightSoft = 0, _flightHome = 0; ///< See the uniform flight
 +	void setWild(uint32 now, bool wild);
 +	int _wildRoom = -1, _eyeKind = 0;
 +	uint32 _wildSeed = 77, _eyeStart = 0, _eyeNext = 0, _eyeGone = 0, _eyeLong = 0, _flockStart = 0, _flockNext = 0; ///< When something looks out of its hole, or flies past
@@ -50025,7 +50041,7 @@ index 00000000..c9ca313a
 +		  "Inside the pyramid touch the light near the last memory. Below, look at the wall and at the empty place, then speak to the painter." }, 0, 0 }
 diff --git a/engines/scumm/remaster_menu.cpp b/engines/scumm/remaster_menu.cpp
 new file mode 100644
-index 00000000..738bc553
+index 00000000..82040e54
 --- /dev/null
 +++ b/engines/scumm/remaster_menu.cpp
 @@ -0,0 +1,1183 @@
@@ -50365,7 +50381,7 @@ index 00000000..738bc553
 +			m.items.push_back(item(readVar(kPlusSight) ? "Look back into this world" : "Look at the other side", kActSight));
 +		m.items.push_back(item("Achievements", kActScreen, kScreenMedals));
 +		m.items.push_back(item("Options", kActScreen, kScreenOptions));
-+		m.items.push_back(item("Credits", kActCredits));
++		m.items.push_back(item(Common::String::format("%s   %s / %s", Remaster::tr("Credits").c_str(), REMASTER_VERSION, REMASTER_BUILD).c_str(), kActCredits));
 +		if (m.title) {
 +			const Remaster::Update u = Remaster::updateNow();
 +			if (u.state != Remaster::Update::kNothing) {
@@ -56668,16 +56684,17 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..f86a1749
+index 00000000..5064c877
 --- /dev/null
 +++ b/graphics/remaster_update.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,37 @@
 +/* Dig Remaster - new versions. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + * Free of other headers, so that the start of the program can use it as well. */
 +#ifndef GRAPHICS_REMASTER_UPDATE_H
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
++#define REMASTER_BUILD "9" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
