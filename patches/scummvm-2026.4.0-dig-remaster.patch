@@ -32309,10 +32309,10 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..6565b425
+index 00000000..8bcb77b2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8357 @@
+@@ -0,0 +1,8366 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -33279,6 +33279,10 @@ index 00000000..6565b425
 +	c = mix(c, mix(storm, col, lamp), mood.y);
 +	return mix(c, mix(dark, col, lamp * 0.6), mood.z);
 +}
++float rimOf(vec2 r) { // whether one of the two paintings in space is here or close by
++	vec2 a = vec2(9.0, 8.0), b = vec2(9.0, -8.0), c = vec2(0.0, 9.0), d = vec2(10.0, 0.0);
++	return 1.0 - min(min(min(skyAt(r + a), skyAt(r - a)), min(skyAt(r + b), skyAt(r - b))), min(min(skyAt(r + c), skyAt(r - c)), min(min(skyAt(r + d), skyAt(r - d)), skyAt(r))));
++}
 +vec3 filmAt(vec2 p) {
 +	vec2 u = clamp(vec2((p.x - picRect.x) / (picRect.y - picRect.x), p.y / frameSize.y), vec2(0.0007), vec2(0.9993));
 +	float l = 1.16438 * (texture2D(texOld, vec2(u.x, u.y * 0.666667)).r - 0.062745);
@@ -33380,10 +33384,15 @@ index 00000000..6565b425
 +		lightAt = tS.a > tR.a ? mix(stage, clamp(rS, vec2(0.5), vec2(447.0, 199.0)), smoothstep(0.12, 0.5, sS)) : mix(stage, clamp(rR, vec2(0.5), vec2(447.0, 199.0)), smoothstep(0.25, 0.6, sR));
 +		if (isS > 0.5) { sceneP = rS - scroll; thing_ = 1.0; hide_ = (1.0 - shareS) * (1.0 - smoothstep(0.0, 0.5, tS.a)); flown = tS; }
 +		else if (isR > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; thing_ = 1.0; hide_ = (1.0 - shareR) * (1.0 - smoothstep(0.0, 0.5, tR.a)); flown = tR * (1.0 - tS.a) + tS; }
++		// The outline of the paintings is a little wider than what is known of it. That edge goes along with the thing.
++		else if (inS * step(0.001, shareS) * rimOf(rS) > 0.5) { sceneP = rS - scroll; hide_ = 1.0 - shareS; flown = tR * (1.0 - tS.a) + tS; }
++		else if (inR * step(0.001, shareR) * rimOf(rR + vec2(528.0, 0.0)) > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; hide_ = 1.0 - shareR; flown = tR * (1.0 - tS.a) + tS; }
 +		else {
 +			// The painted stars of the one place go out, then those of the other come.
 +			sceneP = stage + (flight.x > 0.5 ? vec2(528.0, 0.0) : vec2(0.0)) - scroll;
-+			hide_ = max(1.0 - smoothstep(0.0, 0.8, abs(2.0 * flight.x - 1.0)), (1.0 - calm_) * (1.0 - min(min(skyAt(sceneP + scroll + vec2(9.0, 8.0)), skyAt(sceneP + scroll - vec2(9.0, 8.0))), min(min(skyAt(sceneP + scroll + vec2(9.0, -8.0)), skyAt(sceneP + scroll + vec2(-9.0, 8.0))), min(skyAt(sceneP + scroll - vec2(0.0, 9.0)), skyAt(sceneP + scroll))))));
++			// What has changed its size is not to be seen a second time where it was.
++			float gone_ = max(1.0 - calm_, smoothstep(0.0, 0.5, length((flight.x > 0.5 ? rR : rS) - stage)));
++			hide_ = max(1.0 - smoothstep(0.0, 0.8, abs(2.0 * flight.x - 1.0)), gone_ * rimOf(sceneP + scroll));
 +			flown = tR * (1.0 - tS.a) + tS;
 +		}
 +	}
@@ -56795,7 +56804,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..3aef7dd1
+index 00000000..ad26c36f
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56805,7 +56814,7 @@ index 00000000..3aef7dd1
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "10" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "11" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
