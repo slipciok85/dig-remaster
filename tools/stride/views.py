@@ -5,7 +5,9 @@ class V: pass
 STEP={'1':.24,'2':.5}
 def shorter(v,a):
     "the same figure with steps of a times the length"
-    g=v.S.g; g.stride*=a; g.arm*=a; g.bob*=a; g.lift*=.45+.55*a; g.pitch=[(p,q*a) for p,q in g.pitch]; v.S.cfg=dict(v.S.cfg,ease=v.S.cfg.get('ease',1.)*a); return v
+    g=v.S.g
+    if hasattr(g,'fit'): g.stride*=a; g.arm*=a; g.small=a; g.fit(); v.S.cfg=dict(v.S.cfg,ease=v.S.cfg.get('ease',1.)*a); return v
+    g.stride*=a; g.arm*=a; g.bob*=a; g.lift*=.45+.55*a; g.pitch=[(p,q*a) for p,q in g.pitch]; v.S.cfg=dict(v.S.cfg,ease=v.S.cfg.get('ease',1.)*a); return v
 def make(name):
     if name[-1] in STEP: return shorter(make(name[:-1]),STEP[name[-1]])
     v=V(); v.name=name

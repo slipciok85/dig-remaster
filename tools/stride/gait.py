@@ -56,7 +56,39 @@ class Run(Gait):
         A=s.hang(ph)+bump(q,d0,v0)+bump(r,d1,-v1); return A,p
     def swing(s,ph):
         a=key(ph,s.UPPER); return np.radians(-16+(a+16)*s.arm/31.+s.armc),np.radians(key(ph,s.ELBOW)*s.elbow[0]/90.)
-def gait_(*a,kind='',**o): return (Run if kind=='run' else Gait)(*a,**o)
+import captured
+def curve(v,ph): x=(ph%1)*len(v); i=int(x); t=x-i; n=len(v); return v[i%n]*(1-t)+v[(i+1)%n]*t
+class Walk(Run):
+    """how he walks: a captured walker (mocap/whole.py), from the hips to the fingers. The bones keep their lengths, the foot that stands stays
+    where it is, and the hips are as high as his bent knees allow"""
+    C=captured.WALK; her=0.     # her: a woman walks with more of her hips, stiller shoulders and lighter arms
+    def __init__(s,*a,**o):
+        o=dict(o); o.pop('sink',None); Gait.__init__(s,*a,**o); s.sink=0.; s.off=o.get('off',.615); s.mid=o.get('mid',.215); s.small=1.; s.full=s.stride; s.fit()
+    def fit(s):
+        "small: a short step, as when he sets out or stops: every angle a little nearer to standing"
+        b=.10+.90*s.small; s.wide=min(1.,s.stride/(1.72*(s.t+s.s))); C=s.C; m=float(np.mean(C['thigh']))*b
+        s.pitch=[(k/48,C['pitch'][k]*b*(1 if C['pitch'][k]<0 else .9)) for k in range(0,48,3)]; s.pitch=[(p,0. if .10<p<.36 else v) for p,v in s.pitch]
+        s.KN=[v*b for v in C['knee']]; s.TH=[m+(v*b-m)*(.35+.65*min(1.,s.wide/max(b,s.small)**.5)) for v in C['thigh']]; h=np.zeros(48); w=np.zeros(48)
+        for k in range(48):
+            p=k/48
+            if p>.60: continue
+            A,_=Gait.foot(s,p); c=np.radians(s.KN[k]); L=np.sqrt(s.t**2+s.s**2+2*s.t*s.s*np.cos(c)); y=A[1]+np.sqrt(max(L*L-A[0]**2,1.)); g=np.interp(p,[0,.12,.46,.60],[.05,1,1,.02])
+            for j in (k,(k+24)%48): h[j]+=y*g; w[j]+=g
+        h/=w; f=np.fft.rfft(h); f[7:]=0; s.H=np.fft.irfft(f,48); s.H=s.H-max(0.,s.H.max()-(s.t+s.s+s.up-1.))
+    def hip(s,ph): return float(curve(s.H,ph))
+    def foot(s,ph):
+        "in the air the boot, which is larger than a bare foot, keeps clear of the ground"
+        A,p=Run.foot(s,ph); ph=ph%1
+        if ph<=s.off or ph>.995: return A,p
+        low=min(A[1]+s.ball*1.55*np.sin(p),A[1]-s.heel*np.sin(p))-s.up*np.cos(p); t=(ph-s.off)/(1-s.off); want=9.*np.sin(np.pi*t)**.8*s.small**.5; d=want-low
+        return A+np.array([0,.5*(d+np.sqrt(d*d+9.))-1.5*(1-np.sin(np.pi*t))])*np.clip(min(t,1-t)/.12,0,1),p
+    def hang(s,ph):
+        a=np.radians(curve(s.TH,ph)); b=a-np.radians(curve(s.KN,ph)); return np.array([s.t*np.sin(a)+s.s*np.sin(b),s.hip(ph)-s.t*np.cos(a)-s.s*np.cos(b)])
+    def swing(s,ph): return np.radians(curve(s.C['upper'],ph)*s.arm/19.*(1-.15*s.her)+s.armc),np.radians(12+(curve(s.C['elbow'],ph)*.9-12)*(.4+.6*s.small)+3.*s.her)
+def body(g,ph):
+    "what the trunk does at this moment of the leg: turn, sinking of its hip, turn and tilt of its shoulder, and how the back bends (low, high, head), degrees; the hand"
+    C=getattr(g,'C',None) or captured.RUN; q=lambda n:curve(C[n],ph); h=getattr(g,'her',0.); return dict(pelvis=q('pelvis')*(1+.8*h),drop=q('drop')*(1+.7*h),chest=q('chest')*(1-.3*h),tip=q('tip')*(1-.45*h),bend=(q('belly')*(1-.2*h),q('belly')*.35+q('back'),(q('neck')*.5+q('skull')*.5)*(1-.6*h)-1.7*h*np.cos(4*np.pi*ph)*min(1.,getattr(g,"small",1.)+.2)),wrist=q('wrist')*(1+.5*h))
+def gait_(*a,kind='',**o): return (Run if kind=='run' else Walk)(*a,**o)
 if __name__=='__main__':
     g=Gait(112,112,48,48,12,400)
     for k in range(12):

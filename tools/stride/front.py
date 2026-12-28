@@ -1,6 +1,6 @@
 "the views from the front and from behind: both legs are layers of their own, body and arms are one drawing that bends"
 from slant import *
-from gait import gait_
+from gait import gait_,body as whole_
 MIR=lambda P,w:[(w-x,y) for x,y in P]
 class Front:
     def __init__(s,c):
@@ -33,14 +33,14 @@ class Front:
         # what remains of the edge of the arm next to the hip belongs to nobody
         core=cv2.morphologyEx((raw*body>150).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))); keep=cv2.GaussianBlur(cv2.dilate(core,np.ones((3,3),np.uint8)).astype(np.float32),(0,0),.7); s.B.A=np.where(Y>sy+72,s.B.A*keep,s.B.A).astype(np.float32)
         g=dict(arm=30.,elbow=(10.,20.),lift=40.); g.update(c.get('gait',{})); hipu=s.sole-s.root[1]; leg=(hipu-s.up+2)/2; s.g=gait_(leg,leg,s.up,c.get('ball',50),c.get('heel',14),c.get('stride',300),**g); s.hipx={n:s.L[n].J[0][0] for n in 'lr'}
-        s.hips={'l':c['hips'][0]+PAD,'r':c['hips'][1]+PAD}; s.feet={'l':c['feet'][0]+PAD,'r':c['feet'][1]+PAD}
+        s.hips={'l':c['hips'][0]+PAD,'r':c['hips'][1]+PAD}; s.feet={'l':c['feet'][0]+PAD,'r':c['feet'][1]+PAD}; z_=getattr(s.g,'her',0.)*5.; s.feet={'l':s.feet['l']+z_,'r':s.feet['r']-z_}
     def legat(s,ph,n,dx,dy):
         H,K,A,p=s.g.leg(ph); y=lambda q:s.sole-q[1]+q[0]*s.k*s.to; hx=s.hips[n]+dx; r=lambda u:np.clip((H[1]-u)/H[1],0,1); wob=(1 if n=='r' else -1)*5*np.clip((A[1]-s.up)/60,0,1); X=lambda q:hx+(s.feet[n]-hx)*r(q[1])+wob*r(q[1])
         M=lambda v:np.array([v[0]*np.cos(p)-v[1]*np.sin(p),v[0]*np.sin(p)+v[1]*np.cos(p)]); toe=A+M((s.toe,-s.up)); heel=A+M((-s.heel,-s.up)); tip=toe if s.to>0 else heel; P=lambda q:np.array([X(A),y(q)]); o=[np.array([hx,y(H)+dy]),np.array([X(K),y(K)]),P(A)]; e=P(tip); e[0]+=s.L[n].J[3][0]-s.L[n].J[2][0]; v=s.L[n].J; e[1]=np.clip(e[1],o[2][1]+14,o[2][1]+(v[3][1]-v[2][1])*1.06); t=P(toe); return np.array(o+[e]),np.array([P(A),t]),A[0],p
     def draw(s,ph,shape=None,shift=(0,0)):
         "ph: moment of the step of the left leg (as seen)"
         h,w=shape or (s.h,s.w); Y,X=np.mgrid[:h,:w].astype(np.float32); X=X+shift[0]; Y=Y+shift[1]; c=s.cfg; e=c.get('ease',1.); P={'l':ph%1,'r':(ph+.5)%1}; o=np.zeros((h,w,4),np.float32)
-        si=np.sin(2*np.pi*(ph-.03)); sway=-c.get('sway',5.)*si; drop=2.2*si # over the foot that stands; the other hip sinks a little
+        si=np.sin(2*np.pi*(ph-.03)); sway=-c.get('sway',5.)*si*(1+.5*getattr(s.g,'her',0.)); W_=whole_(s.g,ph); tall_=s.g.t+s.g.s; drop=-.093*tall_*np.sin(np.radians(W_['drop']))/.7 # over the foot that stands; the other hip sinks a little
         root=np.array([s.root[0]+sway*.8,s.sole-s.g.hip(ph)]); G={n:s.legat(P[n],n,sway*.8,(drop if n=='r' else -drop)*.7) for n in 'lr'}
         for n in sorted('lr',key=lambda n:G[n][2]*s.to): # who is nearer comes last
             T,S,f,p=G[n]; lift=np.clip(-f*s.to/70+.25,0,1); sh=1-c.get('dark',.14)*lift*lift*(3-2*lift)
@@ -51,9 +51,9 @@ class Front:
                     b=np.clip((Y-T[2][1]-c.get('cuff',4)+2)/4,0,1)*v; q=q*(1-b)[...,None]
                 z=lined(s.X[n].draw(S,X,Y,shade=sh)); o=over(o,z*(float(v) if c.get('run') else 1.))
             o=over(o,q)
-        r=np.radians; a=[r(1.1*e*si),r(-1.5*e*si),r(.5*e*si)]; T=[root]
+        r=np.radians; g_=1 if s.to>0 else -1; a=[r(1.1*e*si),r(-e*.6*W_['tip']-.5*e*si),r(.5*e*si)]; T=[root]
         for k in range(3): T.append(T[-1]+rot(a[k])@(s.J[k+1]-s.J[k]))
-        T=np.array(T); two=lambda x:np.cos(4*np.pi*(ph-x)); hair=np.array([2.2*e*np.sin(2*np.pi*(ph-.20)),2.4*e*two(.40)]); fold=np.array([-.9*e*si,.8*e*two(.42)])
+        T=np.array(T); two=lambda x:np.cos(4*np.pi*(ph-x)); h_=getattr(s.g,'her',0.); hair=np.array([(2.2+1.6*h_)*e*np.sin(2*np.pi*(ph-.20-.03*h_)),(2.4+1.*h_)*e*two(.40+.03*h_)]); fold=np.array([-.9*e*si,.8*e*two(.42)])
         v=s.B.back(T,X,Y,0.); mx,my=v[...,0].astype(np.float32),v[...,1].astype(np.float32)
         for m,d in zip(s.B.loose,(hair,fold)):
             if m.any(): z=cv2.remap(m,mx-float(d[0])*.5,my-float(d[1])*.5,cv2.INTER_LINEAR); mx=mx-z*float(d[0]); my=my-z*float(d[1])

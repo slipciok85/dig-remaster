@@ -106,3 +106,6 @@ for n_ in ('low_b','brink_b','mag_b'): CFG[n_]['twist']=2.5
 for n_ in ('mag_s','mag_f','mag_b'): CFG[n_]['narm']['line']=1.8
 
 
+
+for n_ in list(CFG):
+    if n_.startswith('mag'): CFG[n_]['gait']=dict(CFG[n_].get('gait',{}),her=1.)

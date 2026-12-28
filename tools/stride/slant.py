@@ -1,6 +1,6 @@
 "the slanted views: the way he walks is seen from an angle. Layers are cut from paintings by outlines given in slant_cfg.py"
 from rig import *
-from gait import gait_
+from gait import gait_,body as whole_
 sys.path.insert(0,'/home/claude/work/flex')
 def P0(p): return np.array(p,np.float64)+PAD
 _q={}
@@ -96,7 +96,7 @@ class Slant:
         t=piece(cfg['body'],sh); s.B=Back(t,s.back_joints(cfg),s.loose(cfg['base'],sh)); up=cfg.get('ankle',48); H=s.sole-s.root[1]; g=dict(cfg.get('gait',{})); sink=g.pop('sink',2.); leg=(H-up+sink)/2; s.g=gait_(leg,leg,up,cfg.get('ball',50),cfg.get('heel',14),cfg.get('stride',330),sink=sink,**g); s.foot={}
         for n in ('near','far'): # the foot in the plane he walks in, taken from the painting where it stands flat
             J=s.L[n].J; v=[J[3]-J[2],J[4]-J[3]]; s.foot[n]=[np.array([s.dir*a[0]/s.c,-(a[1]-s.dir*a[0]/s.c*s.s*s.k*s.to)]) for a in v]
-        s.lat=(abs(s.hipn[0]-s.hipf[0])/2,cfg.get('feet',5.)) # half the width between hips and feet, on the screen
+        s.lat=(abs(s.hipn[0]-s.hipf[0])/2,cfg.get('feet',5.)*(1-.55*getattr(s.g,'her',0.))) # half the width between hips and feet, on the screen
     def from_side(s,cfg):
         import side
         S=side.Side(cfg['made'],side.CFG[cfg['made']]); s.cfg=dict(cfg,base=cfg['made']); s.h,s.w=S.h,S.w; s.c,s.s,s.k=1.,0.,0.; s.dir,s.to=-1,0; s.L=dict(near=S.near,far=S.far,narm=S.narm,farm=S.farm); s.L['farm'].fix=20
@@ -118,9 +118,9 @@ class Slant:
     def leg(s,ph,n,moved=(0,0)):
         side=1 if n=='near' else -1; H,K,A,p=s.g.leg(ph); hx=(s.hipn if n=='near' else s.hipf)[0]+moved[0]; nx=s.cfg.get('nearside',1); fx=s.root[0]+side*nx*s.lat[1]; hy=(s.hipn if n=='near' else s.hipf)[1]-s.root[1]+moved[1]
         r=lambda u:(H[1]-u)/H[1]; X=lambda u:hx+(fx-hx)*r(u); sg=lambda q:s.at(q[0],q[1],side*r(q[1]),X(q[1]))+[0,hy*(1-r(q[1]))]; M=lambda v,a:np.array([v[0]*np.cos(a)-v[1]*np.sin(a),v[0]*np.sin(a)+v[1]*np.cos(a)])
-        t=p if p>0 else min(0.,p+np.radians(40)) if ph%1<=s.g.off else p*min(1.,(ph%1-s.g.off)/.14+.25); B=A+M(s.foot[n][0],p); E=B+M(s.foot[n][1],t); out=[sg(H),sg(K),sg(A)]; x=X(A[1]); q=lambda v:s.at(v[0],v[1],side*r(A[1]),x)+[0,hy*(1-r(A[1]))]; o=np.array(out+[q(B),q(E)]); return (s.true(o,s.L[n].J,s.dir) if s.s>.1 or s.cfg.get('run') else o),A
+        t=p if p>0 else min(0.,p+np.radians(40)) if ph%1<=s.g.off else p*min(1.,(ph%1-s.g.off)/.14+.25); B=A+M(s.foot[n][0],p); E=B+M(s.foot[n][1],t); out=[sg(H),sg(K),sg(A)]; x=X(A[1]); q=lambda v:s.at(v[0],v[1],side*r(A[1]),x)+[0,hy*(1-r(A[1]))]; o=np.array(out+[q(B),q(E)]); o[2:]-=[0,4. if n=='far' and s.s<.1 and getattr(s.g,'small',1.)<.9 else 0.]; return (s.true(o,s.L[n].J,s.dir) if s.s>.1 or s.cfg.get('run') else o),A
     def arm(s,ph,n,at):
-        c=s.cfg.get(n,{}); J=s.L[n].J; a,e=s.g.swing(ph); a+=np.radians(c.get('ahead',0)); l=[np.hypot(*(J[i+1]-J[i])) for i in range(3)]; out=c.get('out',(0,0,0)); T=[np.array(at,np.float64)]; v=np.sin(2*np.pi*(ph-.02)); w=[a,a+e,a+e+.06-c.get('wrist',.16)*v]
+        c=s.cfg.get(n,{}); J=s.L[n].J; a,e=s.g.swing(ph); a+=np.radians(c.get('ahead',0)); l=[np.hypot(*(J[i+1]-J[i])) for i in range(3)]; out=c.get('out',(0,0,0)); T=[np.array(at,np.float64)]; v=np.sin(2*np.pi*(ph-.02)); w=[a,a+e,a+e+.06+np.radians(whole_(s.g,ph)['wrist'])*1.5]
         for i in range(3):
             v=np.sqrt(max(l[i]**2-out[i]**2,1.)); T.append(T[-1]+[out[i]+s.dir*v*np.sin(w[i])*s.c,v*np.cos(w[i])+v*np.sin(w[i])*s.s*s.k*s.to])
         T=np.array(T)
@@ -165,21 +165,25 @@ class Slant:
         if s.cfg.get('run'):
             for n in ('near','far'): s.L[n].soft=s.cfg['legsoft']
             for n in ('narm','farm'): s.L[n].soft=s.cfg['armround']
-        h,w=shape or (s.h,s.w); Y,X=np.mgrid[:h,:w].astype(np.float32); X=X+shift[0]; Y=Y+shift[1]; far=(near+.5)%1; g=s.g; c=s.cfg; e=c.get('ease',1.); lean=c.get('lean',2.); J=lambda n:s.L[n].J[0]
+        h,w=shape or (s.h,s.w); Y,X=np.mgrid[:h,:w].astype(np.float32); X=X+shift[0]; Y=Y+shift[1]; far=(near+.5)%1; g=g_=s.g; c=s.cfg; e=c.get('ease',1.); lean=c.get('lean',2.); J=lambda n:s.L[n].J[0]
         two=lambda x:np.cos(4*np.pi*(near-x)); one=lambda x:np.cos(2*np.pi*(near-x)); R=lambda d:np.radians(d)*s.dir
         sway=np.array([s.s*(1 if s.to>=0 else 1)*c.get('sway',5.)*e*np.sin(2*np.pi*(near-.03))*c.get('nearside',1),0.])         # the weight goes over the foot that stands
         root=np.array([s.root[0],s.sole-g.hip(near)])+sway*.8
         # the back bends and straightens, the shoulders turn against the hips, the head follows a little later
-        A=[R(lean*.6+.9*e*two(.02)),R(lean-1.2*e*two(.10)),R(lean*.35+1.3*e*two(.16))]; T=[root]
+        W=whole_(g,near); V=whole_(g,far); tall=g.t+g.s; bl=(W['bend'][0]+V['bend'][0])/2,(W['bend'][1]+V['bend'][1])/2,(W['bend'][2]+V['bend'][2])/2
+        A=[R(lean*.6+e*bl[0]),R(lean+e*bl[1]),R(lean*.35+e*bl[2])]; T=[root]
         for k in range(3): T.append(T[-1]+rot(A[k])@(s.B.J[k+1]-s.B.J[k]))
         T=np.array(T); chest=lambda p:T[1]+rot(A[1])@(np.asarray(p)-s.B.J[1])
-        tw=c.get('twist',8.)*e; an=np.degrees(g.swing(near)[0]-np.radians(3))/g.arm; af=np.degrees(g.swing(far)[0]-np.radians(3))/g.arm; rise=np.array([0,1.2*e*two(.05)])
-        na=chest(P0(c['nearshoulder']) if 'nearshoulder' in c else J('narm'))+[s.dir*tw*an*s.c,s.to*tw*an*.12]+rise; fa=chest(P0(c['farshoulder']) if 'farshoulder' in c else J('farm'))+[s.dir*tw*af*s.c,s.to*tw*af*.12]+rise
-        hr=c.get('hips',6.)*e*(1. if s.s<.1 else 0.); hn=np.array([s.dir*hr*one(.02)*s.c,1.8*e*max(0.,-np.sin(2*np.pi*(near-.04)))*(s.s<.1)])+sway; hf=np.array([-s.dir*hr*one(.02)*s.c*.3+s.dir*(c.get('tuck',15.) if s.s<.1 else 0.)*np.clip(one(.0),0,1)**.7-s.dir*(c.get('behind',11.) if s.s<.1 else 0.)*np.clip(-one(.0),0,1)**.6,1.8*e*max(0.,np.sin(2*np.pi*(near-.04)))*(s.s<.1)])+sway
+        # shoulders and hips turn and tilt as those of the captured one do: half their width is .225 and .093 of a leg
+        tw=.225*tall*e*c.get('turn',(.55 if c.get('run') else 1.) if s.s<.1 else (.6 if c.get('run') else .7)); si=lambda d:np.sin(np.radians(d)); an,af=si(W['chest']),si(V['chest']); rise=np.array([0,1.2*e*two(.05)]); tn,tf=(np.array([0,-.225*tall*e*si(q['tip'])*(.8 if s.s<.1 else 0. if c.get('run') else .35)]) for q in (W,V))
+        na=chest(P0(c['nearshoulder']) if 'nearshoulder' in c else J('narm'))+[s.dir*tw*an*s.c,s.to*tw*an*.12]+rise+tn; fa=chest(P0(c['farshoulder']) if 'farshoulder' in c else J('farm'))+[s.dir*tw*af*s.c,s.to*tw*af*.12]+rise+tf
+        hw=.093*tall*e; f_=s.s<.1; hn=np.array([s.dir*hw*si(W['pelvis'])*s.c,-hw*si(W['drop'])])+sway; hf=np.array([s.dir*hw*si(V['pelvis'])*s.c+s.dir*(c.get('tuck',15.) if f_ else 0.)*np.clip(one(.0),0,1)**.7-s.dir*(c.get('behind',11.)*(1. if e>.9 else 0.) if f_ else 0.)*np.clip(-one(.0),0,1)**.6,-hw*si(V['drop'])])+sway
+        if c.get('run'): # the painted hips of the run were fitted by eye
+            hr=c.get('hips',6.)*e*(1. if f_ else 0.); hn=np.array([s.dir*hr*one(.02)*s.c,1.8*e*max(0.,-np.sin(2*np.pi*(near-.04)))*f_])+sway; hf=np.array([-s.dir*hr*one(.02)*s.c*.3+s.dir*(c.get('tuck',15.) if f_ else 0.)*np.clip(one(.0),0,1)**.7-s.dir*(c.get('behind',11.) if f_ else 0.)*np.clip(-one(.0),0,1)**.6,1.8*e*max(0.,np.sin(2*np.pi*(near-.04)))*f_])+sway
         ln,An=s.leg(near,'near',hn); lf,Af=s.leg(far,'far',hf)
         def shade(n,A): b=np.clip((A[0]+70)/140,0,1); b=b*b*(3-2*b); lo,hi=c.get('shade',{}).get(n,(.86,1.)); return lo+(hi-lo)*b
         o=np.zeros((h,w,4),np.float32); D=[]; ink=c.get('ink',2.5)
-        hair=np.array([-s.dir*s.c*(c.get('drag',2.)+4.2*e*np.sin(4*np.pi*(near-.20))),2.8*e*two(.40)]); fold=np.array([-s.dir*(.6+1.3*e*np.sin(4*np.pi*(near-.24))),.8*e*two(.42)])
+        h_=getattr(g,'her',0.); hair=np.array([-s.dir*s.c*(c.get('drag',2.)+(4.2+2.6*h_)*e*np.sin(4*np.pi*(near-.20-.03*h_))),(2.8+1.*h_)*e*two(.40+.03*h_)]); fold=np.array([-s.dir*(.6+1.3*e*np.sin(4*np.pi*(near-.24))),.8*e*two(.42)])
         af_,an_=s.arm(far,'farm',fa),s.arm(near,'narm',na); hip=s.s<.1
         s.full('farm',af_,A[1]); s.full('narm',an_,A[1]); s.full('far',lf); s.full('near',ln)
         D.append(lambda:lined(s.tidy(s.L['farm'].draw(af_,X,Y,body=A[1])),below(af_,X,Y,.3,.6),ink))
@@ -199,6 +203,8 @@ class Slant:
             if thin.any(): g=1-cv2.GaussianBlur(cv2.dilate(thin.astype(np.uint8),el(7)).astype(np.float32),(0,0),.7); g=np.where(cv2.dilate(full,el(3))>0,1,g); Z[i]=Z[i]*g[...,None]
         if s.cfg.get('noarm'): Z=Z[:-1]
         for z in Z: o=over(o,z)
+        if s.s<.1 and getattr(g_,'small',1.)<.9: # crumbs of the leg behind
+            al=(o[...,3]>90).astype(np.uint8); keep=cv2.dilate(cv2.morphologyEx(al,cv2.MORPH_OPEN,el(9)),el(5)); keep=np.maximum(cv2.GaussianBlur(keep.astype(np.float32),(0,0),.7),(Y<root[1]-20).astype(np.float32)); o=o*keep[...,None]
         o=lined(o,None,ink)
         return o
 def show(S,L,z=.62,cols=6,v=90,box=None,f='/tmp/w.jpg'):

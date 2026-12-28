@@ -43390,10 +43390,10 @@ index 00000000..487e8aa8
 +#endif
 diff --git a/backends/graphics/opengl/remaster_suits.cpp b/backends/graphics/opengl/remaster_suits.cpp
 new file mode 100644
-index 00000000..e37b6ae6
+index 00000000..807ac6ca
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_suits.cpp
-@@ -0,0 +1,977 @@
+@@ -0,0 +1,1008 @@
 +/* Dig Remaster - the painted space suits of the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -43811,13 +43811,13 @@ index 00000000..e37b6ae6
 +		warning("Remaster: between.dat does not belong to suits.dat");
 +		return;
 +	}
-+	readBetween(*f, known);
++	readBetween(*f, known, false);
 +	Common::ScopedPtr<Common::SeekableReadStream> anew(SearchMan.createReadStreamForMember("betweennew.dat"));
 +	if (anew && anew->readUint32BE() == MKTAG('D', 'R', 'B', '2') && anew->readSint32LE() == known)
-+		readBetween(*anew, known); // these take the place of the others
++		readBetween(*anew, known, true); // these take the place of the others
 +}
 +
-+void RemasterSuits::readBetween(Common::SeekableReadStream &from, const int known) {
++void RemasterSuits::readBetween(Common::SeekableReadStream &from, const int known, bool fresh) {
 +	Common::SeekableReadStream *const f = &from;
 +	for (int n = f->readSint32LE(); n > 0 && !f->err(); n--) {
 +		Between b;
@@ -43825,6 +43825,7 @@ index 00000000..e37b6ae6
 +		b.dx = f->readSint16LE();
 +		b.dy = f->readSint16LE();
 +		b.steps = flags >> 1;
++		b.fresh = fresh;
 +		if (i >= known || j >= known || b.steps < 1 || b.steps > ARRAYSIZE(b.art))
 +			return;
 +		for (int k = 0; k < b.steps; k++) {
@@ -43869,9 +43870,24 @@ index 00000000..e37b6ae6
 +		r.x = f->readFloatLE();
 +		r.y = f->readFloatLE();
 +		r.mirrored = f->readFloatLE();
-+		if (r.art >= 0 && r.art < (int)_art.size())
++		if (r.art < 0 || r.art >= (int)_art.size())
++			continue;
++		if (walks == r.art)
++			_reframed[walks] = r;
++		else
 +			_run[walks] = r;
 +	}
++	for (uint i = 0; i < _poses.size() && !_reframed.empty(); i++)
++		for (uint k = 0; k < _poses[i].parts.size(); k++) {
++			Pose::Part &q = _poses[i].parts[k];
++			if (!_reframed.contains(q.art))
++				continue;
++			const Run &r = _reframed[q.art];
++			q.ax += (q.flip ? r.mirrored : r.x) * q.scale / kFine;
++			q.ay += r.y * q.scale / kFine;
++			if (q.cut > 0)
++				q.cut = q.h = CLIP(q.cut - (int)floorf(r.y * q.scale + 0.5f), 1, MAX(1, (int)(_art[q.art].h * q.scale + 0.5f)));
++		}
 +}
 +
 +/** An arm that opens towards the one he talks to, made of the painted one that hangs and the painted one with the open palm. */
@@ -43998,15 +44014,30 @@ index 00000000..e37b6ae6
 +				k = w->steps - 1 - k;
 +			const Art &m = _art[w->art[k]];
 +			const float u = b.scale / kFine, part = ahead ? t : 1 - t;
-+			float x1, x2;
++			// Older drawings count from the frames that the paintings had then.
++			auto place = [&](const Pose::Part &p, float &px, float &py) {
++				float wide = _art[p.art].w;
++				px = p.ax;
++				py = p.ay;
++				if (!w->fresh && _reframed.contains(p.art)) {
++					const Run &r = _reframed.find(p.art)->_value;
++					px -= (p.flip ? r.mirrored : r.x) * u;
++					py -= r.y * u;
++					wide += r.x + r.mirrored;
++				}
++				return wide;
++			};
++			float x1, x2, y1, y2;
++			const float wide1 = place(one, x1, y1), wide2 = place(two, x2, y2);
 +			if (one.flip) {
-+				x1 = one.ax + (_art[one.art].w - w->x[k] - m.w) * u;
-+				x2 = two.ax + (_art[two.art].w - (w->x[k] - w->dx) - m.w) * u;
++				x1 += (wide1 - w->x[k] - m.w) * u;
++				x2 += (wide2 - (w->x[k] - w->dx) - m.w) * u;
 +			} else {
-+				x1 = one.ax + w->x[k] * u;
-+				x2 = two.ax + (w->x[k] - w->dx) * u;
++				x1 += w->x[k] * u;
++				x2 += (w->x[k] - w->dx) * u;
 +			}
-+			const float y1 = one.ay + w->y[k] * u, y2 = two.ay + (w->y[k] - w->dy) * u;
++			y1 += w->y[k] * u;
++			y2 += (w->y[k] - w->dy) * u;
 +			x = x1 + (x2 - x1) * part;
 +			y = y1 + (y2 - y1) * part;
 +			q.art = w->art[k];
@@ -44373,10 +44404,10 @@ index 00000000..e37b6ae6
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_suits.h b/backends/graphics/opengl/remaster_suits.h
 new file mode 100644
-index 00000000..f620f445
+index 00000000..0106231c
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_suits.h
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,141 @@
 +/* Dig Remaster - the painted space suits of the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_SUITS_H
@@ -44469,19 +44500,21 @@ index 00000000..f620f445
 +	struct Between {
 +		int dx, dy, steps;
 +		int art[4], x[4], y[4];
++		bool fresh = false;              ///< Knows the frames of the newer paintings
 +	};
 +	struct Soft { int w = 0, h = 0; Common::Array<byte> px; };
 +	Common::HashMap<int, Soft> _soft;    ///< By drawing, see seats.dat
 +	bool _softTried = false;
 +	const Between *between(const Pose::Part &a, const Pose::Part &b) const;
 +	void loadBetween();
-+	void readBetween(Common::SeekableReadStream &from, const int known);
++	void readBetween(Common::SeekableReadStream &from, const int known, bool fresh);
 +	void loadRun();
 +	struct Wave { int first, count; float x[12], y[12], mirrored[12]; }; ///< Drawings in which an arm comes up, and where they lie in the frame of the one with the arm down
 +	Common::HashMap<int, Wave> _wave;
 +	void loadWaves();
 +	struct Run { int art; float x, y, mirrored; }; ///< The other drawing, and where it lies in the frame of the first one, in its own pixels
 +	Common::HashMap<int, Run> _run;
++	Common::HashMap<int, Run> _reframed; ///< Newer paintings of a step need more room than the old frame had: how far theirs lies from that
 +	mutable Common::HashMap<uint32, Common::SharedPtr<Pose>> _fast; ///< By key of the pose that walks
 +	Common::Array<Between> _between;
 +	Common::HashMap<uint32, int> _betweenAt;

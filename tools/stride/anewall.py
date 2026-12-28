@@ -1,20 +1,17 @@
-"the slanted walks and short steps of all three with limbs of constant length; what anew.py wrote stays. From: the run of Low again, after a captured runner: only the drawings and transitions that change -> suitsnew.dat, betweennew.dat"
+"all walks and short steps of all three, after the captured walker (after anew.py, instead of anewside and anewwalk); what anew.py wrote stays. From: the run of Low again, after a captured runner: only the drawings and transitions that change -> suitsnew.dat, betweennew.dat"
 import sys,struct,pickle,gzip,zlib,os; sys.argv=['x','a','b']; os.environ['VIEWS']='low_s low_f low_b low_S low_N low_sr low_fr low_br low_Sr low_Nr'; sys.path[:0]=['/home/claude/work/turn','/home/claude/work/stride','/home/claude/work/gait','/home/claude/work/fig','/home/claude/work/py']
 from concurrent.futures import ProcessPoolExecutor
 from pack import coded; from views import *; import mid; from packgait import read,entry,bgr; from rigpairs import rigged; import rig
 T='/home/claude/work/testdata/'
 o_=pickle.load(open('own.pkl','rb')); EXTRA=sorted({v[:2] for q in o_.values() for v in q.values() if v[0][-1] in '12'})
-FULL='low_s low_f low_b brink_s mag_s brink_f brink_b mag_f mag_b'.split(); D={(d[0],d[1]):d[2:] for d in pickle.load(gzip.open('/tmp/drawn3.pkl','rb')) if d[0] in FULL}; SM=pickle.load(gzip.open('/tmp/small3.pkl','rb')); D.update({k:v[2:] for k,v in SM.items() if k in EXTRA})
-no={(n,k):733+12*i+k for i,n in enumerate(FULL) for k in range(12)}; no.update({e:973+i for i,e in enumerate(EXTRA)}); slant_=lambda n:n.rstrip('12')[-1] in 'fb'
+FULL='low_s low_f low_b brink_s mag_s brink_f brink_b mag_f mag_b low_S low_N brink_S brink_N mag_S mag_N'.split(); D={(d[0],d[1]):d[2:] for d in pickle.load(gzip.open('/tmp/drawn3.pkl','rb')) if d[0] in FULL}; SM=pickle.load(gzip.open('/tmp/small3.pkl','rb')); D.update({k:v[2:] for k,v in SM.items() if k in EXTRA})
+no={(n,k):733+12*i+k for i,n in enumerate(FULL) for k in range(12)}; no.update({e:973+i for i,e in enumerate(EXTRA)}); slant_=lambda n:n.startswith(os.environ.get('WHO',''))
 nr={k:v for k,v in no.items() if slant_(k[0])}; rn={v:k for k,v in nr.items()}; mine=lambda a:a in rn
 def again(k):
-    n,i=k; v=make(n); P0_,x,y=D[k][:3]; h,w=P0_[0].shape[:2]; P=[]; lost=0
-    for t in range(len(P0_)):
-        q,X,Y=frames(v,[i/12],t)[0]
-        if not t: tot=(q[...,3]>40).sum(); cut=lambda u:tot-(q[y-Y+u[0]:y-Y+u[0]+h,x-X+u[1]:x-X+u[1]+w,3]>40).sum(); by=min(((p_,r_) for p_ in range(-4,5) for r_ in range(-4,5)),key=lambda u:(cut(u)//12,abs(u[0])+abs(u[1]))) # by a hair to where the frame has room
-        a,b=y-Y+by[0],x-X+by[1]; c=q[a:a+h,b:b+w]; lost=max(lost,int((q[...,3]>40).sum()-(c[...,3]>40).sum())); P.append(c)
-    M=[trim(*f) for f in frames(v,[(i+t)/12 for t in(.2,.4,.6,.8)])] if n[-1] not in '12' else []
-    return k,P,x,y,M,lost
+    "every picture gets the room it needs; shifts say where its frame lies against the old one"
+    n,i=k; v=make(n); F=[frames(v,[i/12],t)[0] for t in range(len(D[k][0]))]; on=np.max([f[0][...,3] for f in F],0)>0; ys=np.where(on.any(1))[0]; xs=np.where(on.any(0))[0]; a,b,c,d=ys[0],ys[-1]+1,xs[0],xs[-1]+1
+    P=[f[0][a:b,c:d].copy() for f in F]; M=[trim(*f) for f in frames(v,[(i+t)/12 for t in(.2,.4,.6,.8)])] if n[-1] not in '12' else []
+    return k,P,F[0][1]+int(c),F[0][2]+int(a),M,0
 if __name__=='__main__':
     K=[rn[a] for a in rn if rn[a] in D]; na,o=read(T+'between.dat'); print(len(K),na)
     with ProcessPoolExecutor(2) as ex: N={r[0]:r[1:] for r in ex.map(again,K)}
@@ -27,7 +24,8 @@ if __name__=='__main__':
         p+=20+z
     assert p==len(b) and n0==na
     open(T+'suitsnew.dat','wb').write(b'DRN1'+struct.pack('<2I',na,len(K)+c0)+keep+b''.join(struct.pack('<I',nr[k])+coded(N[k][0]) for k in K)); print('kept',c0)
-    J=[k for k in o if (mine(k[0]) and mine(k[1])) and not k[2] and (k[0] not in rn or rn[k[0]] in N) and (k[1] not in rn or rn[k[1]] in N)]; print(len(J),'transitions'); out=[]; todo=[]
+    pickle.dump({nr[k]:(N[k][1]-D[k][1],N[k][2]-D[k][2],D[k][0][0].shape[1]-(N[k][1]-D[k][1])-N[k][0][0].shape[1]) for k in K},open('shifts_%s.pkl'%(os.environ.get('WHO','') or 'all'),'wb'))
+    J=[k for k in o if (mine(k[0]) or mine(k[1])) and not k[2] and (k[0] not in rn or rn[k[0]] in N) and (k[1] not in rn or rn[k[1]] in N)]; print(len(J),'transitions'); out=[]; todo=[]
     pic=lambda a:N[rn[a]][0][0] if a in rn else rig.art(a); hd=lambda q:float(np.mean(np.nonzero(q[4:48,:,3]>128)[1]))
     for i,j,f in J:
         dx,dy=struct.unpack_from('<2h',o[i,j,f],6); a,b=rn.get(i),rn.get(j)
@@ -57,5 +55,5 @@ if __name__=='__main__':
         d=max(max(abs(x-X),abs(y+q.shape[0]-Y-H)) for (q,x,y),(X,Y,W,H) in zip(L,O)) if len(O)==len(L) else 99
         if d==99: bad+=1; print('other count',i,j,len(L),len(O))
     E=[entry(i,j,f,dx,dy,L,mid.palette((bgr(pic(i).astype(np.float32)),bgr(pic(j).astype(np.float32))))) for i,j,f,dx,dy,L in out]
-    was={k:v for k,v in read(T+'betweennew.dat')[1].items() if not (mine(k[0]) and mine(k[1]))}; E+=list(was.values()); print('kept',len(was))
+    was={k:v for k,v in read(T+'betweennew.dat')[1].items() if not (mine(k[0]) or mine(k[1]))}; E+=list(was.values()); print('kept',len(was))
     open(T+'betweennew.dat','wb').write(b'DRB2'+struct.pack('<2i',na,len(E))+b''.join(E)); print(len(E),'bad',bad,os.path.getsize(T+'suitsnew.dat'),os.path.getsize(T+'betweennew.dat'))
