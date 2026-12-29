@@ -32303,10 +32303,10 @@ index 00000000..e2662d8a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..2593269d
+index 00000000..204938eb
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8489 @@
+@@ -0,0 +1,8506 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -33074,23 +33074,40 @@ index 00000000..2593269d
 +	vec2 sunward = rock_ ? vec2(0.80, 0.60) : vec2(0.78, -0.62);
 +	float size_ = flight.y > 0.5 ? flight.z : 1.0;
 +	float who = 0.0, arm = 0.0;
-+	float d = max((rock_ ? 52.0 : 72.0) - h, 0.0) * 0.5 * size_, soft = (1.4 + d * 0.06) * (rock_ ? 1.3 : 1.0);
++	// The height moves it only gently: a large step would tear it apart.
++	float d = (13.0 + max((rock_ ? 34.0 : 60.0) - h, 0.0) * 0.22) * size_, soft = rock_ ? 1.3 : 0.9;
 +	float e = max(shipShade.z - h, 0.0) * 0.5, soft_ = 0.9 + e * 0.05;
++	for (int i = 0; i < 8; i++) {
++		if (i >= folkCount) break;
++		vec4 body = folkLife[i];
++		if (body.z < 0.0) continue; // smoke, light and glass throw none; 0 is one who floats
++		float one = 0.0;
++		for (int k = 0; k < 9; k++) {
++			// A narrow soft edge: with a wide one the few places looked at are seen one by one, as doubled legs.
++			float turn = float(k) * 0.7854;
++			vec2 o = k == 8 ? vec2(0.0) : vec2(cos(turn), sin(turn)) * (k - k / 2 * 2 == 0 ? 1.0 : 0.55);
++			vec2 t = q + sunward * d + o * soft - folkMove[i].xy;
++			if (flight.y > 0.5) t = body.xy + (t + camShift - vec2(flight.w, 0.0) - body.xy) / flight.z;
++			one += smoothstep(0.2, 0.8, folkTex(folkMap[i], folkBox[i], t).a) / 9.0;
++		}
++		if (one <= 0.0) continue;
++		if (flight.y < 0.5) {
++			// Who is at all behind something, below the deck or behind the nose, throws none: he cannot shade what is before him.
++			float covered = 0.0;
++			// Looked at in six places of the middle of his drawing.
++			vec2 one_ = (folkBox[i].xy - folkMap[i].zw) / folkMap[i].xy, two = (folkBox[i].zw - folkMap[i].zw) / folkMap[i].xy;
++			for (int k = 0; k < 6; k++) {
++				vec2 at = k < 4 ? vec2(0.5, 0.2 + 0.2 * float(k)) : vec2(k == 4 ? 0.38 : 0.62, 0.5);
++				vec2 probe = mix(one_, two, at) + folkMove[i].xy;
++				covered = max(covered, hiddenAt(clamp(probe, vec2(0.5), frameSize - 0.5), i));
++			}
++			one *= 1.0 - smoothstep(0.1, 0.5, covered);
++		}
++		who = max(who, one);
++	}
 +	for (int k = 0; k < 9; k++) {
-+		// A wide soft edge: a sharp one shows every step of the ground and of the drawings.
 +		float turn = float(k) * 0.7854;
 +		vec2 o = k == 8 ? vec2(0.0) : vec2(cos(turn), sin(turn));
-+		float one = 0.0;
-+		for (int i = 0; i < 8; i++) {
-+			if (i >= folkCount) break;
-+			vec2 t = q + sunward * d + o * soft, s = t - folkMove[i].xy;
-+			if (flight.y > 0.5) s = folkLife[i].xy + (s + camShift - vec2(flight.w, 0.0) - folkLife[i].xy) / flight.z;
-+			float cover = folkTex(folkMap[i], folkBox[i], s).a;
-+			// Who is still below the deck throws none.
-+			if (cover > 0.004 && flight.y < 0.5) cover *= 1.0 - hiddenAt(clamp(t, vec2(0.5), frameSize - 0.5), i);
-+			one = max(one, smoothstep(0.2, 0.8, cover)); // a faint haze in a drawing is no shadow
-+		}
-+		who += one / 9.0;
 +		for (int i = 0; i < 4; i++) {
 +			if (i >= drawnCount) break;
 +			if (abs(float(i) - shipShade.y) < 0.5) arm += folkTex(drawnMap[i], drawnBox[i], ground + sunward * e + o * soft_).a * (1.0 - folkTex(drawnMap[i], drawnBox[i], ground).a) / 9.0;
@@ -56933,7 +56950,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..303ac38c
+index 00000000..a17764ac
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56943,7 +56960,7 @@ index 00000000..303ac38c
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "16" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "18" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +

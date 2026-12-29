@@ -10,12 +10,6 @@ HD graphics, true widescreen, real light and shadows, 60 fps, surround sound, hi
 > [!IMPORTANT]
 > You need your own copy of the game (CD version). Neither this repository nor the downloads contain its files.
 
-## Trailer
-
-<p align="center"><a href="https://www.youtube.com/watch?v=GV5CWUQDpE8"><img src="docs/trailer.jpg" width="100%" alt="Watch the trailer on YouTube"></a></p>
-
-<p align="center"><a href="https://www.youtube.com/watch?v=GV5CWUQDpE8">Watch the trailer on YouTube</a> (90 seconds)</p>
-
 ## Then and now
 
 <img src="docs/comparison.jpg" width="100%" alt="The same place in the original and in the REMAiSTER">
@@ -39,6 +33,8 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 
 <img src="docs/run.jpg" width="100%" alt="Low runs: to the side, towards us and away, six moments of each">
 
+<img src="docs/flight.webp" width="100%" alt="Animation recorded in the game: the flight from the shuttle to the asteroid and back">
+
 <img src="docs/space-flight.jpg" width="100%" alt="From the shuttle to the asteroid in one flight">
 
 <img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
@@ -54,6 +50,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - The creatures of the planet (the beasts, the spider, the turtle, the birds, the alien in the mist) are painted anew as well, every picture of every movement, in their own colours. Each picture turns into the next one, along the way the limbs really take.
 - The bridges of light can be seen as what they are, in every style: a whole walkway that glows and moves, and lights up whoever is on it. In 1995 there were only a few loose patches, and people and beasts seemed to walk on air. The spirits are made of light as well: they breathe and lean, and the hems of their robes drift like smoke.
 - Portraits. In the HD style a conversation stands in the upper corners, the one you play on the left and the other one on the right, with the words beside who says them. The crew, in helmets while it is in space, and the Cocytans are painted as cels in the manner of the game. Mouths follow every syllable, eyes blink, and who only listens stands in the shade.
+- Out at the shuttle and the asteroid, the astronauts and the arm cast shadows that follow the shape of what they fall on.
 - The arm of the shuttle and the carrier for the tools are drawn anew, piece by piece, exactly where every picture of 1995 has them and seen from the same side. The shadow of the arm leaves the wall together with it.
 - A larger network draws the places themselves, with finer lines and stone, and now also doors, machines and creatures that move, together with the place around them, and the close-ups of panels and riddles. With a graphics card it draws the neighbouring places ahead, so that they are ready when you come; computers without a graphics card use the small one.
 - Stone, sand, metal and roots have a surface now: a painted layer of brush strokes, cracks and dust lies on the old places, flat on the floor and upright on the walls, finer in the distance. No shape and no colour of the place changes.

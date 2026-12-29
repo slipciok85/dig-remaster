@@ -47,7 +47,7 @@ there = (np.maximum(abs(dx), abs(dy)) < 0.99) & (cv2.remap(small, np.float32((dx
 full[there] = (4 + 30 * np.sqrt(np.clip(1 - dx * dx - dy * dy, 0, 1)))[there]
 # No steps from one part to the next: where the height jumps, the edge of a shadow that lies across it is torn.
 there = (full > 0).astype(np.float32)
-full = np.where(there > 0, cv2.GaussianBlur(full, (0, 0), 6) / np.maximum(cv2.GaussianBlur(there, (0, 0), 6), 1e-6), 0)
+full = np.where(there > 0, cv2.GaussianBlur(full, (0, 0), 16) / np.maximum(cv2.GaussianBlur(there, (0, 0), 16), 1e-6), 0)
 h, W = full, 5856 // 4
 out = np.where(h > 0, np.clip(np.round(h * 3) + 1, 1, 255), 0).astype(np.uint8)
 z = zlib.compress(out.tobytes(), 9)
