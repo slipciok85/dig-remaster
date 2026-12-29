@@ -698,10 +698,10 @@ index e998d0e8..8c63c59d 100644
  	//
 diff --git a/backends/graphics/opengl/remaster_arm.cpp b/backends/graphics/opengl/remaster_arm.cpp
 new file mode 100644
-index 00000000..4cfe1654
+index 00000000..23bc820e
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_arm.cpp
-@@ -0,0 +1,383 @@
+@@ -0,0 +1,295 @@
 +/* Dig Remaster - the arm of the shuttle and what it carries, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_arm.h"
@@ -839,15 +839,14 @@ index 00000000..4cfe1654
 +	}
 +}
 +
-+/** The piece of the drawing between @p s0 and @p s1 on its middle line, from p to q. The joints at its ends keep
-+ *  their shape (@p rig0, @p rig1), the tube between them gives way. It is @p k0 and @p k1 as large there as it was drawn. */
-+void RemasterArm::limb(float px, float py, float qx, float qy, float s0, float s1, float rig0, float rig1, float over0, float over1, float k0, float k1, float base, bool marks, float rest, float lift) {
-+	static const float shaded[3][3] = { { 232, 238, 236 }, { 120, 152, 184 }, { 94, 122, 150 } }; // on the rail, in the shade of the wall
-+	static const float tones[3][3] = { { 228, 236, 237 }, { 137, 169, 201 }, { 101, 131, 162 } }; // out in the sun, no brighter than the wings beside it
++/** The piece of the painted arm between @p s0 and @p s1 on its middle line, from p to q. The joints at its ends keep
++ *  their shape (@p rig0, @p rig1), the tube between them gives way. It is @p k0 and @p k1 as large there as it was drawn.
++ *  Its picture has all that it is made of: lines, plates, marks and the light on them. */
++void RemasterArm::limb(float px, float py, float qx, float qy, float s0, float s1, float rig0, float rig1, float over1, float k0, float k1, float lift) {
 +	const float half = 46, len = MAX(1.0f, sqrtf((qx - px) * (qx - px) + (qy - py) * (qy - py)));
 +	const float dx = (qx - px) / len, dy = (qy - py) / len, nx = -dy, ny = dx;
-+	const float side = nx * 0.80f - ny * 0.60f >= 0 ? 1.0f : -1.0f; // the light comes from the upper right
-+	const float reach = (half + MAX(over0, over1)) * MAX(k0, k1) + 3;
++	const float side = nx * 0.80f - ny * 0.60f >= 0 ? 1.0f : -1.0f;
++	const float reach = (half + over1) * MAX(k0, k1) + 3;
 +	static const float kJoint = 0.72f; // seen from the front everything is shorter
 +	const float r0 = rig0 * k0 * kJoint, r1 = rig1 * k1 * kJoint, between = MAX(1.0f, len - r0 - r1);
 +	const Picture &art = _pictures[kArm];
@@ -862,60 +861,21 @@ index 00000000..4cfe1654
 +			float sum[4] = { 0, 0, 0, 0 };
 +			for (int n = 0; n < 4; n++) {
 +				const float X = mx + (n & 1 ? 0.25f : -0.25f) * kStep, Y = my + (n & 2 ? 0.3f : -0.3f) * kStep;
-+				const float b = X * nx + Y * ny - lift * side, along = X * dx + Y * dy, k = k0 + (k1 - k0) * CLIP(along / len, 0.0f, 1.0f);
-+				float v = b / k, s;
-+				// The tube is round and leads away from us: what goes around it bulges towards its far end.
-+				const float a = along - k * 7 * (sqrtf(MAX(0.0f, 1 - v * v / 625)) - 0.6f), f = CLIP(a / len, 0.0f, 1.0f);
++				const float b = X * nx + Y * ny - lift * side, a = X * dx + Y * dy, k = k0 + (k1 - k0) * CLIP(a / len, 0.0f, 1.0f);
++				const float v = b / k;
++				float s;
 +				if (a < r0)
 +					s = s0 + a / k0 / kJoint;
 +				else if (a > len - r1)
 +					s = s1 - (len - a) / k1 / kJoint;
 +				else
 +					s = s0 + rig0 + (a - r0) / between * (s1 - rig1 - s0 - rig0);
-+				if (s > 556 && s < 645)
-+					v *= 1.75f; // the elbow is not much thicker than the tubes
-+				else if (s > 1108)
-+					v *= 1.42f; // nor is the hand
-+				if (s < s0 - over0 || s > s1 + over1 || fabsf(v) > half)
++				if (s < s0 || s > s1 + over1 || fabsf(v) > half)
 +					continue;
 +				float q[4];
 +				pickFrom(art.rgba, art.w, art.h, (s + 0.5f) * kFine - 0.5f, v * kFine + kMiddle - 0.5f, q);
-+				if (q[3] < 1)
-+					continue;
-+				for (int c = 0; c < 3; c++)
-+					q[c] *= 255 / q[3];
-+				const float t = v / 20.5f * side, foot = base > 0 ? a - 12 - 13 * CLIP(t, -1.3f, 1.3f) : 1000;
-+				if (foot < 0)
-+					continue;
-+				const float lum = (q[0] + q[1] + q[2]) / 3;
-+				const bool tube = s > s0 + rig0 - 6 && s < s1 - rig1 + 6 && fabsf(v) < 21.5f;
-+				if (tube) {
-+					const int part = t > 0.42f + 0.22f * rest ? 0 : t > -0.38f - 0.17f * rest ? 1 : 2;
-+					const float ink = CLIP((lum - 40) / 90, 0.0f, 1.0f) * (1 - 0.10f * CLIP((190 - lum) / 60, 0.0f, 1.0f));
-+					for (int c = 0; c < 3; c++)
-+						q[c] = (tones[part][c] + (shaded[part][c] - tones[part][c]) * rest) * ink;
-+				} else {
-+					const float lit = 1 + 0.16f * CLIP(t, -1.0f, 1.0f);
-+					const float dim = 0.92f + 0.25f * CLIP(t, -1.0f, 1.0f);
-+					q[0] *= lit * 0.95f * (1 - rest * (1 - 0.66f * dim));
-+					q[1] *= lit * (1 - rest * (1 - 0.76f * dim));
-+					q[2] *= lit * 1.05f * (1 - rest * (1 - 0.86f * dim));
-+				}
-+				if (foot < base) { // the grey ring that it turns on, half behind the hull
-+					const bool edge = foot > base - 3 || fabsf(foot - base * 0.45f) < 1.5f;
-+					const float light = CLIP(0.86f + 0.30f * t, 0.6f, 1.3f);
-+					q[0] = edge ? 44 : 98 * light;
-+					q[1] = edge ? 56 : 124 * light;
-+					q[2] = edge ? 70 : 150 * light;
-+				}
-+				if (marks && tube && ((f > 0.50f && f < 0.515f) || (f > 0.535f && f < 0.565f) || (f > 0.585f && f < 0.60f))) {
-+					q[0] *= 0.86f;
-+					q[1] *= 0.25f;
-+					q[2] *= 0.28f;
-+				}
-+				for (int c = 0; c < 3; c++)
-+					sum[c] += MIN(q[c], 255.0f) * q[3] / 1020;
-+				sum[3] += q[3] / 4;
++				for (int c = 0; c < 4; c++)
++					sum[c] += q[c] / 4;
 +			}
 +			if (sum[3] > 0.5f)
 +				blend(x, y, sum);
@@ -941,45 +901,6 @@ index 00000000..4cfe1654
 +			}
 +			if (sum[3] > 0.5f)
 +				blend(x, y, sum);
-+		}
-+}
-+
-+/** A line hangs from the elbow and goes back to the upper arm. */
-+void RemasterArm::cable(float sx, float sy, float ex, float ey, float rest) {
-+	const float dx = ex - sx, dy = ey - sy, len = MAX(1.0f, sqrtf(dx * dx + dy * dy));
-+	float nx = -dy / len, ny = dx / len;
-+	if (nx >= 0) {
-+		nx = -nx;
-+		ny = -ny;
-+	}
-+	const float ax = ex - dx * 0.08f + nx * 15, ay = ey - dy * 0.08f + ny * 15, bx = ex - dx * 0.46f + nx * 16, by = ey - dy * 0.46f + ny * 16;
-+	const float sag = 1 - 0.7f * rest; // on the rail it lies beside the tube
-+	const float mx = (ax + bx) / 2 + nx * len * 0.075f * sag, my = (ay + by) / 2 + (ny * len * 0.075f + 8) * sag;
-+	enum { kSteps = 24 };
-+	float way[kSteps + 1][2];
-+	for (int i = 0; i <= kSteps; i++) {
-+		const float t = (float)i / kSteps, u = 1 - t;
-+		way[i][0] = u * u * ax + 2 * t * u * mx + t * t * bx;
-+		way[i][1] = u * u * ay + 2 * t * u * my + t * t * by;
-+	}
-+	static const float dark[3] = { 38, 26, 16 }, gold[3] = { 205, 140, 38 };
-+	for (int y = MAX(_y, (int)((MIN(MIN(ay, by), my) - 5) / kTall / kStep)); y < MIN(_y + _h, (int)((MAX(MAX(ay, by), my) + 5) / kTall / kStep) + 1); y++)
-+		for (int x = MAX(_x, (int)((MIN(MIN(ax, bx), mx) - 5) / kStep)); x < MIN(_x + _w, (int)((MAX(MAX(ax, bx), mx) + 6) / kStep)); x++) {
-+			float near = 1000;
-+			for (int i = 0; i < kSteps; i++) {
-+				const float X = (x + 0.5f) * kStep - way[i][0], Y = (y + 0.5f) * kStep * kTall - way[i][1], wx = way[i + 1][0] - way[i][0], wy = way[i + 1][1] - way[i][1];
-+				const float t = CLIP((X * wx + Y * wy) / (wx * wx + wy * wy + 0.001f), 0.0f, 1.0f);
-+				near = MIN(near, (X - wx * t) * (X - wx * t) + (Y - wy * t) * (Y - wy * t));
-+			}
-+			near = sqrtf(near);
-+			const float ink = CLIP((2.7f - near) / kStep + 0.5f, 0.0f, 1.0f), core = CLIP((1.3f - near) / kStep + 0.5f, 0.0f, 1.0f);
-+			if (ink <= 0)
-+				continue;
-+			float q[4];
-+			for (int c = 0; c < 3; c++)
-+				q[c] = (dark[c] + (gold[c] - dark[c]) * core) * ink;
-+			q[3] = 255 * ink;
-+			blend(x, y, q);
 +		}
 +}
 +
@@ -1037,7 +958,7 @@ index 00000000..4cfe1654
 +			link(AT(p.tx, p.ty), AT(p.bx, p.by));
 +			if (car)
 +				put(_pictures[p.view + 1], floorf(p.cx * kDots + 0.5f) - kDots / 2, floorf(p.cy * kDots + 0.5f) - kDots / 2);
-+			limb(AT(p.ex, p.ey), AT(p.tx, p.ty + 0.8f), 610, 1090, 60, 10, 0, 8, 0.80f, 0.74f, 0, false, 0, 1);
++			limb(AT(p.ex, p.ey), AT(p.tx, p.ty + 0.8f), 610, 1090, 60, 10, 8, 0.80f, 0.74f, 1);
 +		}
 +		if (arm) {
 +			// The foot is a little further down than it can be seen.
@@ -1046,29 +967,20 @@ index 00000000..4cfe1654
 +			_shade = p.shade;
 +			sx += (sx - ex) / len * 24;
 +			sy += (sy - ey) / len * 24;
-+			cable(sx, sy, ex, ey, p.rest);
 +			if (p.kind == 0)
-+				limb(ex, ey, AT(p.tx, p.ty), 610, 1212, 60, 95, 0, 0, 0.80f, 0.66f, 0, false, p.rest, 1);
++				limb(ex, ey, AT(p.tx, p.ty), 610, 1212, 60, 95, 12, 0.80f, 0.66f, 1);
 +			else if (p.kind == 2)
-+				limb(ex, ey, ex + 2, ey - 160, 610, 1090, 60, 10, 0, 8, 0.80f, 0.80f, 0, false, 0, 1);
-+			limb(sx, sy, ex, ey, 100, 610, 10, 60, 0, 30, 0.88f, 0.80f, 26, true, p.rest, 3);
++				limb(ex, ey, ex + 2, ey - 160, 610, 1090, 60, 10, 8, 0.80f, 0.80f, 1);
++			limb(sx, sy, ex, ey, 100, 610, 10, 60, 8, 0.88f, 0.80f, 3);
 +		}
 +		#undef AT
 +	}
 +	_shade = 1;
 +	// The hull stands before the foot.
-+	const float side = p.kind == kWaits ? 0 : 0.06f, mid = 1 - 2 * side;
-+	Common::Array<float> row(_w * 4);
-+	for (int y = 0; y < _h; y++) {
-+		float *o = &_px[y * _w * 4];
-+		memcpy(row.begin(), o, _w * 4 * sizeof(float));
-+		for (int x = 4; x < (_w - 1) * 4; x++)
-+			o[x] = row[x] * mid + (row[x - 4] + row[x + 4]) * side;
-+	}
 +	l.rgba.resize(_w * _h * 4);
 +	const Picture &hull = _pictures[kHull];
 +	for (int y = 0; y < _h; y++) {
-+		const float *up = &_px[MAX(0, y - 1) * _w * 4], *at = &_px[y * _w * 4], *down = &_px[MIN(_h - 1, y + 1) * _w * 4];
++		const float *at = &_px[y * _w * 4];
 +		for (int x = 0; x < _w; x++) {
 +			const int hx = _x + x - kHullX * kDots, hy = _y + y - kHullY * kDots;
 +			float show = 1;
@@ -1076,7 +988,7 @@ index 00000000..4cfe1654
 +				show = 1 - hull.rgba[(hy * hull.w + hx) * 4] / 255.0f;
 +			for (int c = 0; c < 4; c++) {
 +				const int i = x * 4 + c;
-+				const float v = (at[i] * mid + (up[i] + down[i]) * side) * show;
++				const float v = at[i] * show;
 +				l.rgba[(y * _w + x) * 4 + c] = (byte)CLIP(v + 0.5f, 0.0f, 255.0f);
 +			}
 +		}
@@ -1087,10 +999,10 @@ index 00000000..4cfe1654
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_arm.h b/backends/graphics/opengl/remaster_arm.h
 new file mode 100644
-index 00000000..739dffa7
+index 00000000..33b4a486
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_arm.h
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,62 @@
 +/* Dig Remaster - the arm of the shuttle and what it carries, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_ARM_H
@@ -1135,9 +1047,8 @@ index 00000000..739dffa7
 +	};
 +	bool load();
 +	void put(const Picture &p, float x, float y);
-+	void limb(float px, float py, float qx, float qy, float s0, float s1, float rig0, float rig1, float over0, float over1, float k0, float k1, float base, bool marks, float rest, float lift);
++	void limb(float px, float py, float qx, float qy, float s0, float s1, float rig0, float rig1, float over1, float k0, float k1, float lift);
 +	void link(float px, float py, float qx, float qy);
-+	void cable(float sx, float sy, float ex, float ey, float rest);
 +	void blend(int x, int y, const float *q);
 +	Common::Array<Picture> _pictures;
 +	Common::Array<Pose> _poses;
@@ -32355,10 +32266,10 @@ index 00000000..ce804592
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..79362089
+index 00000000..1aacd9ca
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8422 @@
+@@ -0,0 +1,8428 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -38321,11 +38232,17 @@ index 00000000..79362089
 +				last.key = f.key;
 +				last.left = f.left;
 +				last.top = f.top;
++				last.flight = _cur.state.flightDrawn;
 +			} else if (last.id == f.id && last.room == _cur.state.room && _committed - last.time < 3000) {
 +				f.art = last.art;
 +				f.key = last.key;
 +				f.left = last.left;
 +				f.top = last.top;
++				// The one that is kept was painted for another point of the way, where people were larger or smaller.
++				const float now = _cur.state.flightDrawn, then = last.flight;
++				const float size = powf(30 / 255.0f, now * now * (3 - 2 * now) - then * then * (3 - 2 * then));
++				f.sx *= size;
++				f.sy *= size;
 +			}
 +		}
 +		if (f.since)
@@ -40783,7 +40700,7 @@ index 00000000..79362089
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..124c84ff
+index 00000000..e0aaed1d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
 @@ -0,0 +1,517 @@
@@ -41122,7 +41039,7 @@ index 00000000..124c84ff
 +	void placeWas(uint i, const Glide &g, GLfloat *map, GLfloat *box) const;
 +	const Glide *turning(uint i, uint32 ms, float &t) const;
 +	void figureSeen(RemasterLight::Figure &f, const Snapshot::Folk::Step *const *way, uint32 ms) const;
-+	struct LastArt { int id = -1, room = -1; uint32 time = 0; uint64 key = 0; float left = 0, top = 0; Common::SharedPtr<FolkArt> art; } _lastArt[16]; ///< Of everybody who is painted
++	struct LastArt { int id = -1, room = -1; uint32 time = 0; uint64 key = 0; float left = 0, top = 0, flight = 0; Common::SharedPtr<FolkArt> art; } _lastArt[16]; ///< Of everybody who is painted
 +	int _folkAt[kFolk] = { 0 };  ///< Which cell each of them has. What is very wide has two
 +	int _folkWas[kFolk] = { 0 }; ///< And where the picture before it lies, -1 for nowhere
 +	GLuint _folkTex = 0, _fullTex = 0;
@@ -56913,7 +56830,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..0b570e84
+index 00000000..2e2b5244
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56923,7 +56840,7 @@ index 00000000..0b570e84
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "13" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "14" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
