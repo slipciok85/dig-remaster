@@ -19,4 +19,9 @@ for box in (np.s_[0:400, 1024 + 180:1024 + 820], np.s_[380:485, 1024 + 215:1024 
     alpha = a[box]
     print('rim', int(((alpha > 40) & (keep == 0)).sum()))
     alpha[:] = np.minimum(alpha, cv2.GaussianBlur(keep, (3, 3), 0))
+# two more specks of the same kind, green ones, left of the middle of the nose
+t = rgb[:1024, 1024:].astype(int)
+green = ((t[:, :, 1] - np.maximum(t[:, :, 0], t[:, :, 2]) > 40) & (a[:1024, 1024:] > 100)).astype(np.uint8)
+green = cv2.dilate(green, np.ones((3, 3), np.uint8)) * 255
+rgb[:1024, 1024:] = cv2.inpaint(rgb[:1024, 1024:], green, 3, cv2.INPAINT_TELEA)
 cv2.imwrite(F, np.dstack([rgb, a]), [cv2.IMWRITE_PNG_COMPRESSION, 9])

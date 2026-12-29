@@ -31630,13 +31630,14 @@ index 00000000..bbca7edc
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
 new file mode 100644
-index 00000000..681c4fe6
+index 00000000..41c55ea5
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.cpp
-@@ -0,0 +1,547 @@
+@@ -0,0 +1,570 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
++#include "common/compression/deflate.h"
 +#include "backends/graphics/opengl/remaster_plate.h"
 +#include "backends/graphics/opengl/remaster_scene_hd.h"
 +
@@ -31857,6 +31858,26 @@ index 00000000..681c4fe6
 +	}
 +}
 +
++/** The fourth channel of the painting of the shuttle: how high each part of it stands, for the shadows, 0 for nothing. */
++void RemasterPlate::heights(Common::Array<byte> &rgba) const {
++	for (uint i = 3; i < rgba.size(); i += 4)
++		rgba[i] = 0;
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("shiph.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'S', 'H'))
++		return;
++	const uint32 w = f->readUint32LE(), h = f->readUint32LE(), packed = f->readUint32LE();
++	if (w < 1 || h < 1 || w > 2000 || h > 2000 || packed > 2000000)
++		return;
++	Common::Array<byte> in(packed), high(w * h);
++	unsigned long len = w * h;
++	if (f->read(in.begin(), packed) != packed || !Common::inflateZlib(high.begin(), &len, in.begin(), packed) || len != w * h)
++		return;
++	for (uint y = 0; y < h * 4 && (int)y < texH; y++)
++		for (uint x = 0; x < w * 4 && (int)x < texW; x++)
++			if ((y * texW + x) * 4 + 3 < rgba.size())
++				rgba[(y * texW + x) * 4 + 3] = high[y / 4 * w + x / 4];
++}
++
 +bool RemasterPlate::bind(int id) {
 +	Entry *const e = find(id);
 +	if (!e)
@@ -31871,8 +31892,10 @@ index 00000000..681c4fe6
 +			warning("Remaster: plates.dat is damaged");
 +			return false;
 +		}
-+		if (id == 2)
++		if (id == 2) {
 +			armGone(rgba);
++			heights(rgba);
++		}
 +		glGenTextures(1, &_tex);
 +		glBindTexture(GL_TEXTURE_2D, _tex);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -32183,10 +32206,10 @@ index 00000000..681c4fe6
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_plate.h b/backends/graphics/opengl/remaster_plate.h
 new file mode 100644
-index 00000000..ce804592
+index 00000000..e2662d8a
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.h
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,78 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_PLATE_H
@@ -32248,6 +32271,7 @@ index 00000000..ce804592
 +	void thingsIn(const Remaster::State &s, Entry &e, const byte *palette, const byte *field, const byte *back, int fw, int fh, int scrollX, int x0, int x1, const byte *runs, Common::Array<byte> &out) const;
 +	void read(Entry &e);
 +	void armGone(Common::Array<byte> &rgba) const;
++	void heights(Common::Array<byte> &rgba) const;
 +	bool unpacked(Entry &e, Common::Array<byte> &rgba);
 +	struct Ahead;
 +	Ahead *_ahead = nullptr;             ///< What the other thread does
@@ -32266,10 +32290,10 @@ index 00000000..ce804592
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..1aacd9ca
+index 00000000..7a9b857f
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8428 @@
+@@ -0,0 +1,8477 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -32629,6 +32653,7 @@ index 00000000..1aacd9ca
 +uniform vec4 plate;              // a place that was painted anew: where in the room, and how large; it is in texPaint
 +uniform vec3 plateGain, plateTex; // its light; how many of its pixels there are to one of the game, over its size
 +vec4 moreAt(vec2 c) { return texture2D(texBack, (clamp(c, vec2(0.5), frameSize - 0.5) + vec2(0.0, frameSize.y)) / (frameSize * vec2(1.0, 2.0))); }
++uniform vec4 shipShade;          // whether there are any; which drawing is the arm, -1 for none; how high that one is
 +uniform vec4 armShade; // of the arm of the shuttle on the wall behind it: where its line runs, where that ends, how strong it is; the painted one is to go
 +float bend(float x, vec4 a, vec4 b) { return x < a.z ? mix(a.y, a.w, (x - a.x) / (a.z - a.x)) : x < b.x ? mix(a.w, b.y, (x - a.z) / (b.x - a.z)) : mix(b.y, b.w, (x - b.x) / (b.z - b.x)); }
 +vec3 wallTone(vec2 r) { return 1.0 - smoothstep(-0.4, 0.5, r.y - 81.0 - (r.x - 70.0) * 0.3294) * vec3(0.38, 0.40, 0.43); }
@@ -32647,7 +32672,7 @@ index 00000000..1aacd9ca
 +	float along = q.x * 0.9348 - q.y * 0.3552, across = q.y * 0.9348 + q.x * 0.3552 - armShade.x, beyond = max(0.0, along - armShade.y + 3.1);
 +	k = armShade.z * (1.0 - smoothstep(2.2, 4.7, length(vec2(across, beyond)))) * smoothstep(0.0, 1.0, r.x - 67.5 - max(0.0, r.y - 80.0) * 0.9);
 +	k *= clamp((dot(c, vec3(0.3333)) - 0.176) / 0.118, 0.0, 1.0); // what is dark already lies in the shade of the bay
-+	return c * mix(vec3(1.0), vec3(0.37, 0.41, 0.49), k);
++	return c * mix(vec3(1.0), vec3(0.37, 0.41, 0.49), k * (1.0 - step(0.001, shipShade.x) * step(-0.5, shipShade.y))); // one shadow of the arm is enough
 +}
 +vec4 plateAt(vec2 p) {
 +	vec2 r = p + scroll - plate.xy;
@@ -32705,8 +32730,37 @@ index 00000000..1aacd9ca
 +	if (pixelGrid.x > 0.5 && pixelGrid.x < 1.5) return retroStyle(p);
 +	return pixelGrid.x < 0.5 ? paintedStyle(p) : fineStyle(p);
 +}
++// Shadows on the shuttle. The painting of it knows in its fourth channel how high every part stands, 0 where there is
++// nothing. Who floats above, and the arm, hide the sun from what lies towards the lower left, the further the deeper it lies.
++vec3 shipShadows(vec3 c, vec2 p) {
++	vec2 r = p + scroll - plate.xy;
++	if (r.x < 0.0 || r.y < 0.0 || r.x > 340.0 || r.y > plate.w) return c;
++	float a = texture2D(texPaint, clamp(r, vec2(0.6), plate.zw - 0.6) * plateTex.xy).a;
++	if (a < 0.004) return c;
++	float h = (a * 255.0 - 1.0) / 3.0;
++	const vec2 sunward = vec2(0.78, -0.62);
++	float who = 0.0, arm = 0.0;
++	float d = max(72.0 - h, 0.0) * 0.5, soft = 0.5 + d * 0.04;
++	float e = max(shipShade.z - h, 0.0) * 0.5, soft_ = 0.4 + e * 0.04;
++	for (int k = 0; k < 5; k++) {
++		vec2 o = k == 0 ? vec2(0.0) : k == 1 ? vec2(1.0, 0.4) : k == 2 ? vec2(-0.4, 1.0) : k == 3 ? vec2(-1.0, -0.4) : vec2(0.4, -1.0);
++		float one = 0.0;
++		for (int i = 0; i < 8; i++) {
++			if (i >= folkCount) break;
++			one = max(one, folkTex(folkMap[i], folkBox[i], p + sunward * d + o * soft - folkMove[i].xy).a);
++		}
++		who += one * 0.2;
++		for (int i = 0; i < 4; i++) {
++			if (i >= drawnCount) break;
++			if (abs(float(i) - shipShade.y) < 0.5) arm += folkTex(drawnMap[i], drawnBox[i], p + sunward * e + o * soft_).a * 0.2;
++		}
++	}
++	float k = max(who, arm) * shipShade.x * smoothstep(0.07, 0.22, dot(c, vec3(0.3333))); // what lies in the shade already stays as it is
++	return c * mix(vec3(1.0), vec3(0.36, 0.42, 0.55), k);
++}
 +vec3 styled(vec2 p, float which) {
 +	vec3 c = plain(p, which);
++	if (shipShade.x > 0.0 && plate.z > 0.5 && which > 0.5 && which < 1.5) c = shipShadows(c, p);
 +	if (drawnCount > 0 && which > 0.5 && which < 1.5)
 +		for (int i = 0; i < 4; i++) {
 +			if (i >= drawnCount) break;
@@ -33359,7 +33413,8 @@ index 00000000..1aacd9ca
 +		else if (inR * step(0.001, shareR) * rimOf(rR + vec2(528.0, 0.0)) > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; hide_ = clamp(hideR, 0.0, 1.0); flown = tR * (1.0 - tS.a) + tS; }
 +		else {
 +			// The painted stars of the one place go out, then those of the other come.
-+			sceneP = stage + (flight.x > 0.5 ? vec2(528.0, 0.0) : vec2(0.0)) - scroll;
++			// They pass at the same pace as the other stars do: none of them travels along with the camera.
++			sceneP = stage + vec2(150.0 * flight.x + (flight.x > 0.5 ? 528.0 - 150.0 : 0.0), 0.0) - scroll;
 +			// What has changed its size is not to be seen a second time where it was.
 +			float gone_ = max(1.0 - calm_, smoothstep(0.0, 0.5, length((flight.x > 0.5 ? rR : rS) - stage)));
 +			hide_ = max(1.0 - smoothstep(0.0, 0.8, abs(2.0 * flight.x - 1.0)), gone_ * rimOf(sceneP + scroll));
@@ -34134,11 +34189,11 @@ index 00000000..1aacd9ca
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "prints", "printDir", "printBox", "printCount", "insects", "brush", "watcher", "watcherCol", "flock", "spores", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "skyBox", "farThing", "flight", "adrift", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "folkWas", "folkWasBox", "folkWay", "folkFlex", "folkFlexBox", "folkAway", "folkHead", "folkNod", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", "filmOn", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "prints", "printDir", "printBox", "printCount", "insects", "brush", "watcher", "watcherCol", "flock", "spores", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "skyBox", "farThing", "flight", "adrift", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "folkWas", "folkWasBox", "folkWay", "folkFlex", "folkFlexBox", "folkAway", "folkHead", "folkNod", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", "filmOn", "shipShade", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uWatcher, uWatcherCol, uFlock, uSpores, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uSkyBox, uFarThing, uFlight, uAdrift, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uFolkWas, uFolkWasBox, uFolkWay, uFolkFlex, uFolkFlexBox, uFolkAway, uFolkHead, uFolkNod, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox, uFilmOn };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uPrints, uPrintDir, uPrintBox, uPrintCount, uInsects, uBrush, uWatcher, uWatcherCol, uFlock, uSpores, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uSkyBox, uFarThing, uFlight, uAdrift, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uFolkWas, uFolkWasBox, uFolkWay, uFolkFlex, uFolkFlexBox, uFolkAway, uFolkHead, uFolkNod, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox, uFilmOn, uShipShade };
 +
 +/** A spark of the jets. Those stay as they are. */
 +static bool isSpark(byte colour) {
@@ -35291,6 +35346,9 @@ index 00000000..1aacd9ca
 +		return;
 +	Snapshot::Drawn n;
 +	n.layer = _arm.draw(*pose);
++	n.arm = pose->kind <= 2;
++	// How far the elbow has risen above the rail, which runs down to the right.
++	n.lift = CLIP(81 + (pose->ex - 170) * 0.628f - pose->ey, 0.0f, 60.0f);
 +	const RemasterArm::Layer &l = *n.layer;
 +	n.x = l.x - s.state.scrollX;
 +	n.y = l.y - s.state.scrollY;
@@ -40515,7 +40573,10 @@ index 00000000..1aacd9ca
 +				py += gy;
 +				people++;
 +			}
-+		if (people) {
++		// Not between the shuttle and the asteroid: there the camera itself travels, and nothing may seem to go with it.
++		if (there && place == 2)
++			_driftX = _driftY = 0;
++		else if (people) {
 +			const float k = place == _driftPlace ? 1 - expf(-0.0012f * CLIP(m.shows - _driftAt, 0.0, 200.0)) : 1.0f;
 +			_driftX += (px / people * 0.05f - _driftX) * k;
 +			_driftY += (py / people * 0.05f - _driftY) * k;
@@ -40540,6 +40601,18 @@ index 00000000..1aacd9ca
 +		glUniform4f(_uni[uPlate], _plate.x, _plate.y, there ? _plate.w : 0.0f, _plate.h);
 +		glUniform3fv(_uni[uPlateGain], 1, _cur.plateGain);
 +		glUniform4fv(_uni[uArmShade], 1, _cur.armShade);
++		{
++			// Only while the camera rests at the shuttle: on the way they go out and come softly.
++			float arm = -1, high = 0;
++			for (uint i = 0; i < _cur.drawn.size() && i < 4; i++)
++				if (_cur.drawn[i].arm) {
++					arm = i;
++					high = 34 + _cur.drawn[i].lift;
++				}
++			const float away = _flying ? MIN(_flight, 1 - _flight) : 0.0f;
++			const float much = there && _cur.state.room == RemasterArm::kRoom && _flight < 0.5f ? 0.85f * (1 - CLIP(away / 0.06f, 0.0f, 1.0f)) : 0.0f;
++			glUniform4f(_uni[uShipShade], much, arm, high, 0);
++		}
 +		glUniform3f(_uni[uPlateTex], (float)_plate.fine / _plate.texW, (float)_plate.fine / _plate.texH, _cur.state.wholeW == 1808 ? 1473.0f : 0.0f);
 +		glUniform1i(_uni[uTexPaint], unit + 1);
 +		glUniform4f(_uni[uPaint], k[0], k[1], on ? k[2] : 0.0f, k[3]);
@@ -40700,10 +40773,10 @@ index 00000000..1aacd9ca
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..e0aaed1d
+index 00000000..8456f3f2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,517 @@
+@@ -0,0 +1,522 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -40806,7 +40879,12 @@ index 00000000..e0aaed1d
 +			Common::Array<byte> on; ///< How far from it, 255 on it
 +		};
 +		Common::Array<Machine> machines;
-+		struct Drawn { Common::SharedPtr<const RemasterArm::Layer> layer; int x, y; };
++		struct Drawn {
++			bool arm = false;         ///< It is the arm of the shuttle, which casts a shadow
++			float lift = 0;           ///< Of the arm: how far above its rail
++			Common::SharedPtr<const RemasterArm::Layer> layer;
++			int x, y;
++		};
 +		Common::Array<Drawn> drawn; ///< Those that have a drawing of their own, places in the frame
 +		Common::Array<byte> full;   ///< rgba with them, for everything that is about light and shadow
 +		Common::Array<byte> veil, veilTwo; ///< What covers them, one channel for each
@@ -56830,7 +56908,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..2e2b5244
+index 00000000..a090d622
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56840,7 +56918,7 @@ index 00000000..2e2b5244
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "14" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "15" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
