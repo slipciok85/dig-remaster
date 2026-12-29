@@ -33,8 +33,6 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 
 <img src="docs/run.jpg" width="100%" alt="Low runs: to the side, towards us and away, six moments of each">
 
-<img src="docs/flight.webp" width="100%" alt="Animation recorded in the game: the flight from the shuttle to the asteroid and back">
-
 <img src="docs/space-flight.jpg" width="100%" alt="From the shuttle to the asteroid in one flight">
 
 <img src="docs/portraits.jpg" width="100%" alt="Low, Maggie and Brink with eight positions of the mouth each">
