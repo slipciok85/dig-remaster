@@ -38,6 +38,17 @@ flat([(690,690),(740,672),(1000,650),(1085,715),(1040,755),(975,760),(970,835),(
 round_([(925,1025),(990,915),(1080,845),(1200,800),(1330,785),(1500,790),(1600,820),(1690,900),(1830,1110),(1900,1200),(870,1200)], (1310,790), (1500,1200), 470, 12, 66)
 round_([(720,1200),(770,1020),(775,895),(930,1025),(870,1200)], (900,1000), (860,1200), 200, 10, 28)
 h = cv2.GaussianBlur(h, (5, 5), 0) * (h > 0)
+# The asteroid at the other end of the room: a flat dome, as large as its small painting says.
+full = np.zeros((H, 5856 // 4), np.float32); full[:, :W] = h
+yy, xx = np.mgrid[0:H, 0:5856 // 4] * 4.0 + 2.0
+dx, dy = (xx / 6 - 823.700) * 0.8333 / 97.939, (yy / 6 - 98.167) / 97.939
+small = cv2.imread('/home/claude/work/testdata/dig-space.png', cv2.IMREAD_UNCHANGED)[:512, :512, 3]
+there = (np.maximum(abs(dx), abs(dy)) < 0.99) & (cv2.remap(small, np.float32((dx + 1) * 256), np.float32((dy + 1) * 256), cv2.INTER_LINEAR) > 127)
+full[there] = (4 + 30 * np.sqrt(np.clip(1 - dx * dx - dy * dy, 0, 1)))[there]
+# No steps from one part to the next: where the height jumps, the edge of a shadow that lies across it is torn.
+there = (full > 0).astype(np.float32)
+full = np.where(there > 0, cv2.GaussianBlur(full, (0, 0), 6) / np.maximum(cv2.GaussianBlur(there, (0, 0), 6), 1e-6), 0)
+h, W = full, 5856 // 4
 out = np.where(h > 0, np.clip(np.round(h * 3) + 1, 1, 255), 0).astype(np.uint8)
 z = zlib.compress(out.tobytes(), 9)
 open('/home/claude/work/testdata/shiph.dat', 'wb').write(b'DRSH' + struct.pack('<III', W, H, len(z)) + z)

@@ -31630,10 +31630,10 @@ index 00000000..bbca7edc
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
 new file mode 100644
-index 00000000..41c55ea5
+index 00000000..11fe65e4
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.cpp
-@@ -0,0 +1,570 @@
+@@ -0,0 +1,583 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -31875,7 +31875,20 @@ index 00000000..41c55ea5
 +	for (uint y = 0; y < h * 4 && (int)y < texH; y++)
 +		for (uint x = 0; x < w * 4 && (int)x < texW; x++)
 +			if ((y * texW + x) * 4 + 3 < rgba.size())
-+				rgba[(y * texW + x) * 4 + 3] = high[y / 4 * w + x / 4];
++			{
++				// Between the four points around it, or the height would go up in steps. Nothing stays nothing.
++				const byte own = high[y / 4 * w + x / 4];
++				if (!own) {
++					rgba[(y * texW + x) * 4 + 3] = 0;
++					continue;
++				}
++				const float fx = MAX((x - 1.5f) / 4, 0.0f), fy = MAX((y - 1.5f) / 4, 0.0f);
++				const uint ix = MIN((uint)fx, w - 1), iy = MIN((uint)fy, h - 1), jx = MIN(ix + 1, w - 1), jy = MIN(iy + 1, h - 1);
++				const float tx = fx - ix, ty = fy - iy;
++				const int c[4] = { high[iy * w + ix], high[iy * w + jx], high[jy * w + ix], high[jy * w + jx] };
++				const float v = ((c[0] ? c[0] : own) * (1 - tx) + (c[1] ? c[1] : own) * tx) * (1 - ty) + ((c[2] ? c[2] : own) * (1 - tx) + (c[3] ? c[3] : own) * tx) * ty;
++				rgba[(y * texW + x) * 4 + 3] = (byte)(v + 0.5f);
++			}
 +}
 +
 +bool RemasterPlate::bind(int id) {
@@ -32290,10 +32303,10 @@ index 00000000..e2662d8a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..7a9b857f
+index 00000000..2593269d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8477 @@
+@@ -0,0 +1,8489 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -32730,37 +32743,8 @@ index 00000000..7a9b857f
 +	if (pixelGrid.x > 0.5 && pixelGrid.x < 1.5) return retroStyle(p);
 +	return pixelGrid.x < 0.5 ? paintedStyle(p) : fineStyle(p);
 +}
-+// Shadows on the shuttle. The painting of it knows in its fourth channel how high every part stands, 0 where there is
-+// nothing. Who floats above, and the arm, hide the sun from what lies towards the lower left, the further the deeper it lies.
-+vec3 shipShadows(vec3 c, vec2 p) {
-+	vec2 r = p + scroll - plate.xy;
-+	if (r.x < 0.0 || r.y < 0.0 || r.x > 340.0 || r.y > plate.w) return c;
-+	float a = texture2D(texPaint, clamp(r, vec2(0.6), plate.zw - 0.6) * plateTex.xy).a;
-+	if (a < 0.004) return c;
-+	float h = (a * 255.0 - 1.0) / 3.0;
-+	const vec2 sunward = vec2(0.78, -0.62);
-+	float who = 0.0, arm = 0.0;
-+	float d = max(72.0 - h, 0.0) * 0.5, soft = 0.5 + d * 0.04;
-+	float e = max(shipShade.z - h, 0.0) * 0.5, soft_ = 0.4 + e * 0.04;
-+	for (int k = 0; k < 5; k++) {
-+		vec2 o = k == 0 ? vec2(0.0) : k == 1 ? vec2(1.0, 0.4) : k == 2 ? vec2(-0.4, 1.0) : k == 3 ? vec2(-1.0, -0.4) : vec2(0.4, -1.0);
-+		float one = 0.0;
-+		for (int i = 0; i < 8; i++) {
-+			if (i >= folkCount) break;
-+			one = max(one, folkTex(folkMap[i], folkBox[i], p + sunward * d + o * soft - folkMove[i].xy).a);
-+		}
-+		who += one * 0.2;
-+		for (int i = 0; i < 4; i++) {
-+			if (i >= drawnCount) break;
-+			if (abs(float(i) - shipShade.y) < 0.5) arm += folkTex(drawnMap[i], drawnBox[i], p + sunward * e + o * soft_).a * 0.2;
-+		}
-+	}
-+	float k = max(who, arm) * shipShade.x * smoothstep(0.07, 0.22, dot(c, vec3(0.3333))); // what lies in the shade already stays as it is
-+	return c * mix(vec3(1.0), vec3(0.36, 0.42, 0.55), k);
-+}
 +vec3 styled(vec2 p, float which) {
 +	vec3 c = plain(p, which);
-+	if (shipShade.x > 0.0 && plate.z > 0.5 && which > 0.5 && which < 1.5) c = shipShadows(c, p);
 +	if (drawnCount > 0 && which > 0.5 && which < 1.5)
 +		for (int i = 0; i < 4; i++) {
 +			if (i >= drawnCount) break;
@@ -33076,6 +33060,46 @@ index 00000000..7a9b857f
 +	float sure = smoothstep(0.006, 0.05, far_) * smoothstep(0.8, 2.6, far_ / (mixed + 0.003)); // something of the same colour behind it says nothing
 +	float t = clamp(dot(paintedAt(p) - back, way) / max(far_, 0.001), 0.0, 1.0);
 +	return mix(much, smoothstep(-0.18, 0.18, 1.35 * (sum - 0.5) + 0.90 * (t - 0.5)), sure);
++}
++// Shadows on the shuttle and on the asteroid. The painting of them knows in its fourth channel how high every part stands, 0
++// where there is nothing. Who floats before them, and the arm, hide the light from what lies behind, the further the deeper it
++// lies. Ground is where that is in the painting, q where it is on the screen: that is where people are.
++vec3 shipShadows(vec3 c, vec2 ground, vec2 q) {
++	vec2 r = ground + scroll - plate.xy;
++	if (r.x < 0.0 || r.y < 0.0 || r.x > plate.z || r.y > plate.w) return c;
++	float a = texture2D(texPaint, clamp(r, vec2(0.6), plate.zw - 0.6) * plateTex.xy).a;
++	if (a < 0.004) return c;
++	float h = (a * 255.0 - 1.0) / 3.0;
++	bool rock_ = r.x > 600.0; // the sun stands between the two: it comes from the upper right here, from the lower right there
++	vec2 sunward = rock_ ? vec2(0.80, 0.60) : vec2(0.78, -0.62);
++	float size_ = flight.y > 0.5 ? flight.z : 1.0;
++	float who = 0.0, arm = 0.0;
++	float d = max((rock_ ? 52.0 : 72.0) - h, 0.0) * 0.5 * size_, soft = (1.4 + d * 0.06) * (rock_ ? 1.3 : 1.0);
++	float e = max(shipShade.z - h, 0.0) * 0.5, soft_ = 0.9 + e * 0.05;
++	for (int k = 0; k < 9; k++) {
++		// A wide soft edge: a sharp one shows every step of the ground and of the drawings.
++		float turn = float(k) * 0.7854;
++		vec2 o = k == 8 ? vec2(0.0) : vec2(cos(turn), sin(turn));
++		float one = 0.0;
++		for (int i = 0; i < 8; i++) {
++			if (i >= folkCount) break;
++			vec2 t = q + sunward * d + o * soft, s = t - folkMove[i].xy;
++			if (flight.y > 0.5) s = folkLife[i].xy + (s + camShift - vec2(flight.w, 0.0) - folkLife[i].xy) / flight.z;
++			float cover = folkTex(folkMap[i], folkBox[i], s).a;
++			// Who is still below the deck throws none.
++			if (cover > 0.004 && flight.y < 0.5) cover *= 1.0 - hiddenAt(clamp(t, vec2(0.5), frameSize - 0.5), i);
++			one = max(one, smoothstep(0.2, 0.8, cover)); // a faint haze in a drawing is no shadow
++		}
++		who += one / 9.0;
++		for (int i = 0; i < 4; i++) {
++			if (i >= drawnCount) break;
++			if (abs(float(i) - shipShade.y) < 0.5) arm += folkTex(drawnMap[i], drawnBox[i], ground + sunward * e + o * soft_).a * (1.0 - folkTex(drawnMap[i], drawnBox[i], ground).a) / 9.0;
++		}
++	}
++	// What lies in the shade already stays as it is. The rock is dark everywhere: there only its night side does.
++	float light_ = rock_ ? smoothstep(0.05, 0.14, dot(c, vec3(0.3333))) : smoothstep(0.07, 0.22, dot(c, vec3(0.3333)));
++	float k = max(who, arm) * shipShade.x * light_;
++	return c * mix(vec3(1.0), rock_ ? vec3(0.45, 0.47, 0.55) : vec3(0.36, 0.42, 0.55), k);
 +}
 +// Falling water. Where it is painted, the painting itself runs down, twice, and one of the two is always out of sight when it
 +// jumps back. Otherwise there are threads that get faster and wider on their way down.
@@ -33775,6 +33799,7 @@ index 00000000..7a9b857f
 +			col = mix(col, who, front);
 +		}
 +		sceneP = stage;
++		if (shipShade.x > 0.0 && plate.z > 0.5 && front < 0.999) col = mix(shipShadows(col, look, stage), col, front);
 +		if (gasOn > 0.5) {
 +			vec4 gas = texture2D(texFlow, vec2(p.x, frameSize.y - p.y) / frameSize);
 +			col = 1.0 - (1.0 - min(col, 1.0)) * (1.0 - gas.rgb);   // it only gives light: no stains on the white shuttle
@@ -40602,15 +40627,15 @@ index 00000000..7a9b857f
 +		glUniform3fv(_uni[uPlateGain], 1, _cur.plateGain);
 +		glUniform4fv(_uni[uArmShade], 1, _cur.armShade);
 +		{
-+			// Only while the camera rests at the shuttle: on the way they go out and come softly.
++			// Only while the camera rests at the shuttle or at the asteroid: on the way they go out and come softly.
 +			float arm = -1, high = 0;
 +			for (uint i = 0; i < _cur.drawn.size() && i < 4; i++)
 +				if (_cur.drawn[i].arm) {
 +					arm = i;
 +					high = 34 + _cur.drawn[i].lift;
 +				}
-+			const float away = _flying ? MIN(_flight, 1 - _flight) : 0.0f;
-+			const float much = there && _cur.state.room == RemasterArm::kRoom && _flight < 0.5f ? 0.85f * (1 - CLIP(away / 0.06f, 0.0f, 1.0f)) : 0.0f;
++			const float away = MAX(0.0f, MIN(_flight, 1 - _flight));
++			const float much = there && _cur.state.room == RemasterArm::kRoom ? 0.85f * (1 - CLIP(away / 0.06f, 0.0f, 1.0f)) : 0.0f;
 +			glUniform4f(_uni[uShipShade], much, arm, high, 0);
 +		}
 +		glUniform3f(_uni[uPlateTex], (float)_plate.fine / _plate.texW, (float)_plate.fine / _plate.texH, _cur.state.wholeW == 1808 ? 1473.0f : 0.0f);
@@ -56908,7 +56933,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..a090d622
+index 00000000..303ac38c
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56918,7 +56943,7 @@ index 00000000..a090d622
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "15" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "16" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
