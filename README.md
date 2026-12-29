@@ -103,7 +103,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 </table>
 
 <table>
-<tr><td><img src="docs/orbit.jpg" alt="Out in space, the asteroid far away"></td><td><img src="docs/arm.jpg" alt="The redrawn arm of the shuttle lifts its load"></td></tr>
+<tr><td><img src="docs/orbit.jpg" alt="Out in space: the crew casts shadows on the shuttle, the asteroid far away"></td><td><img src="docs/arm.jpg" alt="The redrawn arm of the shuttle lifts its load"></td></tr>
 <tr><td><img src="docs/faces.jpg" alt="The new people: Brink, Maggie and Low"></td><td><img src="docs/bag.jpg" alt="New pictures for everything you carry"></td></tr>
 <tr><td><img src="docs/new-game.jpg" alt="New Game: the story of 1995 or New Game+"></td><td><img src="docs/medals.jpg" alt="Achievements"></td></tr>
 </table>
