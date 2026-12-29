@@ -515,7 +515,7 @@ index 6cddd032..fefd101b 100644
  	event.joystick.position = ev.caxis.value;
  	event.type = Common::EVENT_JOYAXIS_MOTION;
 diff --git a/backends/graphics/opengl/opengl-graphics.cpp b/backends/graphics/opengl/opengl-graphics.cpp
-index 459563a8..58e43d7e 100644
+index 459563a8..8eacb0b4 100644
 --- a/backends/graphics/opengl/opengl-graphics.cpp
 +++ b/backends/graphics/opengl/opengl-graphics.cpp
 @@ -27,6 +27,7 @@
@@ -534,7 +534,7 @@ index 459563a8..58e43d7e 100644
  	delete _gameScreen;
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
  	delete _renderer3d;
-@@ -749,6 +751,35 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -749,6 +751,36 @@ void OpenGLGraphicsManager::updateScreen() {
  	if (debugger)
  		debugger->onFrame();
  
@@ -565,12 +565,13 @@ index 459563a8..58e43d7e 100644
 +		delete _remaster;
 +		_remaster = nullptr;
 +		recalculateDisplayAreas();
++		_forceRedraw = true;
 +	}
 +
  	// We only update the screen when there actually have been any changes.
  	if (   !_forceRedraw
  	    && !_cursorNeedsRedraw
-@@ -817,7 +848,21 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -817,7 +849,25 @@ void OpenGLGraphicsManager::updateScreen() {
  	_targetBuffer->enableBlend(Framebuffer::kBlendModeOpaque);
  
  	// First step: Draw the (virtual) game screen.
@@ -587,13 +588,17 @@ index 459563a8..58e43d7e 100644
 +			drawCursor = false;
 +		_pipeline->activate();
 +	}
++	if (Remaster::g_state.left && !_remaster) {
++		drawn = true; // the window stays black until it closes, or until the game begins again
++		drawCursor = drawCursor && _overlayVisible;
++	}
 +	if (drawn) {
 +		// The remaster renderer has painted the whole window.
 +	} else if (_gameScreen) {
  		_pipeline->drawTexture(_gameScreen->getGLTexture(), _gameDrawRect.left, _gameDrawRect.top, _gameDrawRect.width(), _gameDrawRect.height());
  	}
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1633,6 +1678,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
+@@ -1633,6 +1683,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
  }
  
  void OpenGLGraphicsManager::notifyContextDestroy() {
@@ -603,7 +608,7 @@ index 459563a8..58e43d7e 100644
  	if (_gameScreen) {
  		_gameScreen->destroy();
  	}
-@@ -1852,6 +1900,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
+@@ -1852,6 +1905,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
  	return _currentState.scaleFactor;
  }
  
@@ -658,7 +663,7 @@ index 459563a8..58e43d7e 100644
  void OpenGLGraphicsManager::recalculateDisplayAreas() {
  	if (!_gameScreen
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1872,6 +1968,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
+@@ -1872,6 +1973,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
  
  	WindowedGraphicsManager::recalculateDisplayAreas();
  
@@ -32309,10 +32314,10 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..8bcb77b2
+index 00000000..34404c34
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8366 @@
+@@ -0,0 +1,8401 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -33279,6 +33284,17 @@ index 00000000..8bcb77b2
 +	c = mix(c, mix(storm, col, lamp), mood.y);
 +	return mix(c, mix(dark, col, lamp * 0.6), mood.z);
 +}
++vec3 sunAt(vec2 d) { // the sun as it was painted in 1995, d from its middle: a pale yellow disc in a brown haze, only without its steps
++	float l = length(d);
++	vec3 c = mix(vec3(1.0, 1.0, 0.965), vec3(1.0, 0.98, 0.70), smoothstep(1.5, 7.6, l)) * (1.0 - smoothstep(8.0, 10.2, l));
++	float haze = clamp(1.0 - l / 42.0, 0.0, 1.0), beat = 1.0 + 0.035 * sin(time * 0.9) + 0.025 * sin(time * 2.3 + 1.0);
++	c += mix(vec3(0.36, 0.27, 0.19), vec3(0.74, 0.62, 0.36), (1.0 - smoothstep(8.0, 16.0, l))) * haze * (0.55 + 0.75 * haze) * beat;
++	c += vec3(0.075, 0.055, 0.038) * exp(-l / 26.0);
++	// four faint rays, like those of the large stars there
++	vec2 a = abs(d);
++	c += vec3(0.50, 0.42, 0.28) * (exp(-a.y * 1.5 - a.x * 0.055) + exp(-a.x * 1.5 - a.y * 0.055)) * 0.42 * beat;
++	return c;
++}
 +float rimOf(vec2 r) { // whether one of the two paintings in space is here or close by
 +	vec2 a = vec2(9.0, 8.0), b = vec2(9.0, -8.0), c = vec2(0.0, 9.0), d = vec2(10.0, 0.0);
 +	return 1.0 - min(min(min(skyAt(r + a), skyAt(r - a)), min(skyAt(r + b), skyAt(r - b))), min(min(skyAt(r + c), skyAt(r - c)), min(min(skyAt(r + d), skyAt(r - d)), skyAt(r))));
@@ -33378,15 +33394,17 @@ index 00000000..8bcb77b2
 +		vec4 tS = smallOne((rS - kShuttle.xy) * vec2(0.8333, 1.0) / kShuttle.z, 2.0), tR = smallOne((rR - midR) * vec2(0.8333, 1.0) / kRock.z, 1.0);
 +		float isS = inS * (1.0 - skyAt(rS)) * step(0.001, shareS), isR = inR * (1.0 - skyAt(rR + vec2(528.0, 0.0))) * step(0.001, shareR);
 +		// Towards the edges of the frame the big painting melts into the small one, which goes on there.
-+		float seamS = max(16.0 * smoothstep(1.0, 0.92, sS), 0.01), seamR = max(16.0 * smoothstep(1.0, 0.92, sR), 0.01);
++		float seamS = max(16.0 * (1.0 - smoothstep(0.92, 1.0, sS)), 0.01), seamR = max(16.0 * (1.0 - smoothstep(0.92, 1.0, sR)), 0.01);
 +		shareS *= inS * smoothstep(0.0, seamS, min(min(rS.x, rS.y), 200.0 - rS.y)); shareR *= inR * smoothstep(0.0, seamR, min(rR.y, 200.0 - rR.y));
++		// One picture gives way to the other: together they are always as bright as either of them.
++		float hideS = 1.0 - shareS / max(1.0 - (1.0 - shareS) * tS.a, 0.0001), hideR = 1.0 - shareR / max(1.0 - (1.0 - shareR) * tR.a, 0.0001);
 +		tS *= 1.0 - shareS; tR *= 1.0 - shareR;
 +		lightAt = tS.a > tR.a ? mix(stage, clamp(rS, vec2(0.5), vec2(447.0, 199.0)), smoothstep(0.12, 0.5, sS)) : mix(stage, clamp(rR, vec2(0.5), vec2(447.0, 199.0)), smoothstep(0.25, 0.6, sR));
-+		if (isS > 0.5) { sceneP = rS - scroll; thing_ = 1.0; hide_ = (1.0 - shareS) * (1.0 - smoothstep(0.0, 0.5, tS.a)); flown = tS; }
-+		else if (isR > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; thing_ = 1.0; hide_ = (1.0 - shareR) * (1.0 - smoothstep(0.0, 0.5, tR.a)); flown = tR * (1.0 - tS.a) + tS; }
++		if (isS > 0.5) { sceneP = rS - scroll; thing_ = 1.0; hide_ = clamp(hideS, 0.0, 1.0); flown = tS; }
++		else if (isR > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; thing_ = 1.0; hide_ = clamp(hideR, 0.0, 1.0); flown = tR * (1.0 - tS.a) + tS; }
 +		// The outline of the paintings is a little wider than what is known of it. That edge goes along with the thing.
-+		else if (inS * step(0.001, shareS) * rimOf(rS) > 0.5) { sceneP = rS - scroll; hide_ = 1.0 - shareS; flown = tR * (1.0 - tS.a) + tS; }
-+		else if (inR * step(0.001, shareR) * rimOf(rR + vec2(528.0, 0.0)) > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; hide_ = 1.0 - shareR; flown = tR * (1.0 - tS.a) + tS; }
++		else if (inS * step(0.001, shareS) * rimOf(rS) > 0.5) { sceneP = rS - scroll; hide_ = clamp(hideS, 0.0, 1.0); flown = tR * (1.0 - tS.a) + tS; }
++		else if (inR * step(0.001, shareR) * rimOf(rR + vec2(528.0, 0.0)) > 0.5) { sceneP = rR + vec2(528.0, 0.0) - scroll; hide_ = clamp(hideR, 0.0, 1.0); flown = tR * (1.0 - tS.a) + tS; }
 +		else {
 +			// The painted stars of the one place go out, then those of the other come.
 +			sceneP = stage + (flight.x > 0.5 ? vec2(528.0, 0.0) : vec2(0.0)) - scroll;
@@ -33572,7 +33590,10 @@ index 00000000..8bcb77b2
 +			v = max(v, -0.16); // no black cracks
 +			col *= 1.0 + 1.1 * v * paint.z * k * clamp(0.75 + 3.2 * slow.z, 0.25, 1.25) * vec3(1.06, 1.0, 0.94);
 +		}
-+		if (flight.y > 0.5) col *= 1.0 - hide_;
++		bool orbit_ = skyBox.x == 0.0 && skyBox.z > 0.0 && skyBox.y > 0.66 && skyBox.y < 0.67; // between the shuttle and the asteroid
++		// The sun of 1995 stood half way between the two pictures, where nobody stops. It has its own place in the sky now, see below.
++		if (orbit_ && stars > 0.5) hide_ = max(hide_, 1.0 - smoothstep(0.92, 1.08, length((look + scroll - vec2(488.5, 35.8)) * vec2(0.8333, 1.0)) / 43.0));
++		if (flight.y > 0.5 || orbit_) col *= 1.0 - hide_;
 +		if (stars > 0.5 && front < 0.999) {
 +			// Out in space: the stars that were painted twinkle, others lie before and behind them and pass at their own pace,
 +			// clouds of gas glow faintly, and now and then a star falls.
@@ -33590,7 +33611,7 @@ index 00000000..8bcb77b2
 +				}
 +				sky = max(sky, open_ * (1.0 - smoothstep(0.045, 0.10, lum(col))));
 +			}
-+			vec2 starR = skyBox.x == 0.0 && skyBox.z > 0.0 && skyBox.y > 0.66 && skyBox.y < 0.67 ? stage + vec2(70.0 * flight.x, 0.0) : r; // one sky for both places
++			vec2 starR = orbit_ ? stage + vec2(150.0 * flight.x, 0.0) : r; // one sky for both places
 +			col *= 1.0 - sky * (1.0 - smoothstep(0.035, 0.10, lum(col))); // the grey haze of the painting: empty is empty, also where something leaves
 +			if (sky > 0.0) {
 +				float near_ = max(max(lum(backAt(look + vec2(3.0, 0.0))), lum(backAt(look - vec2(3.0, 0.0)))), max(lum(backAt(look + vec2(0.0, 3.0))), lum(backAt(look - vec2(0.0, 3.0)))));
@@ -33627,6 +33648,11 @@ index 00000000..8bcb77b2
 +				}
 +			}
 +			col += gas_;
++			if (orbit_ && sky > 0.0) {
++				// Right of the shuttle and left of the asteroid: it lights the sides of them that are painted bright.
++				vec3 sun_ = sunAt((starR - vec2(335.0, 34.0)) * vec2(0.8333, 1.0)) * sky;
++				col = 1.0 - (1.0 - min(col, 1.0)) * (1.0 - min(sun_, 1.0));
++			}
 +		}
 +		if (farThing.w > 0.5 && flight.y < 0.5 && front < 0.999) {
 +			vec2 r = look + scroll;
@@ -38585,6 +38611,33 @@ index 00000000..8bcb77b2
 +	_ship.at(moment - _lag, x, y);
 +}
 +
++/** The game moves its camera along the two paintings, and waits for them half way. Ours flies, and never quite stops. */
++void RemasterRenderer::flyOn(bool there, double shows) {
++	if (there) {
++		const float at = CLIP(_cur.state.scrollX / 528.0f, 0.0f, 1.0f), dt = CLIP(shows - _flownAt, 0.0, 100.0) * 0.001f;
++		if (!_flew)
++			_flight = _flightTo = _flightSoft = at, _flightHome = at > 0.5f ? 1 : 0;
++		const bool rests = at <= 0 || at >= 1;
++		if (rests)
++			_flightHome = _flightTo = at;
++		else
++			_flightTo = _flightHome > 0.5f ? MIN(at, _flightTo - 0.045f * dt) : MAX(at, _flightTo + 0.045f * dt);
++		_flightTo = CLIP(_flightTo, 0.0f, 1.0f);
++		// Smoothed twice: the camera of the game goes in steps, and neither the way nor its speed may show them.
++		_flightSoft += (_flightTo - _flightSoft) * (1 - expf(-dt * 2.6f));
++		_flight += (_flightSoft - _flight) * (1 - expf(-dt * 2.6f));
++		if (rests && fabsf(_flight - _flightTo) < 0.0004f)
++			_flight = _flightSoft = _flightTo;
++		_flying = !rests || (_flight > 0 && _flight < 1);
++	} else {
++		_flight = 0;
++		_flying = false;
++	}
++	Remaster::g_state.flight = _flight;
++	_flew = there;
++	_flownAt = shows;
++}
++
 +void RemasterRenderer::updateMotion() {
 +	const Remaster::State &s = _cur.state;
 +	const uint32 now = g_system->getMillis(true);
@@ -40327,6 +40380,10 @@ index 00000000..8bcb77b2
 +		aside = -game.left * (float)_cur.w / game.width();
 +		shift = aside * (end(x) - end(beyond - x));
 +	}
++	const bool orbit = _cur.state.room == 2 && live.style == Remaster::kStylePixel && live.hd && !_cur.state.video && _cur.plate && _space;
++	flyOn(orbit, m.shows);
++	if (orbit)
++		shift = aside * (1 - 2 * _flight); // people and pointer go with the place
 +	Remaster::g_state.viewShift = shift;
 +	RemasterLight::Figure figures[RemasterLight::kMaxFigures];
 +	int numFigures = 0;
@@ -40484,27 +40541,10 @@ index 00000000..8bcb77b2
 +			_driftX += (px / people * 0.05f - _driftX) * k;
 +			_driftY += (py / people * 0.05f - _driftY) * k;
 +		}
-+		// The game moves its camera along the two paintings, and waits for them half way. Ours flies, and never quite stops.
-+		if (there && place == 2) {
-+			const float at = CLIP(_cur.state.scrollX / 528.0f, 0.0f, 1.0f), dt = CLIP(m.shows - _driftAt, 0.0, 100.0) * 0.001f;
-+			if (place != _driftPlace)
-+				_flight = _flightTo = _flightSoft = at, _flightHome = at > 0.5f ? 1 : 0;
-+			if (at <= 0.004f || at >= 0.996f)
-+				_flightHome = _flightTo = at > 0.5f ? 1 : 0;
-+			else
-+				_flightTo = _flightHome > 0.5f ? MIN(at, _flightTo - 0.045f * dt) : MAX(at, _flightTo + 0.045f * dt);
-+			_flightTo = CLIP(_flightTo, 0.0f, 1.0f);
-+			// Smoothed twice: the camera of the game goes in steps, and neither the way nor its speed may show them.
-+			_flightSoft += (_flightTo - _flightSoft) * (1 - expf(-dt * 2.6f));
-+			_flight += (_flightSoft - _flight) * (1 - expf(-dt * 2.6f));
-+			if (fabsf(_flight - _flightTo) < 0.0004f && (_flightTo == 0 || _flightTo == 1))
-+				_flight = _flightSoft = _flightTo;
-+			glUniform4f(_uni[uFlight], _flight, _flight > 0 && _flight < 1 ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn), aside * (2 * _flight - 1));
-+			Remaster::g_state.flight = _flight;
-+		} else {
++		if (there && place == 2) // on the way as soon as the camera of the game has left: until then it is still, and not a pixel may be lost
++			glUniform4f(_uni[uFlight], _flight, _flying ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn), aside * (2 * _flight - 1));
++		else
 +			glUniform4f(_uni[uFlight], 0, 0, 1, 0);
-+			Remaster::g_state.flight = 0;
-+		}
 +		_driftAt = m.shows;
 +		_driftPlace = there ? place : -1;
 +		glUniform2f(_uni[uAdrift], _driftX, _driftY);
@@ -40596,7 +40636,7 @@ index 00000000..8bcb77b2
 +		ahead = m.step((_cur.state.scrollX + camX - centre) / MAX(centre, 12.0f) * -3.5f);
 +	}
 +	// Beside the shuttle the edges are too fine for that, and an arm moves across them.
-+	if (_cur.state.room == RemasterArm::kRoom)
++	if (_cur.state.room == RemasterArm::kRoom || _cur.state.room == 2)
 +		lag = ahead = 0;
 +	glUniform2f(_uni[uFarShift], lag, ahead);
 +	GLfloat mirror[4 * 4];
@@ -40681,10 +40721,10 @@ index 00000000..8bcb77b2
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..0fe1ab01
+index 00000000..cdaeec52
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,513 @@
+@@ -0,0 +1,516 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -40922,6 +40962,9 @@ index 00000000..0fe1ab01
 +	double _driftAt = 0;
 +	int _driftPlace = -1;
 +	float _flight = 0, _flightTo = 0, _flightSoft = 0, _flightHome = 0; ///< See the uniform flight
++	bool _flying = false, _flew = false;
++	double _flownAt = 0;
++	void flyOn(bool there, double shows);
 +	void setWild(uint32 now, bool wild);
 +	int _wildRoom = -1, _eyeKind = 0;
 +	uint32 _wildSeed = 77, _eyeStart = 0, _eyeNext = 0, _eyeGone = 0, _eyeLong = 0, _flockStart = 0, _flockNext = 0; ///< When something looks out of its hole, or flies past
@@ -54280,7 +54323,7 @@ index e1e99d50..c05814e1 100644
  	case 0x147: // Home
  		// FIXME: There seems to be a mistake in the code here ("insert" vs. "home")
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..809c3b8f 100644
+index d1baa70b..1a8cb222 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
 @@ -40,6 +40,7 @@
@@ -54304,12 +54347,13 @@ index d1baa70b..809c3b8f 100644
  // Use g_scumm from error() ONLY
  ScummEngine *g_scumm = nullptr;
  
-@@ -486,6 +491,12 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
+@@ -486,6 +491,13 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
  
  
  ScummEngine::~ScummEngine() {
 +	if (_rmWide) {
 +		// The renderer lets go of its threads and fonts while the libraries behind them still exist.
++		Remaster::g_state.left = true;
 +		Remaster::g_state.active = false;
 +		_system->updateScreen();
 +	}
@@ -54317,7 +54361,7 @@ index d1baa70b..809c3b8f 100644
  	delete _musicEngine;
  
  	// Delete the sound object earlier than the actors
-@@ -1479,6 +1490,26 @@ Common::Error ScummEngine::init() {
+@@ -1479,6 +1491,27 @@ Common::Error ScummEngine::init() {
  		int screenWidth = _screenWidth;
  		int screenHeight = _screenHeight;
  
@@ -54334,6 +54378,7 @@ index d1baa70b..809c3b8f 100644
 +			Remaster::g_state.video = false;
 +			Remaster::g_state.numActors = 0;
 +			Remaster::g_state.active = true;
++			Remaster::g_state.left = false;
 +			Remaster::g_state.toast[0] = 0;
 +			Remaster::g_menu = Remaster::Menu();
 +			Remaster::g_state.mute = false;
@@ -54344,7 +54389,7 @@ index d1baa70b..809c3b8f 100644
  		if (_macScreen && _game.platform == Common::kPlatformMacintosh && _game.heversion == 0) {
  			screenWidth *= 2;
  			screenHeight *= 2;
-@@ -1530,6 +1561,10 @@ Common::Error ScummEngine::init() {
+@@ -1530,6 +1563,10 @@ Common::Error ScummEngine::init() {
  			return Common::Error(Common::kUnsupportedColorMode, "This game requires dual graphics layer support which is disabled in this build");
  #endif
  			initGraphics(screenWidth, screenHeight);
@@ -54355,7 +54400,7 @@ index d1baa70b..809c3b8f 100644
  
  			if (_game.platform == Common::kPlatformNES)
  				_system->fillScreen(0x1d);
-@@ -2808,7 +2843,7 @@ Common::Error ScummEngine::go() {
+@@ -2808,7 +2845,7 @@ Common::Error ScummEngine::go() {
  	// and are not autosaves (the heuristic is not optimal, but it will have to do),
  	// and performs a mass rename. Unless the user has used all 99 slots, in which case
  	// we just bail because there's no easy way to fix that...
@@ -54364,7 +54409,7 @@ index d1baa70b..809c3b8f 100644
  		SaveStateDescriptor desc = getMetaEngine()->querySaveMetaInfos(_targetName.c_str(), 0);
  		if (desc.isValid() && !desc.isAutosave()) {
  			SaveStateList list = getMetaEngine()->listSaves(_targetName.c_str());
-@@ -2926,6 +2961,8 @@ Common::Error ScummEngine::go() {
+@@ -2926,6 +2963,8 @@ Common::Error ScummEngine::go() {
  		// of the main loop.
  
  		waitForTimer(delta * 4);
@@ -54373,7 +54418,7 @@ index d1baa70b..809c3b8f 100644
  
  		// Run the main loop
  		if (!isPaused()) {
-@@ -2959,6 +2996,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2959,6 +2998,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	uint32 endTime, cur;
  	uint32 msecDelay = getIntegralTime(quarterFrames * (1000 / getTimerFrequency()));
  
@@ -54383,7 +54428,7 @@ index d1baa70b..809c3b8f 100644
  	if (_fastMode & 2)
  		msecDelay = 0;
  	else if (_fastMode & 1)
-@@ -2972,9 +3012,16 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2972,9 +3014,16 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	if (VAR_LAST_FRAME_BURN_TIME != 0xFF)
  		VAR(VAR_LAST_FRAME_BURN_TIME) = msecDelay;
  
@@ -54400,7 +54445,7 @@ index d1baa70b..809c3b8f 100644
  
  		updateScreenShakeEffect();
  
-@@ -2986,6 +3033,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2986,6 +3035,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  		if (_macGui && !freezeMacGui)
  			_macGui->updateWindowManager();
  
@@ -54408,7 +54453,7 @@ index d1baa70b..809c3b8f 100644
  		_system->updateScreen();
  		cur = _system->getMillis();
  
-@@ -2998,7 +3046,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2998,7 +3048,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  #endif
  		if (cur >= endTime)
  			break;
@@ -54419,7 +54464,7 @@ index d1baa70b..809c3b8f 100644
  	}
  
  	// Set the last wait time as the expected end time, which may be different
-@@ -3388,6 +3438,19 @@ void ScummEngine_v90he::scummLoop(int delta) {
+@@ -3388,6 +3440,19 @@ void ScummEngine_v90he::scummLoop(int delta) {
  }
  #endif
  
@@ -54439,7 +54484,7 @@ index d1baa70b..809c3b8f 100644
  void ScummEngine::scummLoop_updateScummVars() {
  	// MI2 NI DOS Demo, start playback if demo.rec was loaded succesfully.
  	if ((_game.id == GID_MONKEY2) && (_game.features & GF_DEMO) && (_game.platform == Common::kPlatformDOS) && !ConfMan.getBool("disable_mi2_ni_demo")) {
-@@ -3420,10 +3483,7 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3420,10 +3485,7 @@ void ScummEngine::scummLoop_updateScummVars() {
  		VAR(VAR_HAVE_MSG) = _haveMsg;
  
  	if (_game.version >= 3) {
@@ -54451,7 +54496,7 @@ index d1baa70b..809c3b8f 100644
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
  			VAR(VAR_DEBUGMODE) = (_debugMode ? 1 : 0);
-@@ -3445,6 +3505,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3445,6 +3507,8 @@ void ScummEngine::scummLoop_updateScummVars() {
  }
  
  void ScummEngine::scummLoop_handleSaveLoad() {
@@ -54460,7 +54505,7 @@ index d1baa70b..809c3b8f 100644
  	if (_saveLoadFlag) {
  		bool success;
  		Common::U32String errMsg;
-@@ -3479,7 +3541,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3479,7 +3543,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
  			}
  
@@ -54469,7 +54514,7 @@ index d1baa70b..809c3b8f 100644
  				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
  		}
  
-@@ -3488,10 +3550,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3488,10 +3552,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -54490,7 +54535,7 @@ index d1baa70b..809c3b8f 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4267,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4269,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -54498,7 +54543,7 @@ index d1baa70b..809c3b8f 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4546,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4548,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -56100,10 +56145,10 @@ index 00000000..102b6eb0
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..01ceefac
+index 00000000..a36d4bde
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,466 @@
+@@ -0,0 +1,467 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -56179,6 +56224,7 @@ index 00000000..01ceefac
 +	int picX, picW;    ///< The part of the frame the current room fills
 +	int scrollX, scrollY;
 +	int waterWay = 0;    ///< 1000 while an object of the room has led its water another way: it has a map of its own then
++	bool left = false;   ///< The game is over: nothing more is shown, least of all its picture of 1995
 +	float viewShift = 0; ///< So far the renderer moves the picture to the right, that the end of a wide place is seen
 +	float flight = 0;    ///< From the shuttle, 0, to the asteroid, 1: how far the renderer has come
 +	float flightDrawn = 0; ///< And where it was when the people of this picture got their size
@@ -56804,7 +56850,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..ad26c36f
+index 00000000..34d23aa2
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56814,7 +56860,7 @@ index 00000000..ad26c36f
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "11" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "12" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +

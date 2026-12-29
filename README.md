@@ -75,7 +75,7 @@ Not only the places. The creatures are painted anew as well, picture by picture 
 - With a graphics card a network draws the movies finer while they play. Fine lines are lifted a little, without halos.
 - The movies of 1995 are almost square. They fill the 16:9 screen now, with 30 pictures a second. The options have two more ways: the whole picture in 4:3, and a middle way that shows nearly all of it, with a frame chosen for each shot and narrow painted panels at the sides, stone and crystals of the planet or the flight deck of the shuttle, in the light of the movie. The rate of 1995 is a switch away.
 - Every frame of a movie comes at its own moment now, neither early nor late, and its sound goes on even when a picture takes longer.
-- Space has real stars, sharp and at different depths, and a faint nebula behind them. From the shuttle you see the asteroid, and from the asteroid the shuttle. Click on it and the three fly there, while it grows in front of them without a cut. The lamps and displays of their suits glow.
+- Space has real stars, sharp and at different depths, a faint nebula behind them, and the sun of the original between the shuttle and the asteroid. From the shuttle you see the asteroid, and from the asteroid the shuttle. Click on it and the three fly there, while it grows in front of them without a cut. The lamps and displays of their suits glow.
 
 **Sound**
 - Real-time mastering at 48 kHz: deeper bass, clearer voices, wider stereo.
