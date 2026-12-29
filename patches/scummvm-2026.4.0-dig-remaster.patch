@@ -29569,10 +29569,10 @@ index 00000000..87c0ba5c
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..aa690846
+index 00000000..024de737
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,2035 @@
+@@ -0,0 +1,2056 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "remaster_nn.h"
 +#include "remaster_f4.h"
@@ -29766,11 +29766,32 @@ index 00000000..aa690846
 +	if (ex.input("data", in) != 0 || ex.extract(name, res) != 0 || res.w != w * kS || res.h != h * kS || res.c != 3)
 +		return false;
 +	out.resize(res.w * res.h * 4);
++	// Some cards and drivers give nonsense here and there, worst on a nearly white surface: a value that is no number
++	// became black in one colour only. Nothing may be far from what was there, and what is, is taken from there.
++	const int kRoom = 96;
++	std::vector<uint8_t> least(w), most(w);
 +	for (int c = 0; c < 3; c++) {
 +		const float *p = res.channel(c);
 +		uint8_t *d = out.data() + c;
-+		for (int i = 0; i < res.w * res.h; i++, d += 4)
-+			*d = (uint8_t)(std::min(std::max(p[i], 0.f), 1.f) * 255.f + 0.5f);
++		for (int y = 0; y < h; y++) {
++			for (int x = 0; x < w; x++) {
++				int lo = 255, hi = 0;
++				for (int v = std::max(0, y - 1); v <= std::min(h - 1, y + 1); v++)
++					for (int u = std::max(0, x - 1); u <= std::min(w - 1, x + 1); u++) {
++						const int q = rgba[(v * w + u) * 4 + c];
++						lo = std::min(lo, q);
++						hi = std::max(hi, q);
++					}
++				least[x] = (uint8_t)std::max(lo - kRoom, 0);
++				most[x] = (uint8_t)std::min(hi + kRoom, 255);
++			}
++			for (int j = 0; j < kS; j++)
++				for (int x = 0; x < w; x++)
++					for (int i = 0; i < kS; i++, p++, d += 4) {
++						const float v = *p * 255.f;
++						*d = v >= least[x] - 0.5f && v <= most[x] + 0.5f ? (uint8_t)std::min(std::max(v + 0.5f, 0.f), 255.f) : rgba[(y * w + x) * 4 + c];
++					}
++		}
 +	}
 +	for (size_t i = 3; i < out.size(); i += 4)
 +		out[i] = 255;
@@ -31698,10 +31719,10 @@ index 00000000..bbca7edc
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
 new file mode 100644
-index 00000000..e8973347
+index 00000000..681c4fe6
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.cpp
-@@ -0,0 +1,528 @@
+@@ -0,0 +1,547 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -31908,6 +31929,23 @@ index 00000000..e8973347
 +	return find(room) != nullptr;
 +}
 +
++/** The arm of the shuttle was painted on its rail as well. The game draws its own arm there, and what of the painted one
++ *  looked out beside it made its upper edge ragged: there the sky, the wall and the wing are seen again. */
++void RemasterPlate::armGone(Common::Array<byte> &rgba) const {
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("armfix.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'A', 'F') || (int)f->readUint32LE() != texW || (int)f->readUint32LE() != texH)
++		return;
++	const uint32 count = f->readUint32LE();
++	for (uint32 i = 0; i < count && i < 200000; i++) {
++		const uint32 at = f->readUint32LE();
++		byte c[3];
++		if (f->read(c, 3) != 3 || f->err())
++			break;
++		if (at < (uint32)(texW * texH) && at * 4 + 3 < rgba.size())
++			memcpy(&rgba[at * 4], c, 3);
++	}
++}
++
 +bool RemasterPlate::bind(int id) {
 +	Entry *const e = find(id);
 +	if (!e)
@@ -31922,6 +31960,8 @@ index 00000000..e8973347
 +			warning("Remaster: plates.dat is damaged");
 +			return false;
 +		}
++		if (id == 2)
++			armGone(rgba);
 +		glGenTextures(1, &_tex);
 +		glBindTexture(GL_TEXTURE_2D, _tex);
 +		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -32232,10 +32272,10 @@ index 00000000..e8973347
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_plate.h b/backends/graphics/opengl/remaster_plate.h
 new file mode 100644
-index 00000000..397cdd3d
+index 00000000..ce804592
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.h
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,77 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_PLATE_H
@@ -32296,6 +32336,7 @@ index 00000000..397cdd3d
 +	Entry *find(int id);
 +	void thingsIn(const Remaster::State &s, Entry &e, const byte *palette, const byte *field, const byte *back, int fw, int fh, int scrollX, int x0, int x1, const byte *runs, Common::Array<byte> &out) const;
 +	void read(Entry &e);
++	void armGone(Common::Array<byte> &rgba) const;
 +	bool unpacked(Entry &e, Common::Array<byte> &rgba);
 +	struct Ahead;
 +	Ahead *_ahead = nullptr;             ///< What the other thread does
@@ -32314,10 +32355,10 @@ index 00000000..397cdd3d
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..34404c34
+index 00000000..79362089
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,8401 @@
+@@ -0,0 +1,8422 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -38264,8 +38305,29 @@ index 00000000..34404c34
 +		_studio->finish();
 +	for (uint i = 0; i < _cur.folk.size(); i++) {
 +		Snapshot::Folk &f = _cur.folk[i];
-+		if (f.key)
++		if (f.key) {
 +			f.art = Common::SharedPtr<FolkArt>(new FolkArt{ RemasterNN::figure(f.key) });
++			// On the way through space they change their size and light with every picture of the game, and the new painting
++			// is not there yet. Nobody may be gone until it is: he keeps the last one.
++			int n = 0;
++			while (n < ARRAYSIZE(_lastArt) - 1 && _lastArt[n].id != f.id && _lastArt[n].id != -1)
++				n++;
++			LastArt &last = _lastArt[n];
++			if (f.art->figure) {
++				last.id = f.id;
++				last.room = _cur.state.room;
++				last.time = _committed;
++				last.art = f.art;
++				last.key = f.key;
++				last.left = f.left;
++				last.top = f.top;
++			} else if (last.id == f.id && last.room == _cur.state.room && _committed - last.time < 3000) {
++				f.art = last.art;
++				f.key = last.key;
++				f.left = last.left;
++				f.top = last.top;
++			}
++		}
 +		if (f.since)
 +			continue;
 +		f.since = _committed;
@@ -40542,7 +40604,7 @@ index 00000000..34404c34
 +			_driftY += (py / people * 0.05f - _driftY) * k;
 +		}
 +		if (there && place == 2) // on the way as soon as the camera of the game has left: until then it is still, and not a pixel may be lost
-+			glUniform4f(_uni[uFlight], _flight, _flying ? 1.0f : 0.0f, powf(30 / 255.0f, _flight - _cur.state.flightDrawn), aside * (2 * _flight - 1));
++			glUniform4f(_uni[uFlight], _flight, _flying ? 1.0f : 0.0f, powf(30 / 255.0f, _flight * _flight * (3 - 2 * _flight) - _cur.state.flightDrawn * _cur.state.flightDrawn * (3 - 2 * _cur.state.flightDrawn)), aside * (2 * _flight - 1));
 +		else
 +			glUniform4f(_uni[uFlight], 0, 0, 1, 0);
 +		_driftAt = m.shows;
@@ -40721,10 +40783,10 @@ index 00000000..34404c34
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..cdaeec52
+index 00000000..124c84ff
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,516 @@
+@@ -0,0 +1,517 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -41060,6 +41122,7 @@ index 00000000..cdaeec52
 +	void placeWas(uint i, const Glide &g, GLfloat *map, GLfloat *box) const;
 +	const Glide *turning(uint i, uint32 ms, float &t) const;
 +	void figureSeen(RemasterLight::Figure &f, const Snapshot::Folk::Step *const *way, uint32 ms) const;
++	struct LastArt { int id = -1, room = -1; uint32 time = 0; uint64 key = 0; float left = 0, top = 0; Common::SharedPtr<FolkArt> art; } _lastArt[16]; ///< Of everybody who is painted
 +	int _folkAt[kFolk] = { 0 };  ///< Which cell each of them has. What is very wide has two
 +	int _folkWas[kFolk] = { 0 }; ///< And where the picture before it lies, -1 for nowhere
 +	GLuint _folkTex = 0, _fullTex = 0;
@@ -47974,7 +48037,7 @@ index a3758d7f..5afbb845 100644
  		table[i] = i;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..e0d0e78e
+index 00000000..ca241560
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
 @@ -0,0 +1,1754 @@
@@ -48677,7 +48740,7 @@ index 00000000..e0d0e78e
 +			if (d.id < 3 || d.id > 5 || d.sx < 0.05f)
 +				continue;
 +			auto &from = _rmFlyFrom[d.id - 3];
-+			if (!flying) {
++			if (!flying || from.size < 0.05f) { // somebody who was not there when it began starts from where he is
 +				from.x = d.x;
 +				from.y = d.y;
 +				from.size = d.sx;
@@ -56850,7 +56913,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..34d23aa2
+index 00000000..0b570e84
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56860,7 +56923,7 @@ index 00000000..34d23aa2
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "12" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "13" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
