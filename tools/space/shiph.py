@@ -45,9 +45,11 @@ dx, dy = (xx / 6 - 823.700) * 0.8333 / 97.939, (yy / 6 - 98.167) / 97.939
 small = cv2.imread('/home/claude/work/testdata/dig-space.png', cv2.IMREAD_UNCHANGED)[:512, :512, 3]
 there = (np.maximum(abs(dx), abs(dy)) < 0.99) & (cv2.remap(small, np.float32((dx + 1) * 256), np.float32((dy + 1) * 256), cv2.INTER_LINEAR) > 127)
 full[there] = (4 + 30 * np.sqrt(np.clip(1 - dx * dx - dy * dy, 0, 1)))[there]
-# No steps from one part to the next: where the height jumps, the edge of a shadow that lies across it is torn.
-there = (full > 0).astype(np.float32)
-full = np.where(there > 0, cv2.GaussianBlur(full, (0, 0), 16) / np.maximum(cv2.GaussianBlur(there, (0, 0), 16), 1e-6), 0)
+# No steps from one part to the next: where the height jumps, the edge of a shadow that lies across it is torn. And no gaps:
+# every spot has a height, that of the nearest part. Where the sky begins is known to the shader, much finer than here.
+_, near = cv2.distanceTransformWithLabels((full <= 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+value = np.zeros(near.max() + 1, np.float32); value[near[full > 0]] = full[full > 0]
+full = np.maximum(cv2.GaussianBlur(value[near], (0, 0), 16), 0.01)
 h, W = full, 5856 // 4
 out = np.where(h > 0, np.clip(np.round(h * 3) + 1, 1, 255), 0).astype(np.uint8)
 z = zlib.compress(out.tobytes(), 9)

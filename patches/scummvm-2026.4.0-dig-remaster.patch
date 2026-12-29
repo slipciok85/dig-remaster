@@ -2459,10 +2459,10 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..16cd9298
+index 00000000..58ce03cc
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,2219 @@
+@@ -0,0 +1,2258 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
@@ -3178,9 +3178,31 @@ index 00000000..16cd9298
 +static const char *const kLogoFragment =
 +	"#version 120\n"
 +	"uniform sampler2D tex;\n"
-+	"uniform float alpha, t;\n"
++	"uniform float alpha, t, turn;\n" // turn: of the crystal, once around is 1; below 0 the title has none
 +	"uniform vec2 size;\n" // in units of a display with 1080 lines
 +	"varying vec2 uv;\n"
++	// The crystal that is the dot of the i: a six sided prism with two points, seen a little from above. A ray goes through its 18
++	// planes, the nearest one that keeps it in is the face that is seen.
++	"vec4 crystal(vec2 s) {\n"
++	"	vec3 o = vec3(s.x, s.y * 0.9888, -s.y * 0.1494), d = vec3(0.0, 0.1494, 0.9888), n = vec3(0.0), m = vec3(0.0);\n"
++	"	float front = 1e5, back = -1e5, own = 0.0;\n"
++	"	for (int i = 0; i < 18; i++) {\n"
++	"		float f = float(i), side = mod(f, 6.0), band = floor(f / 6.0), a = 6.28318531 * (turn + side / 6.0);\n"
++	"		vec3 q = band < 0.5 ? vec3(0.8241, 0.5664, 25.49) : band < 1.5 ? vec3(0.9909, -0.1349, 19.63) : vec3(0.7474, -0.6644, 30.56);\n" // out, up, how far
++	"		vec3 w = vec3(sin(a) * q.x, q.y, cos(a) * q.x);\n"
++	"		float g = dot(w, d), z = (q.z - dot(w, o)) / (abs(g) < 1e-4 ? 1e-4 : g);\n"
++	"		if (g > 0.0) { if (z < front) { front = z; n = w; own = fract(side * 0.381 + band * 0.27); } }\n"
++	"		else if (z > back) { back = z; m = w; }\n"
++	"	}\n"
++	"	if (front <= back) return vec4(0.0);\n"
++	"	const vec3 L = vec3(-0.64, 0.60, 0.48);\n"
++	"	float v = clamp(0.31 + 0.66 * dot(n, L) + 0.12 * dot(-m, L) + 0.24 * (own - 0.5), 0.0, 1.0);\n" // what shines through from its other side is seen as well
++	"	vec3 c = mix(vec3(0.055, 0.40, 0.33), vec3(0.11, 0.63, 0.49), smoothstep(0.05, 0.28, v));\n"
++	"	c = mix(c, vec3(0.26, 0.87, 0.65), smoothstep(0.28, 0.55, v));\n"
++	"	c = mix(c, vec3(0.60, 1.0, 0.85), smoothstep(0.55, 0.80, v));\n"
++	"	c = mix(c, vec3(0.90, 1.0, 0.96), smoothstep(0.80, 0.97, v));\n"
++	"	return vec4(c, 1.0);\n"
++	"}\n"
 +	"void main() {\n"
 +	"	const float TAU = 6.28318530718;\n"
 +	"	vec4 c = texture2D(tex, uv);\n"
@@ -3188,6 +3210,13 @@ index 00000000..16cd9298
 +	"	float e = (p.x + p.y * 0.55 - (fract(t * 3.0) * 1900.0 - 300.0)) / 60.0;\n"
 +	"	float ember = smoothstep(0.45, 1.0, uv.y) * (0.5 + 0.5 * sin(p.x * 0.021 + TAU * t * 9.0) * sin(p.x * 0.047 - TAU * t * 14.0 + p.y * 0.03)) * 0.42;\n"
 +	"	c.rgb += c.a * (exp(-e * e) * vec3(0.74, 0.65, 0.55) + ember * vec3(0.43, 0.13, 0.02));\n"
++	"	vec2 s = (uv * vec2(2100.0, 1308.0) - vec2(1105.25, 1059.0)) * vec2(1.0, -1.0);\n" // where it stands in dig-logo.png
++	"	if (turn >= 0.0 && abs(s.x) < 32.0 && abs(s.y) < 54.0) {\n"
++	"		vec2 px = vec2(2100.0, 1308.0) * vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))), length(vec2(dFdx(uv.y), dFdy(uv.y))));\n"
++	"		vec4 k = vec4(0.0);\n"
++	"		for (int j = 0; j < 16; j++) k += crystal(s + (vec2(mod(float(j), 4.0), floor(float(j) / 4.0)) - 1.5) * 0.25 * px) / 16.0;\n"
++	"		c = c * (1.0 - k.a) + k;\n"
++	"	}\n"
 +	"	gl_FragColor = vec4(min(c.rgb, vec3(c.a)), c.a) * alpha;\n"
 +	"}\n";
 +
@@ -3951,6 +3980,25 @@ index 00000000..16cd9298
 +	return &l;
 +}
 +
++/** The title with its gleam and the crystal that turns. */
++void RemasterHud::drawLogo(const Label &l, float x, float y, float alpha) {
++	if (!setupScene()) {
++		blit(l, x, y, alpha);
++		return;
++	}
++	glUseProgram(_logoProgram);
++	glActiveTexture(GL_TEXTURE0);
++	glBindTexture(GL_TEXTURE_2D, l.tex);
++	glUniform1i(glGetUniformLocation(_logoProgram, "tex"), 0);
++	glUniform1f(glGetUniformLocation(_logoProgram, "alpha"), alpha);
++	glUniform1f(glGetUniformLocation(_logoProgram, "t"), RemasterScene::phase());
++	glUniform1f(glGetUniformLocation(_logoProgram, "turn"), Remaster::g_logo.made ? (g_system->getMillis(true) % 9000) / 9000.0f : -1.0f);
++	glUniform2f(glGetUniformLocation(_logoProgram, "size"), l.w * 1080.0f / _winH, l.h * 1080.0f / _winH);
++	glUniform4f(glGetUniformLocation(_logoProgram, "rect"), x / _winW * 2 - 1, 1 - y / _winH * 2, (x + l.w) / _winW * 2 - 1, 1 - (y + l.h) / _winH * 2);
++	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++	glUseProgram(_program);
++}
++
 +/** The title picture of the player's own game, enlarged and freed from its black background. */
 +const RemasterHud::Label &RemasterHud::logo(int width) {
 +	Common::String key = Common::String::format("logo%d", width);
@@ -4110,7 +4158,7 @@ index 00000000..16cd9298
 +	if (Remaster::g_logo.w) {
 +		const Label l = logo(MIN(windowW * 9 / 20, H * 430 / 1080));
 +		y = (H - l.h) * 0.46f;
-+		blit(l, (windowW - l.w) / 2.0f, y, alpha);
++		drawLogo(l, (windowW - l.w) / 2.0f, y, alpha);
 +		y += l.h;
 +	} else { // The very first time: the title is still to be taken from the player's copy
 +		if (!_labels.contains("firstTitle")) {
@@ -4230,16 +4278,7 @@ index 00000000..16cd9298
 +	if (menu.layout == 0 && Remaster::g_logo.w && shade) {
 +		const Label l = logo(menu.title ? H * 700 / 1080 : H * 580 / 1080);
 +		const float x = left - l.w / 50, y = H * 84 / 1080;
-+		glUseProgram(_logoProgram);
-+		glActiveTexture(GL_TEXTURE0);
-+		glBindTexture(GL_TEXTURE_2D, l.tex);
-+		glUniform1i(glGetUniformLocation(_logoProgram, "tex"), 0);
-+		glUniform1f(glGetUniformLocation(_logoProgram, "alpha"), fade);
-+		glUniform1f(glGetUniformLocation(_logoProgram, "t"), RemasterScene::phase());
-+		glUniform2f(glGetUniformLocation(_logoProgram, "size"), l.w * 1080.0f / H, l.h * 1080.0f / H);
-+		glUniform4f(glGetUniformLocation(_logoProgram, "rect"), x / _winW * 2 - 1, 1 - y / _winH * 2, (x + l.w) / _winW * 2 - 1, 1 - (y + l.h) / _winH * 2);
-+		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-+		glUseProgram(_program);
++		drawLogo(l, x, y, fade);
 +		top = y + l.h + H / 24;
 +	} else if (menu.layout == 0) {
 +		const Label l = words("THE DIG", _serifBig, 3, 1, H, false);
@@ -4684,10 +4723,10 @@ index 00000000..16cd9298
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_hud.h b/backends/graphics/opengl/remaster_hud.h
 new file mode 100644
-index 00000000..c43233f8
+index 00000000..0effb1cb
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.h
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,150 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_HUD_H
@@ -4770,6 +4809,7 @@ index 00000000..c43233f8
 +	const Label &glint(int w, int h);
 +	const Label &bar(int w, int h, int filled, bool hot);
 +	const Label &logo(int width);
++	void drawLogo(const Label &l, float x, float y, float alpha);
 +	uint32 _logoTried = 0;           ///< When it was drawn without the network, which was not there yet
 +	const Label *face(int who, int size, int state = 0);
 +	/** The same portrait alive: it breathes, blinks and speaks with what is heard. */
@@ -31630,10 +31670,10 @@ index 00000000..bbca7edc
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
 new file mode 100644
-index 00000000..11fe65e4
+index 00000000..ecd4785a
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.cpp
-@@ -0,0 +1,583 @@
+@@ -0,0 +1,582 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -31859,7 +31899,7 @@ index 00000000..11fe65e4
 +}
 +
 +/** The fourth channel of the painting of the shuttle: how high each part of it stands, for the shadows, 0 for nothing. */
-+void RemasterPlate::heights(Common::Array<byte> &rgba) const {
++void RemasterPlate::heights(Common::Array<byte> &rgba) {
 +	for (uint i = 3; i < rgba.size(); i += 4)
 +		rgba[i] = 0;
 +	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("shiph.dat"));
@@ -31872,23 +31912,22 @@ index 00000000..11fe65e4
 +	unsigned long len = w * h;
 +	if (f->read(in.begin(), packed) != packed || !Common::inflateZlib(high.begin(), &len, in.begin(), packed) || len != w * h)
 +		return;
-+	for (uint y = 0; y < h * 4 && (int)y < texH; y++)
-+		for (uint x = 0; x < w * 4 && (int)x < texW; x++)
-+			if ((y * texW + x) * 4 + 3 < rgba.size())
-+			{
-+				// Between the four points around it, or the height would go up in steps. Nothing stays nothing.
-+				const byte own = high[y / 4 * w + x / 4];
-+				if (!own) {
-+					rgba[(y * texW + x) * 4 + 3] = 0;
-+					continue;
-+				}
-+				const float fx = MAX((x - 1.5f) / 4, 0.0f), fy = MAX((y - 1.5f) / 4, 0.0f);
-+				const uint ix = MIN((uint)fx, w - 1), iy = MIN((uint)fy, h - 1), jx = MIN(ix + 1, w - 1), jy = MIN(iy + 1, h - 1);
-+				const float tx = fx - ix, ty = fy - iy;
-+				const int c[4] = { high[iy * w + ix], high[iy * w + jx], high[jy * w + ix], high[jy * w + jx] };
-+				const float v = ((c[0] ? c[0] : own) * (1 - tx) + (c[1] ? c[1] : own) * tx) * (1 - ty) + ((c[2] ? c[2] : own) * (1 - tx) + (c[3] ? c[3] : own) * tx) * ty;
-+				rgba[(y * texW + x) * 4 + 3] = (byte)(v + 0.5f);
-+			}
++	// The map covers the whole room, however many pixels the painting has for one of the game. Below the painting is the sheet of things.
++	const Entry *const e = find(2);
++	if (!e || e->rect[2] < 1 || e->rect[3] < 1)
++		return;
++	const int wide = MIN(texW, (int)(e->rect[2] * e->fine)), tall = MIN(texH, (int)(e->rect[3] * e->fine));
++	const float sx = w / (e->rect[2] * e->fine), sy = h / (e->rect[3] * e->fine);
++	for (int y = 0; y < tall; y++)
++		for (int x = 0; x < wide; x++) {
++			const float fx = CLIP((x + 0.5f) * sx - 0.5f, 0.0f, w - 1.0f), fy = CLIP((y + 0.5f) * sy - 0.5f, 0.0f, h - 1.0f);
++			const uint ix = (uint)fx, iy = (uint)fy, jx = MIN(ix + 1, w - 1), jy = MIN(iy + 1, h - 1);
++			const float tx = fx - ix, ty = fy - iy;
++			const float v = (high[iy * w + ix] * (1 - tx) + high[iy * w + jx] * tx) * (1 - ty) + (high[jy * w + ix] * (1 - tx) + high[jy * w + jx] * tx) * ty;
++			const uint at = ((uint)y * texW + x) * 4 + 3;
++			if (at < rgba.size())
++				rgba[at] = (byte)(v + 0.5f);
++		}
 +}
 +
 +bool RemasterPlate::bind(int id) {
@@ -32219,7 +32258,7 @@ index 00000000..11fe65e4
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_plate.h b/backends/graphics/opengl/remaster_plate.h
 new file mode 100644
-index 00000000..e2662d8a
+index 00000000..9802c5d4
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.h
 @@ -0,0 +1,78 @@
@@ -32284,7 +32323,7 @@ index 00000000..e2662d8a
 +	void thingsIn(const Remaster::State &s, Entry &e, const byte *palette, const byte *field, const byte *back, int fw, int fh, int scrollX, int x0, int x1, const byte *runs, Common::Array<byte> &out) const;
 +	void read(Entry &e);
 +	void armGone(Common::Array<byte> &rgba) const;
-+	void heights(Common::Array<byte> &rgba) const;
++	void heights(Common::Array<byte> &rgba);
 +	bool unpacked(Entry &e, Common::Array<byte> &rgba);
 +	struct Ahead;
 +	Ahead *_ahead = nullptr;             ///< What the other thread does
@@ -32303,7 +32342,7 @@ index 00000000..e2662d8a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..204938eb
+index 00000000..8cf74812
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
 @@ -0,0 +1,8506 @@
@@ -33061,14 +33100,15 @@ index 00000000..204938eb
 +	float t = clamp(dot(paintedAt(p) - back, way) / max(far_, 0.001), 0.0, 1.0);
 +	return mix(much, smoothstep(-0.18, 0.18, 1.35 * (sum - 0.5) + 0.90 * (t - 0.5)), sure);
 +}
-+// Shadows on the shuttle and on the asteroid. The painting of them knows in its fourth channel how high every part stands, 0
-+// where there is nothing. Who floats before them, and the arm, hide the light from what lies behind, the further the deeper it
++// Shadows on the shuttle and on the asteroid. The painting of them knows in its fourth channel how high every part stands.
++// Who floats before them, and the arm, hide the light from what lies behind, the further the deeper it
 +// lies. Ground is where that is in the painting, q where it is on the screen: that is where people are.
 +vec3 shipShadows(vec3 c, vec2 ground, vec2 q) {
 +	vec2 r = ground + scroll - plate.xy;
 +	if (r.x < 0.0 || r.y < 0.0 || r.x > plate.z || r.y > plate.w) return c;
 +	float a = texture2D(texPaint, clamp(r, vec2(0.6), plate.zw - 0.6) * plateTex.xy).a;
-+	if (a < 0.004) return c;
++	float there_ = 1.0 - skyAt(ground + scroll); // its own fine outline: nothing here goes by the pixels of the game
++	if (a < 0.002 || there_ < 0.004) return c;
 +	float h = (a * 255.0 - 1.0) / 3.0;
 +	bool rock_ = r.x > 600.0; // the sun stands between the two: it comes from the upper right here, from the lower right there
 +	vec2 sunward = rock_ ? vec2(0.80, 0.60) : vec2(0.78, -0.62);
@@ -33082,13 +33122,12 @@ index 00000000..204938eb
 +		vec4 body = folkLife[i];
 +		if (body.z < 0.0) continue; // smoke, light and glass throw none; 0 is one who floats
 +		float one = 0.0;
-+		for (int k = 0; k < 9; k++) {
-+			// A narrow soft edge: with a wide one the few places looked at are seen one by one, as doubled legs.
-+			float turn = float(k) * 0.7854;
-+			vec2 o = k == 8 ? vec2(0.0) : vec2(cos(turn), sin(turn)) * (k - k / 2 * 2 == 0 ? 1.0 : 0.55);
-+			vec2 t = q + sunward * d + o * soft - folkMove[i].xy;
++		for (int k = 0; k < 20; k++) {
++			// A narrow soft edge, looked at in so many places that no single one of them can be seen.
++			float turn = float(k) * 2.39996, far_ = sqrt((float(k) + 0.5) / 20.0);
++			vec2 t = q + sunward * d + vec2(cos(turn), sin(turn)) * far_ * soft - folkMove[i].xy;
 +			if (flight.y > 0.5) t = body.xy + (t + camShift - vec2(flight.w, 0.0) - body.xy) / flight.z;
-+			one += smoothstep(0.2, 0.8, folkTex(folkMap[i], folkBox[i], t).a) / 9.0;
++			one += folkTex(folkMap[i], folkBox[i], t).a / 20.0;
 +		}
 +		if (one <= 0.0) continue;
 +		if (flight.y < 0.5) {
@@ -33115,7 +33154,7 @@ index 00000000..204938eb
 +	}
 +	// What lies in the shade already stays as it is. The rock is dark everywhere: there only its night side does.
 +	float light_ = rock_ ? smoothstep(0.05, 0.14, dot(c, vec3(0.3333))) : smoothstep(0.07, 0.22, dot(c, vec3(0.3333)));
-+	float k = max(who, arm) * shipShade.x * light_;
++	float k = max(who, arm) * shipShade.x * light_ * there_;
 +	return c * mix(vec3(1.0), rock_ ? vec3(0.45, 0.47, 0.55) : vec3(0.36, 0.42, 0.55), k);
 +}
 +// Falling water. Where it is painted, the painting itself runs down, twice, and one of the two is always out of sight when it
@@ -56950,7 +56989,7 @@ index 00000000..a5505047
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..a17764ac
+index 00000000..20e4b4cd
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -56960,7 +56999,7 @@ index 00000000..a17764ac
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.14"
-+#define REMASTER_BUILD "18" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "21" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
