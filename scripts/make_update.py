@@ -51,7 +51,7 @@ def main():
     for name in zips:
         with zipfile.ZipFile(os.path.join(a.packages, name)) as z:
             for i in z.infolist():
-                path = i.filename.split('DigRemaster/', 1)[-1] if i.filename.startswith('DigRemaster/') else i.filename
+                path = re.sub(r'^DigRemaster[A-Za-z0-9._ -]*/', '', i.filename)  # the one folder around it all, whatever it is called
                 if i.is_dir():
                     continue
                 for platform, program in PROGRAM.items():

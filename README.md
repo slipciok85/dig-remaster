@@ -139,7 +139,7 @@ The story is an invention of this project. Its voices are licensed library voice
 
 ## Play
 
-1. Get the zip files of the [latest release](../../releases/latest): the one for Windows or the one for Linux, and the data packages beside it. Unpack them into the same ordinary folder, not into Program Files, the Windows or Linux package last (let it replace files).
+1. Get the zip file for Windows or the one for Linux from the [latest release](../../releases/latest). Each of them is complete. Unpack it into an ordinary folder, not into Program Files.
 2. Put the image of your CD beside the program: `.bin`, `.iso` or `.zip`, also split (`.zip.001`, `.002`, ...).
 3. Start `DigRemaster`. The first start unpacks the game, after that the image is not needed.
 
