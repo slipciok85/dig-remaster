@@ -130,6 +130,10 @@ _b=(4.4,1.2)
 FIX[44,'brink']={**nums('slant38.2',{0:27,1:31,2:33},_b,True),**nums('slant38.3',{3:18,4:19,5:20,6:21,7:22,8:23,9:0,10:2,11:3,12:4,13:5,14:6,15:7,16:8,17:9,18:10,19:11,20:12,21:14,22:15,23:17},_b,True)}; gone(44,range(24))
 FIX[46,'brink']=nums('slant38.1',{0:0,1:24,2:27,3:29,4:30,5:31,6:32,7:33,8:36,9:39,10:42,11:45,12:48,13:51,14:55,15:0},{0:(4.,.7),14:(4.,.7),15:(103.7,20.7)},True); gone(46,range(16))
 FIX[45,'low'][23]=('slant35.2',50,True,98.8,21.2); gone(45,(23,))
+# the blade stands in the sand where he has planted it, and comes out of it again when Brink takes the shovel
+def _sand(a,b,y): return {'rim':lambda x:float(np.interp(x,(a-9.,a-6.6,a-4.,a-1.8,a,b),(y-.3,y+.2,y-.3,y+.1,y,4.)))}
+FIX[45,'low'].update({i:FIX[45,'low'][i][:5]+(_sand(-11.5,-10.3,{9:-.6,10:-1.8,11:-3.}.get(i,-4.2)),) for i in range(9,23)})
+FIX[46,'brink'].update({i:FIX[46,'brink'][i][:5]+(_sand(-9.9,-8.4,{6:-2.2,7:-.8}.get(i,-3.2)),) for i in range(0,8)})
 FIX[47,'maggie'].update(nums('slant8.1',{8:3,14:3},_m,True))
 # the jammed door once more, with a bone and a shovel that were in his hands from the beginning. He steps back a little while he takes them out; what he has pushed into the crack at 58 is not seen
 _n={1:3,2:5,3:7,4:8,5:9,6:10,7:12,8:13,9:13,10:17,11:20,12:15,13:12,14:12,15:9,16:8,17:7,18:5}; _x_={0:41.,1:40.,2:37.8,3:35.8,16:35.8,17:36.5,18:38.8}
@@ -300,7 +304,7 @@ HOLE.pop((231,'low'),None); gone(231,range(21))
 _far=(-3.3,13.2); _digs={3:16,4:17,5:18,6:20,7:23,8:26,9:28,10:30,11:32,12:35,13:33,14:31,15:29,16:24}
 FIX[155,'brink']={0:('idle_back',0,False)+_far,**nums('back5.2',{1:6,2:11,**_digs},_far)}
 FIX[153,'brink']={**nums('back5.2',{0:42,1:44,2:46,3:50,4:54},_far),5:('idle_back',0,False)+_far}
-_f154={17:(4,-4.,13.),18:(5,-4.,13.),19:(6,-4.,13.),20:(8,-4.,13.),21:(9,-4.,13.),22:(10,-4.,13.),23:(11,-4.,13.),24:(12,-4.,13.),25:(14,-4.,13.),26:(15,-4.,13.),27:(16,-4.,13.),28:(17,-4.,13.),29:(18,-4.,13.),30:(20,-4.,13.),31:(21,-4.,13.),32:(22,-4.,13.),33:(23,-4.5,13.),34:(24,-6.,13.),35:(26,-8.,13.)}
+_f154={17:(4,-4.,13.),18:(5,-4.,13.),19:(6,-4.,13.),20:(8,-4.,13.),21:(9,-4.,13.),22:(10,-4.,13.),23:(11,-4.,13.),24:(12,-4.,13.),25:(14,-4.,13.),26:(15,-4.,13.),27:(16,-4.,13.),28:(17,-4.,13.),29:(18,-4.,13.),30:(17,-4.,13.),31:(16,-4.,13.),32:(14,-4.,13.),33:(12,-4.5,13.),34:(9,-6.,13.),35:(6,-8.,13.)} # he takes his arms down again before he runs: from there it is a short way to the first step
 _r154={36:(8,-9.5,13.),37:(10,-10.5,13.),38:(12,-11.,13.5),39:(14,-11.,15.),40:(17,-10.5,16.5),41:(19,-9.,18.),42:(21,-6.5,20.),43:(24,-2.,23.),44:(26,4.,26.5),45:(29,13.,32.),46:(31,22.,38.),47:(33,30.,43.),48:(36,36.,47.),49:(38,35.,52.),50:(41,27.,58.5),51:(43,9.,63.),52:(45,-4.,65.),53:(48,-20.,66.),54:(50,-45.,67.),55:(53,-66.,70.),56:(55,-85.,75.),57:(57,-103.,81.),58:(60,-122.,88.),59:(62,-142.,99.),60:(65,-162.,107.)}
 _e57=((-113.5,99),(-113,86),(-103,70),(-102.4,33),(-94,22),(-91.5,18),(-90,18),(-84,23),(-80,29),(-76,36),(-72,40),(-70,46),(-69.5,52),(-62,54),(-54,57),(-45,61),(-35,63),(-20,65.5),(20,65))
 def _ledge(x): x=np.asarray(x,float); return np.where((x<-113.5)|(x>20),4000.,np.interp(x,*zip(*_e57)))
@@ -322,7 +326,9 @@ _g4=line({0:(88.6,27.5),10:(88.6,27.5),20:(82.6,28.3)})
 FIX[34,'low'].update({i:('slant53.0',n,False)+tuple(_g4[min(i,20)])+(({'rim':_climb},) if n>9 else ()) for i,n in _c4.items()})
 _n4={**{i:58*(i-28)/27 for i in range(28,56)},**{i:2+58*(i-66)/25 for i in range(66,92)}}
 FIX[34,'low'].update({i+j:('slant21.0' if i<56 else 'slant21.1',int(round(n)),True,_x4,_y4,{'rim':_mine}) for i,n in _n4.items() for j in ((0,) if i<56 else (0,28))})
-FIX[34,'low'].update({**{i:(S,0,True,_x4,_y4) for i in (56,92,120,126)},**nums('slant2.2',{57:2,58:4,59:6,60:8,61:10,62:12,63:14,64:16,65:18,121:38,122:41,123:44,124:47,125:50},(_x4,_y4),True)})
+FIX[34,'low'].update({**{i:(S,0,True,_x4,_y4) for i in (56,92,120,126)},**nums('slant2.2',{121:38,122:41,123:44,124:47,125:50},(_x4,_y4),True)})
+# Between Maggie and Brink he stays on his feet: he bends down to the hole with the movement in which he comes up with Brink, backwards. If he kneels first, he has to leap up and bend down again within a second
+FIX[34,'low'].update({i:('slant21.1',n,True,_x4,_y4,{'rim':_mine}) for i,n in {57:59,58:50,59:43,60:31,61:24,62:18,63:14,64:9,65:4}.items()})
 def _comes(clip,p,x,y,size):
     r={}
     for i,n in _n4.items():
@@ -332,8 +338,8 @@ def _comes(clip,p,x,y,size):
     return r
 FIX[34,'maggie'].update(_comes('behind21.0','maggie',_x4+30.26,_y4-.25,1.0251)); FIX[34,'brink'].update(_comes('back21.0','brink',_x4+33.02,_y4-.17,.9952)); FIX[34,'brink'].update({i:('idle_back',0,False,_x4+33.02,_y4-.17,{'size':.9952}) for i in (92,120)})
 # she makes room for Brink: past Low, before him, and there she turns round to the hole again
-_m4=line({56:(93.,29.9),57:(89.,30.6),58:(84.5,31.6),59:(80.,32.7),60:(75.,33.6),61:(70.,34.3),62:(65.,34.9),64:(55.8,35.5),66:(46.5,35.7),68:(38.,35.3),69:(34.5,35.2)})
-FIX[34,'maggie'].update({i:('walk_side',12,False)+tuple(_m4[i]) for i in range(56,70)}); FIX[34,'maggie'].update({i:('idle_behind',0,True,34.5,35.2) for i in range(70,93)})
+_m4=line({56:(93.,29.9),57:(86.,31.3),58:(76.5,33.3),59:(67.,34.7),60:(57.5,35.4),61:(48.,35.7),62:(40.,35.4),63:(34.5,35.2)}) # at her own pace, however long he takes to bend down
+FIX[34,'maggie'].update({i:('walk_side',12,False)+tuple(_m4[i]) for i in range(56,64)}); FIX[34,'maggie'].update({i:('idle_behind',0,True,34.5,35.2) for i in range(64,93)})
 import edits as _e; _e.FRONT[34,'maggie']=range(56,93)
 # ---- 38: he takes the communicator out of his pocket, talks and puts it back
 _p38=(-1.7,-.2); FIX[38,'low']={**nums('slant52.0',{0:1,1:5,2:8,3:10,4:13,5:19,6:26,7:28,8:30,9:32,10:34,11:37,12:41},_p38,True),**nums('slant52.1',{13:100,15:94,16:102,17:110,18:88},_p38,True),14:(S,0,True)+_p38}

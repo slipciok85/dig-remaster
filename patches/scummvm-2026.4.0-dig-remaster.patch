@@ -34776,10 +34776,10 @@ index 00000000..99b3856e
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
 new file mode 100644
-index 00000000..ee07f1e2
+index 00000000..8910b832
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.cpp
-@@ -0,0 +1,622 @@
+@@ -0,0 +1,638 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -35148,6 +35148,10 @@ index 00000000..ee07f1e2
 +			for (int k = 0; k < t.cw * t.ch && !t.with; k++) {
 +				const uint32 q = f->readUint32LE();
 +				t.fields.push_back(q);
++				if (q == 1) { // belongs to it, whatever the game shows there
++					t.whole = true;
++					continue;
++				}
 +				t.known += q != 0;
 +				if (!q)
 +					continue;
@@ -35344,6 +35348,16 @@ index 00000000..ee07f1e2
 +		counts[best]++;
 +	}
 +	seen = counts;
++	const uint32 when = g_system->getMillis(true);
++	for (uint n = 0; n < seen.size(); n++) {
++		Thing &t = e_.things[n];
++		if (!t.whole)
++			continue;
++		if (seen[n])
++			t.last = when;
++		else if (t.last && when - t.last < 450)
++			seen[n] = -1; // the game takes it away at once, but the hand that reaches for it needs a moment
++	}
 +	// Around what was found: what surrounds a thing belongs to its painting, and so does what the edge of the picture cuts.
 +	for (uint n = 0; n < e->things.size(); n++) {
 +		const Thing &t = e->things[n];
@@ -35355,7 +35369,9 @@ index 00000000..ee07f1e2
 +				if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1)
 +					continue;
 +				uint16 &m = map[(cy - cy0) * cols + cx - cx0];
-+				if (!m && (!t.fields[j * t.cw + i] || seen[n] * 2 >= t.known || cx == cx0 || cx == cx1))
++				if (t.whole)
++					m = n + 1;
++				else if (!m && (!t.fields[j * t.cw + i] || seen[n] * 2 >= t.known || cx == cx0 || cx == cx1))
 +					m = n + 1;
 +			}
 +	}
@@ -35371,7 +35387,7 @@ index 00000000..ee07f1e2
 +			o[1] = t.ax + cx - t.cx;
 +			o[2] = t.ay + cy - t.cy;
 +			// Something else can stand before it, a door that opens. The outermost columns have other colours, to go over into the sides.
-+			if (x_ < own0 || x_ >= own1)
++			if (x_ < own0 || x_ >= own1 || t.whole)
 +				o[3] = 245;
 +			else if (o[3] != 64)
 +				o[3] = b[3] || !t.fields[(cy - t.cy) * t.cw + cx - t.cx] ? 128 : (b[0] == p[0] && b[1] == p[1] && b[2] == p[2]) || x_ < x0 + 3 || x_ >= x1 - 3 ? 255 : 0;
@@ -35404,10 +35420,10 @@ index 00000000..ee07f1e2
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_plate.h b/backends/graphics/opengl/remaster_plate.h
 new file mode 100644
-index 00000000..95461327
+index 00000000..6a2b9e1d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_plate.h
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,81 @@
 +/* Dig Remaster - places that were painted anew as a whole, in the HD style.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_PLATE_H
@@ -35455,6 +35471,8 @@ index 00000000..95461327
 +		int ax, ay;                     ///< In the texture, in fields
 +		int known;
 +		Common::Array<uint32> fields;   ///< 0 for one that is as in the empty room
++		bool whole = false;          ///< All of it is shown, and not only what the game has drawn: it is larger than it was in 1995
++		uint32 last = 0;             ///< When it was there
 +	};
 +	struct Entry {
 +		int room, fine;
@@ -35788,10 +35806,10 @@ index 00000000..36cd2ca6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..3a966084
+index 00000000..b720b428
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,10600 @@
+@@ -0,0 +1,10617 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -39670,6 +39688,23 @@ index 00000000..3a966084
 +	return true;
 +}
 +
++/** A light, a flash, a cloud of something that glows: it has no limbs, and every picture of it has another shape. */
++static bool glows(const Common::Array<byte> &rgba, int w, int h, const Remaster::ActorInfo &a, byte mask) {
++	if (isBeing(a.costume))
++		return false;
++	uint32 sum[3] = { 0, 0, 0 }, n = 0;
++	for (int y = MAX(0, a.top); y < MIN(h, a.bottom + 1); y++)
++		for (int x = 0; x < w; x++) {
++			const byte *const p = &rgba[(y * w + x) * 4];
++			if (p[3] != mask)
++				continue;
++			for (int c = 0; c < 3; c++)
++				sum[c] += p[c];
++			n++;
++		}
++	return n > 0 && sum[2] > n * 120 && sum[2] > sum[0] + n * 25;
++}
++
 +void RemasterRenderer::updateLimbs() {
 +	_anyLimbs = false;
 +	for (uint i = 0; i < _glides.size(); i++)
@@ -39704,7 +39739,7 @@ index 00000000..3a966084
 +			byte mask = 0;
 +			memset(_glides[i].beyond, 0, sizeof(_glides[i].beyond));
 +			int half = 0;
-+			if (measuredWay(n, painted, mask, _glides[i].beyond, half) || (!painted && s.actors[n].pixels <= 9000 && trackLimbs(n, mask, half))) {
++			if (measuredWay(n, painted, mask, _glides[i].beyond, half) || (!painted && s.actors[n].pixels <= 9000 && !glows(_cur.rgba, _cur.w, _cur.h, s.actors[n], Remaster::kMaskActorFirst + Remaster::kMaskActorStep * n) && trackLimbs(n, mask, half))) {
 +				_glides[i].half = half;
 +				_glides[i].oldMask = mask;
 +				_glides[i].changed = g_system->getMillis(true);
@@ -40063,7 +40098,7 @@ index 00000000..3a966084
 +		const int left = _next.state.hd && !_next.covered ? RemasterNN::pending() + _studio->missing() : 0;
 +		// A frame of a movie comes when it is its turn, neither before nor after: the way to it takes until the next one.
 +		const bool timed = _next.state.video && _next.state.videoPeriod > 0 && _haveCur && _cur.state.video;
-+		if (timed && movie && isMovie(_next.state) ? (int32)(_movieMoment - _next.state.videoDue) >= -2 : timed ? (int32)(now - _next.state.videoDue) >= 0 : (left == 0 || !_haveCur || now - _nextSince >= 70)) {
++		if (timed && movie && isMovie(_next.state) ? (int32)(_movieMoment - _next.state.videoDue) >= -2 : timed ? (int32)(now - _next.state.videoDue) >= 0 : (left == 0 || !_haveCur || now - _nextSince >= 110)) {
 +			commit();
 +			_lastPending = left;
 +			redraw = true;
@@ -60872,7 +60907,7 @@ index 00000000..2f4611d4
 +} // End of namespace Scumm
 diff --git a/engines/scumm/remaster_pace.inc b/engines/scumm/remaster_pace.inc
 new file mode 100644
-index 00000000..99a9546c
+index 00000000..0c76b0df
 --- /dev/null
 +++ b/engines/scumm/remaster_pace.inc
 @@ -0,0 +1,221 @@
@@ -60889,7 +60924,7 @@ index 00000000..99a9546c
 +	{ 33, 6, 0, 0, 69, "112111121111211112111121122213121311121111211112111121111211112111121" },
 +	{ 34, 6, 0, 0, 47, "13123121321312312222221321324243311112111121111" },
 +	{ 34, 7, 0, 0, 69, "131231213213123122222213213112312312221312131222131213111211112111121" },
-+	{ 34, 8, 0, 0, 106, "1312312132131231222222132131123123122213121312221312131222131213113223213212213121312221312121111211112111" },
++	{ 34, 8, 0, 0, 106, "1312312132131231222222132131123123122213121312221312131132424333334242433332322221312131222112111121111211" },
 +	{ 34, 9, 0, 0, 69, "131231213213123122222213213112323213211312221312131222112111121111211" },
 +	{ 37, 3, 0, 0, 27, "112111121111211112111121111" },
 +	{ 38, 4, 0, 27, 27, "232322323223232232322323223" },
@@ -61008,7 +61043,7 @@ index 00000000..99a9546c
 +	{ 126, 4, 0, 38, 38, "11211112111121111211112111121111211112" },
 +	{ 126, 6, 0, 0, 39, "131213124244242242323242411112111121111" },
 +	{ 126, 8, 0, 0, 16, "1121111211112111" },
-+	{ 126, 10, 0, 0, 121, "1121113332221213213232242212344bb262b732121111211112111121111212322222311312121111211112111121111211112111121111211112111" },
++	{ 126, 10, 0, 0, 121, "11211133322211113123232231132599b2689723111211112111121111211113232132221213111211112111121111211112111121111211112111121" },
 +	{ 127, 4, 0, 11, 11, "23242333242" },
 +	{ 127, 6, 0, 0, 17, "24221111211112111" },
 +	{ 127, 7, 0, 0, 23, "24242424221111211112111" },
@@ -61025,7 +61060,7 @@ index 00000000..99a9546c
 +	{ 151, 6, 0, 0, 54, "112111121111211112111121111211112111121111211112111121" },
 +	{ 151, 7, 0, 0, 19, "1121111211112111121" },
 +	{ 153, 6, 0, 0, 25, "1121111212311112111121111" },
-+	{ 154, 6, 0, 0, 136, "1121113241111211112111122113113112324124112111121111211112121221132421311121111211112111121111211231112111121111211112111121111211112111" },
++	{ 154, 6, 0, 0, 136, "1121113241111211112111122113113112324124112111121111211112121221132421311121111211112111121111221321121111211112111121111211112111121111" },
 +	{ 155, 3, 0, 0, 85, "1121113241111211112111121212112212324124111211112111121111212121123331221111211112111" },
 +	{ 155, 4, 0, 0, 85, "1121113241111211112111121212112212324124111211112111121111212121123331221111211112111" },
 +	{ 155, 5, 0, 0, 85, "1121113241111211112111121212112212324124111211112111121111212121123331221111211112111" },
