@@ -24,6 +24,12 @@ jobs:
       - name: Fetch the packages, the notes and the list of the version before
         run: |
           mkdir packages
+          # the packages are often still on their way when the release appears: wait for both programs, up to three hours
+          for i in $(seq 180); do
+            names=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name' || true)
+            if grep -qi '^DigRemaster.*linux.*\.zip$' <<< "$names" && grep -qi '^DigRemaster.*windows.*\.zip$' <<< "$names"; then break; fi
+            echo "waiting for the packages"; sleep 60
+          done
           gh release download "$TAG" --dir packages --pattern 'DigRemaster*.zip'
           gh release view "$TAG" --json body --jq .body > notes.txt
           gh release list --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '.[].tagName' | while read -r old; do
@@ -32,8 +38,10 @@ jobs:
               echo "compared with $old"; break
             fi
           done
+          # 2.14 came out without a list of its own; what it holds is known
+          [ -e before.txt ] || cp scripts/update-2.14.txt before.txt
       - name: Make the small updates
-        run: python3 scripts/make_update.py "$TAG" packages out --before before.txt --notes notes.txt
+        run: python3 scripts/make_update.py "$TAG" packages out --before before.txt --notes notes.txt --gone scripts/gone.txt
       - name: Add them to the release, the list last
         run: |
           find out -type f ! -name update.txt -print0 | xargs -0 -r gh release upload "$TAG" --clobber

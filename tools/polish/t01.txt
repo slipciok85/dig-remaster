@@ -38,8 +38,8 @@
 37|Uwaga! Za mało wolnej pamięci!
 38|Odłóż
 39|Użyj
-40|Pokaż %6% komuś: %6%
-41|%7% %6% na: %6%
+40|Pokaż: %6% » %6%
+41|%7%: %6% + %6%
 42|To nic nie da.
 43|Tych dwóch rzeczy nie da się użyć razem.
 44|Nie mogę tego użyć.

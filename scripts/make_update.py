@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Makes the small updates of the game out of the packages of a release.
 
-    make_update.py TAG PACKAGES OUT [--before update.txt] [--notes notes.txt]
+    make_update.py TAG PACKAGES OUT [--before update.txt] [--notes notes.txt] [--gone gone.txt]
 
 PACKAGES is the folder with the zip files of the release (DigRemaster-linux.zip, DigRemaster-windows.zip and, if they changed,
 DigRemaster-data-1.zip ...; whole packages work as well). OUT gets the files that have to be added to the release: update.txt,
 which the game reads, and every file that differs from the version before. Files that stayed the same are fetched from where
-they were published first, so any older version finds everything it needs."""
+they were published first, so any older version finds everything it needs. gone.txt names files of older versions that nothing
+reads any more, one in each line (data/name.dat): from 2.15 on the game takes them away."""
 import argparse, gzip, hashlib, os, re, shutil, sys, zipfile
 
 PROJECT = 'https://github.com/slipciok85/dig-remaster/releases/download/'
@@ -39,7 +40,7 @@ def notes(path):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('tag'), a.add_argument('packages'), a.add_argument('out')
-    a.add_argument('--before'), a.add_argument('--notes')
+    a.add_argument('--before'), a.add_argument('--notes'), a.add_argument('--gone')
     a = a.parse_args()
     version = a.tag.lstrip('v')
     if not re.fullmatch(r'\d+(\.\d+){1,3}', version):
@@ -55,7 +56,7 @@ def main():
                 if i.is_dir():
                     continue
                 for platform, program in PROGRAM.items():
-                    if path == program:
+                    if path == program or (path == 'README.txt' and platform in name.lower()):
                         key = platform, path
                         break
                 else:
@@ -81,16 +82,17 @@ def main():
         elif not before and key[0] == 'all':
             lines.append((key, [size, sums, size, '-']))  # the first version that can update itself: this is in every package
         else:
-            asset = key[1].split('/')[-1]
-            packed = key[0] != 'all'
-            asset = f'update-{key[0]}.gz' if packed else 'update-' + asset
+            packed = key[1] == PROGRAM.get(key[0])
+            asset = f'update-{key[0]}.gz' if packed else 'update-' + ('' if key[0] == 'all' else key[0] + '-') + key[1].split('/')[-1]
             target = os.path.join(a.out, asset)
             with zipfile.ZipFile(os.path.join(a.packages, name)) as z, z.open(member) as f, \
                     (gzip.GzipFile(target, 'wb', 9, mtime=0) if packed else open(target, 'wb')) as o:
                 shutil.copyfileobj(f, o, 1 << 20)
             lines.append((key, [size, sums, str(os.path.getsize(target)), PROJECT + a.tag + '/' + asset]))
             added.append(asset)
-    lines += [(k, v) for k, v in before.items() if k not in now]  # packages with data that did not change need not be there
+    gone = [x for x in open(a.gone, encoding='utf8').read().split() if re.fullmatch(r'data/[A-Za-z0-9_-][A-Za-z0-9._-]*', x)] if a.gone and os.path.exists(a.gone) else []
+    gone = [x for x in gone if ('all', x) not in now]
+    lines += [(k, v) for k, v in before.items() if k not in now and k[1] not in gone]  # packages with data that did not change need not be there
     text = notes(a.notes)
     with open(os.path.join(a.out, 'update.txt'), 'w', encoding='utf8', newline='\n') as f:
         f.write(f'DIGUPDATE 1\nversion {version}\n')
@@ -99,6 +101,8 @@ def main():
                 f.write(f'{k} {text[k]}\n')
         for (platform, path), v in sorted(lines):
             f.write(' '.join(['file', platform, path] + v) + '\n')
+        for path in gone:
+            f.write('gone ' + path + '\n')
     print(f'{version}: {len(lines)} files, new here: {", ".join(added) or "none"}')
 
 

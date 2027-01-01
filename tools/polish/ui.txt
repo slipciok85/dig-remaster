@@ -483,3 +483,124 @@ Robert Patrick: Boston Low. Mari Weiss: Maggie Robbins. Steven Jay Blum: Ludger 
 Everybody else|Wszyscy pozostali
 The complete list of all who made the game is in its own credits, after the ending. The Dig is a trademark of its owner. All of its pictures, music, voices and movies come from your own copy.|Pełna lista twórców gry jest w jej własnych napisach, po zakończeniu. The Dig jest znakiem towarowym swojego właściciela. Cała grafika, muzyka, głosy i filmy pochodzą z twojej kopii gry.
 A fan project by slipciok85, not made or endorsed by the owner of the game. Free of charge; nothing from the game is included.|Projekt fanowski slipciok85, niezwiązany z właścicielem gry. Bezpłatny i niezawierający niczego z samej gry.
+Depth of field|Głębia ostrości
+What stands close to the screen is a little out of focus, the place where people walk a little sharper. For the HD style only.|To, co stoi blisko ekranu, jest lekko nieostre, a miejsce, w którym chodzą postacie, trochę ostrzejsze. Tylko w stylu HD.
+Arming key|Klucz uzbrajający
+Nuclear explosive|Ładunek nuklearny
+Zero-G digger|Koparka zero-G
+Shovel|Łopata
+Flashlight|Latarka
+Wire|Przewód
+Device|Urządzenie
+Gold engraved rod|Złoty grawerowany pręt
+Purple engraved rod|Purpurowy grawerowany pręt
+Orange engraved rod|Pomarańczowy grawerowany pręt
+Red engraved rod|Czerwony grawerowany pręt
+Green engraved rod|Zielony grawerowany pręt
+White engraved rod|Biały grawerowany pręt
+Blue rod|Niebieski pręt
+Tusk|Kieł
+Jaw bone|Kość szczęki
+Rib cage|Klatka piersiowa
+Bracelet|Bransoleta
+Eye part|Część Oka
+Plate|Płyta
+Blue crystal|Niebieski kryształ
+Tablet|Tabliczka
+Glowing crystal|Świecący kryształ
+Glowing crystals|Świecące kryształy
+Machine part|Część maszyny
+Gold scepter|Złote berło
+Silver scepter|Srebrne berło
+Pole|Tyczka
+Rod|Pręt
+Dowel|Kołek
+Cover|Pokrywa
+Canister|Kanister
+Flying Pig|Latająca Świnia
+Pen Ultimate|Pen Ultimate
+It survived the landing better than I did. No signal bars, but it still beeps at me.|Zniósł lądowanie lepiej ode mnie. Zasięgu brak, ale nadal na mnie popiskuje.
+Four thousand hours of work in a tin can. Miles would kill me if I dropped it.|Cztery tysiące godzin pracy w blaszanej puszce. Miles by mnie zabił, gdybym ją upuścił.
+One turn and there is no going back. They painted it red, as if I could forget.|Jeden obrót i nie ma odwrotu. Pomalowali go na czerwono, jakbym mógł o tym zapomnieć.
+Small enough for a backpack. I never liked carrying something that does not make mistakes.|Mieści się w plecaku. Nigdy nie lubiłem nosić czegoś, co się nie myli.
+It wants to spin me around instead of the rock. Newton has a sense of humor.|Woli kręcić mną niż skałą. Newton miał poczucie humoru.
+Folds up, never breaks. The only piece of equipment on this mission without a manual.|Składa się i nigdy nie psuje. Jedyny sprzęt na tej misji, który nie ma instrukcji.
+The grip is worn where my thumb goes. It has been in worse places than this. Well, almost.|Uchwyt wytarł się tam, gdzie trzymam kciuk. Bywała w gorszych miejscach. No, prawie.
+Thin as fishing line, and I can't get a scratch into it. Whoever made this did not cut corners.|Cienki jak żyłka, a nie da się go nawet zarysować. Ktoś tu nie oszczędzał na robocie.
+Warm to the touch. The light inside follows my finger, and then it seems to think about it.|Ciepłe w dotyku. Światło w środku idzie za moim palcem, a potem jakby się nad tym zastanawiało.
+Four shapes in a row, cut clean and deep. This is no ornament. You can feel that it is meant to be read.|Cztery kształty w rzędzie, wycięte czysto i głęboko. To nie ozdoba. Czuć, że ktoś miał to czytać.
+The same four places for a sign, but other signs. If this were a name, whose would it be?|Te same cztery miejsca na znak, ale znaki inne. Gdyby to było imię, to czyje?
+Lighter than it looks. The engraving is still sharp, after how many thousand years?|Lżejszy, niż wygląda. Rytowanie wciąż ostre, a minęło ile tysięcy lat?
+They kept it in a museum. So for them it was already old.|Trzymali go w muzeum. Czyli już dla nich był stary.
+I am getting quite a collection. Brink would want to file them by color.|Robi się z tego niezła kolekcja. Brink chciałby je poukładać kolorami.
+It is cold, and it stays cold. The signs on this one were cut by a different hand.|Jest zimny i zimny pozostaje. Te znaki wycięła inna ręka.
+It hums, very low. I feel it in my teeth more than I hear it.|Buczy, bardzo nisko. Bardziej czuję to w zębach, niż słyszę.
+Hollow at the thick end and polished by use. I would not like to meet the rest of him.|Pusty przy grubszym końcu i wypolerowany od używania. Nie chciałbym spotkać reszty.
+Flat teeth in front, sharp ones behind. It ate whatever it could get. I can relate.|Z przodu zęby płaskie, z tyłu ostre. Jadło, co się trafiło. Znam to.
+Light as balsa. Something here picks bones very clean.|Lekka jak balsa. Coś tutaj bardzo dokładnie obgryza kości.
+Too wide for a human wrist. There are scratches inside, as if someone had wanted to get it off.|Za szeroka na ludzki nadgarstek. W środku są zadrapania, jakby ktoś chciał ją z siebie zdjąć.
+Every time I look away I could swear the lines have moved. I have stopped looking away.|Za każdym razem, gdy odwracam wzrok, przysiągłbym, że linie się przesunęły. Przestałem odwracać wzrok.
+The same metal as on the asteroid. One edge is ground, the others were never meant to be seen.|Ten sam metal co na asteroidzie. Jedna krawędź jest szlifowana, reszty nikt nie miał oglądać.
+The same metal as on the asteroid. It pulls to one side, like a compass that knows better.|Ten sam metal co na asteroidzie. Ciągnie w jedną stronę jak kompas, który wie lepiej.
+The same metal as on the asteroid. No dust stays on it.|Ten sam metal co na asteroidzie. Kurz się go nie trzyma.
+The same metal as on the asteroid. Heavier than it has any right to be.|Ten sam metal co na asteroidzie. Cięższy, niż ma prawo być.
+It shines when I hold it and stops when I don't. I decided not to take that personally.|Świeci, gdy go trzymam, i gaśnie, gdy puszczę. Postanowiłem nie brać tego do siebie.
+The sign in the middle is worn down. Somebody has touched it again and again.|Znak na środku jest wytarty. Ktoś dotykał go raz za razem.
+It beats. Slowly, about as often as my own heart. I counted twice and then I stopped counting.|Pulsuje. Powoli, mniej więcej tak jak moje serce. Policzyłem dwa razy i przestałem liczyć.
+Next to each other they fall into step. Slowly, about as often as my own heart.|Obok siebie zaczynają pulsować razem. Powoli, mniej więcej tak jak moje serce.
+Three teeth, and one of them is chipped. It broke while it was doing its job.|Trzy zęby, jeden wyszczerbiony. Pękła przy robocie.
+My hair stands on end when I hold it. That is not a figure of speech.|Gdy je trzymam, włosy stają mi dęba. I to nie jest przenośnia.
+Made by the same people, but not for the same thing. This one only listens.|Zrobili je ci sami ludzie, ale nie do tego samego. To tylko słucha.
+A long arm for something that nobody was supposed to reach by hand.|Długie ramię do czegoś, czego nikt nie miał sięgać ręką.
+Straight, thin, no marks. The most ordinary thing on this planet, and I find that suspicious.|Prosty, cienki, bez znaków. Najzwyklejsza rzecz na tej planecie i to mi się nie podoba.
+A short piece of round metal. Worn on one side only, so it used to turn.|Krótki kawałek okrągłego metalu. Starty tylko z jednej strony, czyli kiedyś się obracał.
+Bent at one corner. Someone was in a hurry, or very angry.|Wygięta w jednym rogu. Komuś się spieszyło albo był bardzo zły.
+Something moves inside, a moment after I do. I carry it upright.|W środku coś się rusza, chwilę po mnie. Noszę go pionowo.
+NASA packed these for one job.|NASA spakowała je do jednej roboty.
+Made by the same hands. Other colors, other signs.|Zrobiły je te same ręce. Inne kolory, inne znaki.
+The same metal, the same edges. They belong side by side.|Ten sam metal, te same krawędzie. Ich miejsce jest obok siebie.
+All of this was alive once.|To wszystko kiedyś żyło.
+Spare parts. What was taken apart can be put together.|Części. Co ktoś rozebrał, da się złożyć.
+A pair, like salt and pepper.|Para, jak sól i pieprz.
+Both make light. Only one of them came with a warranty.|Obie świecą. Tylko jedna miała gwarancję.
+Two halves of the same look.|Dwie połówki tego samego spojrzenia.
+Have done their part|Zrobiły swoje
+new|nowe
+Move the mouse: turn   Wheel: closer|Ruch myszy: obrót   Kółko: bliżej
+Right stick: turn   Left stick: closer|Prawa gałka: obrót   Lewa gałka: bliżej
+Right button (hold)|Prawy przycisk (przytrzymaj)
+X (hold)|X (przytrzymaj)
+Square (hold)|Kwadrat (przytrzymaj)
+In the bag: look at a thing from close by|W ekwipunku: obejrzyj rzecz z bliska
+Hold the right button on a thing to look at it from close by|Przytrzymaj prawy przycisk na rzeczy, żeby obejrzeć ją z bliska
+Hold X on a thing to look at it from close by|Przytrzymaj X na rzeczy, żeby obejrzeć ją z bliska
+Whoever speaks is shown in a corner beside the words, blinks and moves the lips. Off: only the words are there.|Kto mówi, jest pokazany w rogu obok słów, mruga i porusza ustami. Wyłączone: widać same napisy.
+Thrust|Ciąg
+Land upright and slowly on a flat place. ×2 and ×4 give more points.|Ląduj prosto i powoli na płaskim miejscu. ×2 i ×4 dają więcej punktów.
+The stick turns, %s pushes, %s ends the game.|Gałka obraca, %s daje ciąg, %s kończy grę.
+Keys: left and right turn, up pushes, Esc ends the game.|Klawisze: lewo i prawo obracają, góra daje ciąg, Esc kończy grę.
+Mouse: the lander leans towards the pointer, the button pushes.|Mysz: lądownik pochyla się w stronę kursora, przycisk daje ciąg.
+Fuller music|Pełniejsza muzyka
+The music of 1995 is mostly made of very low notes. Their octaves are added, so that it is heard on every loudspeaker.|Muzyka z 1995 roku to głównie bardzo niskie dźwięki. Dochodzą ich oktawy, więc słychać ją na każdych głośnikach.
+Music for silent places|Muzyka w cichych miejscach
+Something quiet plays where the game of 1995 has no music.|Gra coś spokojnego tam, gdzie w wersji z 1995 roku jest cisza.
+Loading|Wczytywanie
+Sharpness|Wyostrzenie obrazu
+Sharpens the whole picture: places, people and movies. 0% leaves it as it was painted. Not for the pixel art style.|Wyostrza cały obraz: miejsca, postacie i filmy. Przy 0% obraz zostaje taki, jak został namalowany. Nie dotyczy pixelartu.
+HD: fine and in full colour. Pixel art: big pixels and a small palette. Original: the untouched picture from 1995.|HD: dokładny obraz w pełnym kolorze. Pixelart: duże piksele i mała paleta. Oryginał: nietknięty obraz z 1995 roku.
+New versions|Nowe wersje
+Asks the page of this project on GitHub when the game starts. Nothing about you is sent. Only the files that differ are fetched.|Przy starcie gra pyta stronę projektu na GitHubie. Nie wysyła niczego o Tobie. Pobiera tylko te pliki, które się różnią.
+Do not look|Nie sprawdzaj
+Tell me|Powiadom mnie
+Fetch them by itself|Pobieraj same
+New version|Nowa wersja
+Install|Zainstaluj
+What is new|Co nowego
+Fetch it|Pobierz
+%d MB have to be fetched. Only the files that differ are replaced, saved games and settings stay.|Do pobrania: %d MB. Podmienione zostaną tylko zmienione pliki, zapisy gry i ustawienia zostają.
+%d%% of %d MB are here. You can play in the meantime.|Pobrano %d%% z %d MB. Możesz w tym czasie grać.
+Everything is here. It is put in place when the game starts the next time.|Wszystko pobrane. Nowa wersja zainstaluje się przy następnym uruchomieniu gry.
+Start again now|Uruchom ponownie teraz
+It could not be fetched. Your game is as it was.|Nie udało się pobrać. Twoja gra jest taka jak była.
+Try again|Spróbuj ponownie
+This one is too different for a small update. Please fetch the whole package: github.com/slipciok85/dig-remaster|Zmian jest za dużo na małą aktualizację. Pobierz całą paczkę: github.com/slipciok85/dig-remaster

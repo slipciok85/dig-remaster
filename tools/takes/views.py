@@ -1,0 +1,3 @@
+"films in which one of the three is seen from another side than the name says; and films with fewer than three people in them"
+VIEWS={'brink_slant44.2':'side','brink_back8.0':'slant','low_slant25.1':'front','low_slant28.1':'side','low_slant30.1':'front','low_slant30.2':'back','low_slant31.1':'front','low_slant32.1':'back','low_front29.1':'slant','low_front29.2':'front','low_slant35.1':'back','brink_slant10.2':'back','low_slant36.2':'front','low_slant37.2':'back','low_back42.0':'behind'}
+COUNT={'act_brink_slant57':2,'act_brink_slant56':2,'act_low_slant53':2,'act_mag_slant53':2,'act_mag_slant45':2,'act_low_back45':2,'act_low_side27':1,'act_low_slant27':1,'act_low_back42':2}

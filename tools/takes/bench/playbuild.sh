@@ -1,0 +1,3 @@
+#!/bin/bash
+# the player with the objects of the last build of the game
+cd /home/claude/src/b-linux && O=backends/graphics/opengl && g++ -std=c++11 -O2 -Wall -Wno-unused -DHAVE_CONFIG_H -DRELEASE_BUILD -DSDL_BACKEND -DUSE_SDL2 -DPOSIX -DHAS_POSIX_SPAWN -DHAS_FSEEKO_OFFT_64 -DREMASTER_TEST -DDATA_PATH=\"x\" -DPLUGIN_DIRECTORY=\"x\" -I. -I../scummvm -I../scummvm/engines -I/usr/include/SDL2 -D_REENTRANT -I/home/claude/src/dep-lin/include /home/claude/work/drawn/engine/play.cpp $O/remaster_takes.o $O/remaster_walker.o $O/remaster_actor.o $O/remaster_crew.o -Wl,--start-group common/libcommon.a -Wl,--end-group -o /home/claude/work/drawn/engine/play /home/claude/src/dep-lin/lib/libdav1d.a -lpthread -ldl -lz -Wl,--unresolved-symbols=ignore-all 2>&1

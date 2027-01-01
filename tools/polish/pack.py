@@ -16,6 +16,7 @@ for k,v in en.items():
     if k.startswith('CREDITS'): t=H.get(s)
     else: t=T.get(ix.get(s,-1))
     if t and t!=s: out.append(f'={k}\t'+re.sub(r'%\d%','%___',t))
+out.append('=SYSTEM.007\t%___: %___') # the names of things have no cases
 d=open('/home/claude/work/game/video/digtxt.trs','rb').read().decode('latin1').replace('\r',''); M=dict((int(a),b) for a,b in (l.rstrip('\n').split('|',1) for l in open('mv.txt',encoding='utf8'))); n=0
 for m in re.finditer(r'#define \w+ (\d+)\n(.*?)(?=\n\n|\Z)',d,re.S):
     i=int(m[1]); s=m[2]; code=re.match(r'(\^[fc]\d+)*',s)[0]
