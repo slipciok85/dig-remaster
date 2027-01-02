@@ -29,29 +29,55 @@ def plate(p,v,n):
         for y in range(112,200): x=int(f(bl)(y)-3); o[y,:x]=n[y,:x]; o[y,x:312]=a[y,x:312]; x=int(f(br)(y)+4); o[y,x:]=n[y,x:]; o[y,312:x]=b[y,312:x]
         for y in range(183,240): o[y]=o[182]
         k=toned(key(p,4),tone_of[p,4]); m=poly([(262,148),(262,109),(274,98),(283,97),(283,92),(286,90),(288,74),(294,70.5),(306,70.5),(312,74),(314,90),(317,92),(317,97),(325,98),(338,109),(338,148)],.5); top=cv2.warpAffine(k*m[...,None],np.float32([[1,0,12],[0,1,0]]),(W,H)); return o # box and lamp are always hidden behind his helmet
+    ink=np.float32((27,27,31,255))
+    def vline(o,x,y0,y1,w=1.9): # a line of ink with soft edges
+        for X in range(int(x-w)-1,int(x+w)+2): k=float(np.clip(min(X+.5,x+w/2)-max(X-.5,x-w/2),0,1)); o[y0:y1,X]=o[y0:y1,X]*(1-k)+ink*k
     if v==1:
-        E=np.array([(343,73),(351,76.7),(362,85),(373.3,97),(382.6,111.9),(388,126.7),(388.5,141.5),(385,154.4),(379.5,164.5),(375.5,170),(388,176.5),(399.3,182.2),(414,191.5),(423.3,204.4),(429,219.3),(435.6,236),(439.3,249),(440,258),(441.9,269.3),(440,284),(432.6,299),(428.9,306.3),(428,311)],float); b=lambda y:float(np.interp(y,E[:,1],E[:,0]))
-        o=extend(n,b,330,74,311,away=2.6); q=extend(n,lambda y:b(y)+3.2,330,74,311,away=2.6); o[74:160]=q[74:160]; side=np.median(q[116:156,370:380].reshape(-1,4),0); z=np.arange(W)[None,:,None]; mid_=np.stack([np.full(W,b(y)+6.0) for y in range(112,160)])[...,None]; o[112:160]=np.where(z<mid_,side,o[112:160])
-        ink=np.float32((26,27,32,255)); back=np.float32((60,65,75,255))
-        o[74:,:337]=0
-        for y in range(60,102): o[y,:int(b(y)+6) if y>74 else 360]=0
-        for y in range(160,311): # between the two upright boxes, behind his back
-            o[y,337:395]=back
-            o[y,337:345]=(46,49,58,255); o[y,336:339]=ink; o[y,386:394]=(74,80,91,255)
-            if y>182: o[y,394:397]=ink
-        o[137:183,393:396]=ink; o[441:]=0; o[311:441,:362]=0
-        o[60:102]=0; l2=toned(key(p,2),tone_of[p,2]); lm=poly([(355,121),(355,112),(357.5,109),(359,97),(362,90),(368,86),(381,86),(387,90),(390,97),(391.5,109),(394,112),(394,121)],.4); o=over(o,cv2.warpAffine(l2*lm[...,None],np.float32([[1,0,16.5],[0,1,-17.6]]),(W,H)).clip(0,255)); o[104:160,336:339]=ink; o[159:162,337:390]=ink
-        for y in range(100,112): # the bevel of its far corner
-            z=339+max(0,(111-y)); o[y,330:z]=0; o[y,z:z+2]=ink if o[y,z+4,3]>200 else o[y,z:z+2]
+        E=np.array([(343,73),(351,76.7),(362,85),(373.3,97),(382.6,111.9),(388,126.7),(388.5,141.5),(385,154.4),(379.5,164.5),(375.5,170),(388,176.5),(399.3,182.2),(414,191.5),(423.3,204.4),(429,219.3),(435.6,236),(439.3,249),(440,258),(441.9,269.3),(440,284),(432.6,299),(428.9,306.3),(428.9,312)]); b=lambda y:float(np.interp(y,E[:,1],E[:,0]))
+        o=n.copy(); dark=np.float32((62,65,75,255)); X=np.arange(W)
+        # the left face of the middle box, whole, in the grey that is seen of it beside his helmet; where it ends and the light face begins is as the sheet has it
+        side=np.float32((164,170,182,255)); top=np.median(n[104:107,393:402].reshape(-1,4),0)
+        for y in range(101,162): u=np.clip((y-108)/3.5,0,1); o[y,330:392]=top*(1-u)*.5+side*(.5+.5*u) if u<1 else side; o[y,392]=(side+o[y,394])/2 if y<136 else side; o[y,393]=o[y,394] if y<136 else o[y,393]
+        for y in range(101,136): # nothing of the helmet is left at the edge of the light face
+            for x in (394,395,396):
+                if o[y,x,:3].mean()<o[y,398,:3].mean()-22: o[y,x]=o[y,398]
+        o[162:311,330:393]=dark
+        for y in range(136,311):
+            r=n[150:156,393:398].mean(0) if y>150 else n[max(y,146),393:398]
+            r1=r if r.ndim==1 else r[-1]; o[y,393:398]=n[y,393:398] if y<150 else np.stack([ink*.9+r1*.1,ink*.25+r1*.75,r1,r1,r1])
+        for y in range(178,311): # the side box behind his shoulder: its own grey, and no line of him
+            x1=int(b(y)+5.5)
+            if x1>398: c=n[y,min(x1+1,443):min(x1+1,443)+4].mean(0); o[y,398:x1]=c
+        o[178:311,398:445]=np.where((np.arange(398,445)[None,:,None]<np.array([int(b(y)+5.5) for y in range(178,311)])[:,None,None]),cv2.GaussianBlur(o[178:311,398:445],(1,31),sigmaX=1,sigmaY=6),o[178:311,398:445])
+        o[160:162,350:393]=ink; o[:,:349]=0; o[101:311,349]=0; vline(o,349.9,108,311)
+        for y in range(100,110): z=350+(109-y); o[y,:z]=0; o[y,z:z+2]=ink
+        o[:101]=0; o[100:102,359:406]=ink; l2=toned(key(p,2),tone_of[p,2]); lm=poly([(357.6,121),(357.6,112),(358.2,109),(359.4,97),(362,90),(368,86),(381,86),(387,90),(390,97),(391.5,109),(394,112),(394,118.6),(357.6,118.6)],.4); o=over(o,cv2.warpAffine(l2*lm[...,None],np.float32([[1,0,16.5],[0,1,-17.3]]),(W,H)).clip(0,255)); o[441:]=0; o[311:441,:362]=0
         return o
     if v==2:
-        b=lambda y:float(np.interp(y,*EDGE_)); o=extend(n,b,330,109,153,away=2.5); 
-        for y in range(60,109): o[y,:int(b(y)+2.5)]=0
-        o[152:346,356:358]=(26,27,32,255); o[:117,:354]=0; side=np.median(o[124:150,338:350].reshape(-1,4),0); z=np.arange(W)[None,:,None]; mm=np.stack([np.full(W,b(y)+3.5) for y in range(119,152)])[...,None]; o[119:152]=np.where(z<mm,side,o[119:152]); o[117:119,330:358]=(26,27,32,255); o[151:153,330:358]=(26,27,32,255); o[153:322,330:356]=(56,61,71,255); o[153:322,338:346]=(70,76,87,255); o[153:322,330:333]=(26,27,32,255); o[320:323,330:356]=(26,27,32,255); o[117:153,330:332]=(26,27,32,255); o[:,:330]=0; return o
+        b=lambda y:float(np.interp(y,*EDGE_)); o=extend(n,b,330,118,153,away=2.5)
+        for y in range(60,118): o[y,:int(b(y)+2.5) if y>95 else 354]=0
+        side=np.median(n[122:148,356:361].reshape(-1,4),0)
+        for y in range(118,152): x1=int(b(y)+2.5); X=np.arange(330,x1); k=np.clip((X-(x1-5))/5,0,1)[:,None]; o[y,330:x1]=side*(1-k)+o[y,330:x1]*k
+        o[:,:346]=0; face=np.stack([np.median(n[168:182,x],0) for x in range(346,360)])
+        for y in range(183,318): o[y,346:360]=face
+        for y in range(152,183): o[y,346:360]=n[y,346:360]
+        o[117:119,346:358]=ink; o[150:152,346:358]=ink; vline(o,346.4,118,318); o[318:346,:352]=0
+        return o
 def side_step(p,v): return int(round(float(F[3,v][0,2]-F[p,v][0,2]))) if v<4 else 0
 tone_of={}
+NEWER=Takes('/dev/shm/t/takes_24.dat')
+GLASS={0:(-2,34,60,46),1:(-22,23,46,48),2:(-10,13,40,48)}
+def newer(p,v,C,A,t):
+    "the clear heads that were drawn since then, where they differ"
+    if v not in GLASS: return C,A
+    c2,a2=NEWER.draw(NEWER.T[t['id']]); dx,dy,rx,ry=GLASS[v]; C=C.copy(); A=A.copy(); k=0; Y,X=np.mgrid[0:t['h'],0:t['w']].astype(np.float32)
+    for i in range(len(C)):
+        J=t['J'][i][10]*(NEWER.kx,NEWER.ky); x=J[0]-t['x0']; y=J[1]-t['y0']; s_=(i,slice(max(0,int(y)-34),int(y)+34),slice(max(0,int(x)-34),int(x)+20))
+        if np.abs(C[s_].astype(np.float32)-c2[s_].astype(np.float32)).mean()<6: continue
+        m=np.clip((1-np.sqrt(((X-x-dx)/rx)**2+((Y-y-dy)/ry)**2))*9,0,1)[...,None]; C[i]=(C[i]*(1-m)+c2[i]*m).round().astype(np.uint8); A[i]=(A[i]*(1-m[...,0])+a2[i]*m[...,0]).round().astype(np.uint8); k+=1
+    print('newer heads',p,v,k,flush=True); return C,A
 def film(p,v):
-    t=s.find(p,0,v)[0]; C,A=s.draw(t); d=side_step(p,v); O=[prem(q[...,:3],q[...,3]) for q in (place(C[i],A[i],t,ox=300+d) for i in range(len(C)))]
+    t=s.find(p,0,v)[0]; C,A=newer(p,v,*s.draw(t),t); d=side_step(p,v); O=[prem(q[...,:3],q[...,3]) for q in (place(C[i],A[i],t,ox=300+d) for i in range(len(C)))]
     for u in {v,2,4}:
         if (p,u) not in tone_of: tu=s.find(p,0,u)[0]; cu,au=s.draw(tu,0,1); qu=place(cu[0],au[0],tu); tone_of[p,u]=tone(p,u,key(p,u),prem(qu[...,:3],qu[...,3]))
     return O,cv2.warpAffine(toned(key(p,v),tone_of[p,v]),np.float32([[1,0,d],[0,1,0]]),(W,H))
@@ -137,10 +163,48 @@ def compose(p,v,O,n,M,R,pick=None):
         elif v==2:
             c=grow(R['r'][i],ORI[2,'r']); s1=pt(Mi,[(353,153),(356.3,156),(356.3,400)]); off=cut(np.vstack([c,s1,[(W,s1[-1,1]),(W,0),(c[0,0],0)]])); k=warp(pl,Mi); out.append(behind(o,off,k))
         elif v==3:
-            c=grow(R['r'][i],ORI[3,'r']); gone=cut(np.vstack([c,pt(Mi,[(343,137),(352,150)]),[(W,c[-1,1]+40),(W,0),(c[0,0]+14,0),(c[0,0]+14,c[0,1]-3)]])); gone=trim(gone,62,140); off0=warp(((X_>413)&(Y_<396)|(X_>347)&(Y_<146)).astype(np.float32),Mi); q=o*(1-np.maximum(gone,off0))[...,None]; out.append(over(q,warp(n*poly(P3,.5)[...,None],Mi).clip(0,255)))
+            Mi_=np.array(Mi,np.float64); N=Mi_; h=cv2.warpAffine(o,N.astype(np.float32),(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP).clip(0,255) # where the old box stood before the helmet its white goes on
+            f=h.copy(); col=h[96:143,304:309].mean(1); col[:,3]=255; f[96:143,309:]=col[:,None]; zone=np.clip((X_-309)/3,0,1)*np.clip((Y_-95.5)/2,0,1)*np.clip((143-Y_)/2,0,1)*(X_<349); back=cv2.warpAffine(f*zone[...,None],N.astype(np.float32),(W,H),flags=cv2.INTER_LINEAR).clip(0,255); mm=cv2.warpAffine(zone.astype(np.float32),N.astype(np.float32),(W,H),flags=cv2.INTER_LINEAR).clip(0,1)[...,None]
+            ce,th,r_=edge3(o,rigid(R['r'][0],R['r'][i]),Mi_,R['r'][0]); o=o*(1-mm)+back; o,cp=round_(o,ce,th,r_); 
+            if p==3 and 62<=i<=140: # a light knob in the shade, of this film only
+                ys_=np.arange(122,144); cc=o[ys_,296:301].mean(1); w_=(np.clip((X_[122:144,302:336]-302)/3,0,1)*(np.hypot(X_-ce[0],Y_-ce[1])<np.interp(np.arctan2(Y_-ce[1],X_-ce[0]),th,r_)-1)[122:144,302:336]*(o[122:144,302:336,3]>200)*(o[122:144,302:336,:3].mean(2)>140))[...,None]; o[122:144,302:336]=o[122:144,302:336]*(1-w_)+cc[:,None]*w_
+            cp=pt(cv2.invertAffineTransform(Mi_),cp)
+            c=pt(Mi_,cp); gone=cut(np.vstack([c,pt(Mi,[(352,152)]),[(W,c[-1,1]+40),(W,0),(c[0,0]+14,0),(c[0,0]+14,c[0,1]-3)]])); off0=warp(((X_>413)&(Y_<396)|(X_>347)&(Y_<146)).astype(np.float32),Mi); q=o*(1-np.maximum(gone,off0))[...,None]; out.append(over(q,warp(n*poly(P3,.5)[...,None],Mi).clip(0,255)))
         else: raise SystemExit
     return out
 X_,Y_=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32))
+TH=np.radians(np.arange(-78,31,1.5))
+def edge3(o,K,M,c0):
+    "how far from its middle the white of the helmet reaches, in every direction to the right; where the old box hid it, as round as it is beside it"
+    ce=pt(K,[(288,120)])[0]; cd=CT.dense(CT.smooth(CT.dense(np.array([tuple(q) for q in c0 if q[1]<100]+[(345.5,105.5),(350,116),(352,128),(351,140),(347,154)],float)),3)); rot=np.arctan2(K[1,0],K[0,0]); v=cd-np.array([288,120.]); a=np.arctan2(v[:,1],v[:,0]); re=np.interp(TH-rot,a,np.hypot(v[:,0],v[:,1]))-1.0
+    al=o[...,3]; c=o[...,:3]*255/np.maximum(al,1)[...,None]; lu=c.mean(2); white=((al>190)&(lu>158)&(np.ptp(c,2)<44)).astype(np.float32); I=cv2.invertAffineTransform(np.array(M,np.float64)); rr=np.arange(40,112,.5); PX=ce[0]+np.cos(TH)[:,None]*rr; PY=ce[1]+np.sin(TH)[:,None]*rr; w=cv2.remap(white,PX.astype(np.float32),PY.astype(np.float32),cv2.INTER_LINEAR); qx=I[0,0]*PX+I[0,1]*PY+I[0,2]; qy=I[1,0]*PX+I[1,1]*PY+I[1,2]; hid=((qx>313)&(qy>97)|(qy>134)&(qx>281)); d=np.full(len(TH),np.nan)
+    for k in range(len(TH)):
+        ok=(rr>re[k]-9)&(rr<re[k]+9); z=np.nonzero(ok&(w[k]<.5))[0]
+        if not len(z): continue
+        z=z[0]
+        if hid[k,:z+4].any() or rr[z]<=re[k]-8.6: continue
+        d[k]=rr[z]-.25-re[k]
+    good=np.isfinite(d)
+    if good.sum()<8: d=np.zeros(len(TH))
+    else:
+        x=np.arange(len(TH)); p=np.polyfit(x[good],d[good],2); g=good&(np.abs(np.polyval(p,x)-d)<2.2); g=g if g.sum()>7 else good; last=x[g].max(); d=np.interp(x,x[g],d[g]); d=np.where(x>last,d[last]*np.clip(1-(x-last)/22.,0,1),d); d=cv2.GaussianBlur(cv2.medianBlur(d.astype(np.float32)[:,None],5),(1,9),sigmaX=1,sigmaY=2)[:,0]
+    return ce,TH,re+d
+def round_(o,ce,th,r_):
+    "nothing hangs on its edge, and nothing dark lies just inside"
+    dx,dy=X_-ce[0],Y_-ce[1]; rad=np.hypot(dx,dy); ang=np.arctan2(dy,dx); lim=np.interp(ang,th,r_); use=np.clip((ang-np.radians(-66))/.12,0,1)*np.clip((np.radians(17)-ang)/.1,0,1)*(rad>30); out_=np.clip(rad-lim-1.3,0,1)*use*(rad<lim+30); q=o*(1-out_)[...,None]
+    al=np.maximum(q[...,3:],1); lu=(q[...,:3]*255/al).mean(2); inner=np.stack([ce[0]+dx/np.maximum(rad,1)*(lim-30),ce[1]+dy/np.maximum(rad,1)*(lim-30)]).astype(np.float32); s_=cv2.remap(q,inner[0],inner[1],cv2.INTER_LINEAR); bad=((rad<lim+.3)&(rad>lim-27)&(use>.5)&((lu<136)|(q[...,3]<215))).astype(np.uint8); bad=cv2.GaussianBlur(cv2.dilate(bad,np.ones((5,5),np.uint8)).astype(np.float32),(0,0),.8)*(use>.3)*np.clip(lim+.6-rad,0,1); q=q*(1-bad[...,None])+s_*bad[...,None]
+    k=np.radians(-64)<th; k&=th<np.radians(16); L=np.stack([ce[0]+np.cos(th[k])*(r_[k]+.7),ce[1]+np.sin(th[k])*(r_[k]+.7)],1); ln=np.zeros((H*4,W*4),np.uint8); cv2.polylines(ln,[np.round((L+.5)*4*16).astype(np.int32)],False,255,7,cv2.LINE_AA,4); ln=cv2.resize(ln,(W,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255; ln=ln*np.clip(use*1.5,0,1); q=q*(1-ln[...,None])+np.float32((27,27,31,255))*ln[...,None]; return q.clip(0,255),L
+HELM={}
+def helm(p,O,c0):
+    "the back of his helmet half from behind, whole: as in the first drawing, and behind the box as round as it is beside it. And where it is used"
+    if p in HELM: return HELM[p]
+    o=O[0]; cd=CT.dense(np.array([tuple(q) for q in c0 if q[1]<100]+[(345.5,105.5),(350,116),(352,128),(351,140),(348,152)],float)); cd=CT.dense(CT.smooth(cd,3)); f=o.copy(); col=o[96:153,306:310].mean(1); col=cv2.GaussianBlur(col[:,None].astype(np.float32),(1,3),sigmaX=1,sigmaY=1)[:,0]; col[:,3]=255
+    for y,c_ in zip(range(96,153),col): f[y,311:]=c_ if y<141 else col[44]
+    inside=cut(np.vstack([cd,[(200,cd[-1,1]),(200,cd[0,1])]]),.5); ln=np.zeros((H*4,W*4),np.uint8); cv2.polylines(ln,[np.round((cd[cd[:,1]>90]+.5)*4*16).astype(np.int32)],False,255,7,cv2.LINE_AA,4); ln=cv2.resize(ln,(W,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255; inside=np.where(Y_<cd[0,1]+1,(o[...,3]/255),inside); f=f*(1-ln[...,None])+np.float32((27,27,31,255))*ln[...,None]; f=f*np.maximum(inside,ln)[...,None]
+    m=np.where(Y_<98,np.clip((X_-312)/8,0,1),np.clip((X_-308.5)/3,0,1))*np.clip((139-Y_)/3,0,1)*(X_<392)*(Y_>58); HELM[p]=(f.clip(0,255),m.astype(np.float32),np.maximum(inside,ln).astype(np.float32),cd); return HELM[p]
+def rigid(a,b):
+    "how the outline a lies in b: turned and moved, nothing else"
+    a,b=np.array(a,float),np.array(b,float); ma,mb=a.mean(0),b.mean(0); u,_,vt=np.linalg.svd((a-ma).T@(b-mb)); r=(u@np.diag([1,np.sign(np.linalg.det(u@vt))])@vt).T; return np.c_[r,mb-r@ma]
 def grow(P,sg,by=1.3): return P+CT.normals(P,sg)*by
 def behind(o,off,k): k=k.clip(0,255); q=o*(1-off)[...,None]; return q+k*(1-q[...,3:]/255)
 def trim(off,y0,y1,k=9):
