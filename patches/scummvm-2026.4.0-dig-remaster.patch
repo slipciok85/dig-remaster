@@ -4356,7 +4356,7 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..bf0d3dd7
+index 00000000..64a8a559
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
 @@ -0,0 +1,2511 @@
@@ -5559,7 +5559,7 @@ index 00000000..bf0d3dd7
 +				memcpy(&f.now[(y * size + x0) * 4], &eyes[(y * size + x0) * 4], (x1 - x0) * 4);
 +		}
 +		if (good && still)
-+			layMouth(fine, f.mouth, i >= 0 && (size_t)i < t.faces.size() ? t.faces[i].m : nullptr, t.w, inner, &f.now[(edge * size + edge) * 4], size);
++			layMouth(fine, f.mouth, i >= 0 && (size_t)i < t.faces.size() ? t.faces[i].mouth.m : nullptr, t.w, inner, &f.now[(edge * size + edge) * 4], size);
 +		if (good) {
 +			f.shown = shows;
 +			fresh = true;
@@ -32411,6 +32411,500 @@ index 00000000..87c0ba5c
 +} // End of namespace OpenGL
 +
 +#endif
+diff --git a/backends/graphics/opengl/remaster_mouth.cpp b/backends/graphics/opengl/remaster_mouth.cpp
+new file mode 100644
+index 00000000..e5a94a9f
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_mouth.cpp
+@@ -0,0 +1,370 @@
++/* Dig Remaster - the mouths of the people.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include "backends/graphics/opengl/remaster_mouth.h"
++
++namespace OpenGL {
++
++namespace {
++inline float clip(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
++inline float ease(float t) { t = clip(t, 0, 1); return t * t * (3 - 2 * t); }
++inline float mix(float a, float b, float t) { return a + (b - a) * t; }
++}
++
++int RemasterMouth::of(int sound) {
++	static const uint8_t kFor[8] = { kShut, kParted, kHalf, kShut, kRound, kParted, kOpen, kParted };
++	return kFor[sound & 7];
++}
++
++int RemasterMouth::towards(int from, int to) {
++	if (from == to)
++		return to;
++	if (to == kRound)
++		return from == kShut ? kParted : from == kOpen ? kHalf : kRound;
++	if (from == kRound)
++		return to == kOpen ? kHalf : to == kShut ? kParted : to;
++	return from < to ? from + 1 : from - 1;
++}
++
++int RemasterMouth::Speaker::next(int want, uint32_t now) {
++	if (now - last > 700) {
++		mouth = to = kShut;
++		since = held = now - 1000;
++	}
++	last = now;
++	if (want != to && now - held >= 85) {
++		to = want;
++		held = now;
++	}
++	if (mouth != to && now - since >= 42) {
++		mouth = towards(mouth, to);
++		since = now;
++	}
++	return mouth;
++}
++
++struct RemasterMouth::Way {
++	const float *m;
++	float det, i0, i1, i3, i4;
++	int x0, y0;
++	Way(const float *m_, int x, int y) : m(m_), x0(x), y0(y) {
++		det = m[0] * m[4] - m[1] * m[3];
++		const float d = fabsf(det) < 0.01f ? 1 : det;
++		i0 = m[4] / d;
++		i1 = -m[1] / d;
++		i3 = -m[3] / d;
++		i4 = m[0] / d;
++	}
++	P2 place(P2 p) const { const float u = p.x - m[2], v = p.y - m[5]; return P2{ u * i0 + v * i1 - x0, u * i3 + v * i4 - y0 }; }
++	P2 face(float X, float Y) const { X += x0; Y += y0; return P2{ m[0] * X + m[1] * Y + m[2], m[3] * X + m[4] * Y + m[5] }; }
++};
++
++struct RemasterMouth::Skin {
++	const P2 *where;
++	const float (*meant)[3];
++	float tone[6][3], good[6];
++	bool any;
++	/** @p px gives the four bytes of a pixel of the drawing, or null. */
++	template<class Pixel>
++	Skin(const P2 *places, const float (*tones)[3], const Way &way, Pixel px) : where(places), meant(tones), any(false) {
++		float light[6], sorted[6];
++		int count = 0;
++		for (int k = 0; k < 6; k++) {
++			good[k] = 0;
++			if (!meant[k][0])
++				continue;
++			const P2 c = way.place(where[k]);
++			float sum[4] = { 0, 0, 0, 0 };
++			int n = 0;
++			for (int v = -2; v <= 2; v++)
++				for (int u = -2; u <= 2; u++)
++					if (px((int)floorf(c.x + 0.5f) + u, (int)floorf(c.y + 0.5f) + v, sum))
++						n++;
++			if (!n || sum[3] / n < 250)
++				continue;
++			for (int z = 0; z < 3; z++)
++				tone[k][z] = sum[z] / n;
++			light[k] = tone[k][0] * 0.3f + tone[k][1] * 0.55f + tone[k][2] * 0.15f;
++			good[k] = 1;
++			sorted[count++] = light[k];
++		}
++		for (int i = 1; i < count; i++)
++			for (int k = i; k > 0 && sorted[k] < sorted[k - 1]; k--)
++				std::swap(sorted[k], sorted[k - 1]);
++		for (int k = 0; k < 6; k++) // a line, hair or a hand lies there
++			if (good[k] && fabsf(light[k] - sorted[count / 2]) > 15)
++				good[k] = 0;
++		any = count > 0;
++	}
++	void at(P2 p, float *c, float *gain) const {
++		float all = 1e-9f, a[3] = { 0, 0, 0 }, o[3] = { 0, 0, 0 };
++		for (int k = 0; k < 6; k++) {
++			if (!good[k])
++				continue;
++			const float dx = p.x - where[k].x, dy = p.y - where[k].y, q = 1 / (dx * dx + dy * dy + 12);
++			all += q;
++			for (int z = 0; z < 3; z++) {
++				a[z] += tone[k][z] * q;
++				o[z] += meant[k][z] * q;
++			}
++		}
++		for (int z = 0; z < 3; z++) {
++			c[z] = a[z] / all;
++			gain[z] = clip(a[z] / std::max(o[z], 1e-9f), 0.5f, 1.8f);
++		}
++	}
++};
++
++/** Between its pixels. */
++bool RemasterMouth::at(const Picture &p, P2 q, float *o) {
++	const float u = (q.x - p.x + 0.5f) * 2 - 0.5f, v = (q.y - p.y + 0.5f) * 2 - 0.5f;
++	if (u < 0 || v < 0 || u >= p.w - 1 || v >= p.h - 1)
++		return false;
++	const int iu = (int)u, iv = (int)v;
++	const float fu = u - iu, fv = v - iv;
++	const uint8_t *const a = &p.px[(iv * p.w + iu) * 5], *const c = a + p.w * 5;
++	for (int n = 0; n < 5; n++)
++		o[n] = (a[n] * (1 - fu) + a[n + 5] * fu) * (1 - fv) + (c[n] * (1 - fu) + c[n + 5] * fu) * fv;
++	return true;
++}
++
++void RemasterMouth::look(int person, int sight, int eye, const float *m, float share, float more, int lids, int x0, int y0, int w, int h, uint8_t *px) const {
++	if (!_good || person < 0 || person >= kPeople || sight < 0 || sight >= kSights || lids < 0 || lids >= kLids)
++		return;
++	const Eye &f = _face[person][sight].eye[eye & 1];
++	const Picture &p = f.lids[lids];
++	const Way way(m, x0, y0);
++	if (!p.w || fabsf(way.det) < 0.2f)
++		return;
++	const Skin skin(f.skin, f.tone, way, [&](int x, int y, float *sum) {
++		if (x < 0 || y < 0 || x >= w || y >= h)
++			return false;
++		for (int z = 0; z < 4; z++)
++			sum[z] += px[(y * w + x) * 4 + z];
++		return true;
++	});
++	if (!skin.any)
++		share = 0;
++	float l = 1e9f, r = -1e9f, t = 1e9f, b = -1e9f;
++	for (int k = 0; k < 4; k++) {
++		const P2 q = way.place(P2{ p.x + (k & 1 ? p.w * 0.5f : 0), p.y + (k & 2 ? p.h * 0.5f : 0) });
++		l = std::min(l, q.x);
++		r = std::max(r, q.x);
++		t = std::min(t, q.y);
++		b = std::max(b, q.y);
++	}
++	for (int y = std::max(0, (int)floorf(t)); y < std::min(h, (int)ceilf(b) + 1); y++)
++		for (int x = std::max(0, (int)floorf(l)); x < std::min(w, (int)ceilf(r) + 1); x++) {
++			float sum[4] = { 0, 0, 0, 0 };
++			for (int n = 0; n < 4; n++) { // each pixel is the middle of four places of the picture
++				float c[5];
++				if (!at(p, way.face(x + (n & 1 ? 0.25f : -0.25f), y + (n & 2 ? 0.25f : -0.25f)), c))
++					continue;
++				const float part = mix(c[4], c[3], more) / 1020;
++				for (int z = 0; z < 3; z++)
++					sum[z] += c[z] * part;
++				sum[3] += part;
++			}
++			if (sum[3] <= 0.004f)
++				continue;
++			uint8_t *const o = px + (y * w + x) * 4;
++			if (share < 1 && person % 3 != 1 && o[2] > o[0]) { // what is left of the film: only Brink has blue eyes
++				const float l = o[0] * 0.3f + o[1] * 0.55f + o[2] * 0.15f, k = sum[3] * clip((o[2] - o[0]) / 12.0f, 0, 1);
++				static const float kBrown[3] = { 1.07f, 0.98f, 0.9f };
++				for (int z = 0; z < 3; z++)
++					o[z] = (uint8_t)(clip(mix(o[z], l * kBrown[z], k), 0, o[3]) + 0.5f);
++			}
++			if (share <= 0)
++				continue;
++			for (float &v : sum)
++				v *= share;
++			float own[3], gain[3];
++			skin.at(way.face((float)x, (float)y), own, gain);
++			const float a = o[3]; // never beyond himself
++			for (int z = 0; z < 3; z++)
++				o[z] = (uint8_t)(clip(o[z] * (1 - sum[3]) + sum[z] * gain[z] * a / 255, 0, a) + 0.5f);
++		}
++}
++
++void RemasterMouth::paint(int person, int sight, const float *m, float share, float more, float gone, int mouth, int x0, int y0, int w, int h, uint8_t *px) const {
++	if (!_good || person < 0 || person >= kPeople || sight < 0 || sight >= kSights || mouth < 0 || mouth >= kStates || share <= 0)
++		return;
++	const Face &f = _face[person][sight];
++	const Way way(m, x0, y0);
++	if (fabsf(way.det) < 0.2f)
++		return;
++	auto place = [&](P2 p) { return way.place(p); };
++	auto face = [&](float X, float Y) { return way.face(X, Y); };
++	auto line = [&](float x) { // his mouth at that place
++		const float u = clip((x - f.line[0].x) / (f.line[3].x - f.line[0].x), 0, 1) * 3;
++		const int i = std::min(2, (int)u);
++		return mix(f.line[i].y, f.line[i + 1].y, u - i);
++	};
++
++	// ---- The place where anything changes
++	float fx0 = 1e9f, fx1 = -1e9f, fy0 = 1e9f, fy1 = -1e9f;
++	for (const Picture &p : f.picture) {
++		fx0 = std::min(fx0, (float)p.x);
++		fx1 = std::max(fx1, p.x + p.w * 0.5f);
++		fy0 = std::min(fy0, (float)p.y);
++		fy1 = std::max(fy1, p.y + p.h * 0.5f);
++	}
++	const bool jaws = gone > 0.3f;
++	if (sight == 2)
++		fx0 -= 8;
++	if (more > 0) {
++		fx0 -= 4;
++		fx1 += 4;
++		fy0 -= 2;
++		fy1 += 4;
++	}
++	if (jaws) {
++		for (const P2 &c : f.chin) {
++			fx0 = std::min(fx0, c.x - 6);
++			fx1 = std::max(fx1, c.x + 2);
++			fy1 = std::max(fy1, c.y + f.neck + gone + 3);
++		}
++		fx1 = std::max(fx1, f.hinge.x);
++	}
++	float l = 1e9f, r = -1e9f, t = 1e9f, b = -1e9f;
++	for (int k = 0; k < 4; k++) {
++		const P2 q = place(P2{ k & 1 ? fx1 : fx0, k & 2 ? fy1 : fy0 });
++		l = std::min(l, q.x);
++		r = std::max(r, q.x);
++		t = std::min(t, q.y);
++		b = std::max(b, q.y);
++	}
++	const int bx0 = std::max(0, (int)floorf(l)), bx1 = std::min(w, (int)ceilf(r) + 1), by0 = std::max(0, (int)floorf(t)), by1 = std::min(h, (int)ceilf(b) + 1), bw = bx1 - bx0, bh = by1 - by0;
++	if (bw < 8 || bh < 8)
++		return;
++	static thread_local std::vector<uint8_t> was;
++	static thread_local std::vector<float> now;
++	was.resize(bw * bh * 4);
++	now.resize(bw * bh * 4);
++	for (int y = 0; y < bh; y++)
++		memcpy(&was[y * bw * 4], px + ((by0 + y) * w + bx0) * 4, bw * 4);
++	for (size_t i = 0; i < now.size(); i++)
++		now[i] = was[i];
++	auto read = [&](float X, float Y, float *c) { // between the pixels; X and Y count from the corner of the part
++		X = clip(X, 0, bw - 1.001f);
++		Y = clip(Y, 0, bh - 1.001f);
++		const int ix = (int)X, iy = (int)Y;
++		const float u = X - ix, v = Y - iy;
++		const uint8_t *const p = &was[(iy * bw + ix) * 4], *const q = p + bw * 4;
++		for (int n = 0; n < 4; n++)
++			c[n] = (p[n] * (1 - u) + p[n + 4] * u) * (1 - v) + (q[n] * (1 - u) + q[n + 4] * u) * v;
++	};
++
++	// ---- His jaw goes back to where it is while his mouth is shut: the drawings were made for that
++	if (jaws) {
++		const float xc = f.hinge.x ? f.chin[1].x : (f.chin[0].x + f.chin[5].x) / 2, cheek = (f.chin[5].x - f.chin[0].x) / 2;
++		auto jaw = [&](P2 p) {
++			const float across = f.hinge.x ? clip((f.hinge.x - p.x) / (f.hinge.x - xc), 0, 1.05f) : 1 - ease((fabsf(p.x - xc) / cheek - 0.36f) / 0.66f);
++			float from = line(p.x);
++			if (f.hinge.x && p.x > f.line[3].x)
++				from = mix(f.line[3].y, f.hinge.y, clip((p.x - f.line[3].x) / (f.hinge.x - f.line[3].x), 0, 1));
++			int i = 0;
++			while (i < 4 && p.x > f.chin[i + 1].x)
++				i++;
++			const float chin = mix(f.chin[i].y, f.chin[i + 1].y, clip((p.x - f.chin[i].x) / std::max(0.1f, f.chin[i + 1].x - f.chin[i].x), 0, 1));
++			return across * ease((p.y - from + 0.5f) / 6.5f) * (1 - ease((p.y - chin - 1.5f - gone) / f.neck));
++		};
++		for (int y = 0; y < bh; y++)
++			for (int x = 0; x < bw; x++) {
++				const P2 p = face((float)(bx0 + x), (float)(by0 + y));
++				if (p.y < f.line[0].y - 4 && p.y < f.line[3].y - 4)
++					continue;
++				const P2 s = place(P2{ p.x, p.y + gone * jaw(p) });
++				read(s.x - bx0, s.y - by0, &now[(y * bw + x) * 4]);
++			}
++		for (size_t i = 0; i < now.size(); i++)
++			was[i] = (uint8_t)(now[i] + 0.5f);
++	}
++
++	const Skin skin(f.skin, f.tone, way, [&](int X, int Y, float *sum) {
++		X -= bx0;
++		Y -= by0;
++		if (X < 0 || Y < 0 || X >= bw || Y >= bh)
++			return false;
++		for (int z = 0; z < 4; z++)
++			sum[z] += now[(Y * bw + X) * 4 + z];
++		return true;
++	});
++	if (!skin.any)
++		return;
++	auto outline = [&](float y) { // a profile, or the far cheek, at that height
++		int i = 0;
++		while (i < 7 && f.edge[i + 2].x != 0 && y > f.edge[i + 1].y)
++			i++;
++		return mix(f.edge[i].x, f.edge[i + 1].x, clip((y - f.edge[i].y) / std::max(0.1f, f.edge[i + 1].y - f.edge[i].y), 0, 1));
++	};
++
++	// ---- Skin over the mouth that was drawn, and the new one
++	const float wider = f.wider + more * 4, above = f.above + more * 1.5f, below = f.below + more * 4;
++	const float left = sight == 2 ? f.line[0].x - 0.5f : f.line[0].x - wider, right = f.line[3].x + wider, size = 1 / sqrtf(fabsf(way.det));
++	const Picture &drawn = f.picture[mouth];
++	for (int y = 0; y < bh; y++)
++		for (int x = 0; x < bw; x++) {
++			const P2 p = face((float)(bx0 + x), (float)(by0 + y));
++			float *const o = &now[(y * bw + x) * 4];
++			float own[3], gain[3];
++			bool known = false;
++			if (p.x > left && p.x < right) {
++				const float mid = (left + right) / 2, out = fabsf(p.x - mid) / ((right - left) / 2), round = sqrtf(std::max(0.0f, 1 - out * out * out * out)), by = line(p.x);
++				float k = clip(std::min(p.y - by + above * round, by + below * round - p.y) / 2.2f + 0.5f, 0, 1) * clip((sight == 2 ? right - p.x : std::min(p.x - left, right - p.x)) / 2.2f + 0.3f, 0, 1);
++				if (sight == 1 && k > 0)
++					k *= clip((p.x - outline(p.y)) * size + 0.5f, 0, 1);
++				if (k > 0) {
++					skin.at(p, own, gain);
++					known = true;
++					for (int z = 0; z < 3; z++)
++						o[z] += (own[z] - o[z]) * k;
++					o[3] += (255 - o[3]) * k;
++				}
++			}
++			// Each pixel is the middle of four places of the picture
++			float sum[5] = { 0, 0, 0, 0, 0 };
++			for (int n = 0; n < 4; n++) {
++				const P2 q = face(bx0 + x + (n & 1 ? 0.25f : -0.25f), by0 + y + (n & 2 ? 0.25f : -0.25f));
++				float c[5];
++				if (!at(drawn, q, c))
++					continue;
++				const float part = c[4] / 1020;
++				for (int z = 0; z < 3; z++)
++					sum[z] += c[z] * (1 - c[3] / 255) * part;
++				sum[3] += c[3] / 255 * part;
++				sum[4] += part;
++			}
++			if (sum[4] <= 0.002f)
++				continue;
++			if (!known)
++				skin.at(p, own, gain);
++			float there[4] = { 0, 0, 0, 0 };
++			if (sum[3] > 0.002f) { // beside a face there is what was there before, a little farther out
++				float other[4];
++				P2 q = place(P2{ outline(p.y) - 7, p.y });
++				read(q.x - bx0, q.y - by0, there);
++				q = place(P2{ outline(p.y) - 11, p.y });
++				read(q.x - bx0, q.y - by0, other);
++				if (other[3] < there[3])
++					memcpy(there, other, sizeof(there));
++			}
++			for (int z = 0; z < 3; z++)
++				o[z] = o[z] * (1 - sum[4]) + sum[z] * gain[z] + there[z] * sum[3];
++			o[3] = o[3] * (1 - sum[4]) + 255 * (sum[4] - sum[3]) + there[3] * sum[3];
++		}
++
++	for (int y = 0; y < bh; y++)
++		for (int x = 0; x < bw; x++) {
++			const float *const o = &now[(y * bw + x) * 4];
++			uint8_t *const d = px + ((by0 + y) * w + bx0 + x) * 4;
++			const float a = mix(d[3], clip(o[3], 0, 255), share);
++			for (int z = 0; z < 3; z++)
++				d[z] = (uint8_t)(clip(mix(d[z], o[z], share), 0, a) + 0.5f);
++			d[3] = (uint8_t)(a + 0.5f);
++		}
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_mouth.h b/backends/graphics/opengl/remaster_mouth.h
+new file mode 100644
+index 00000000..d5fab428
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_mouth.h
+@@ -0,0 +1,112 @@
++/* Dig Remaster - the mouths of the people.
++ * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_MOUTH_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_MOUTH_H
++
++#include <cstdint>
++#include <vector>
++
++namespace OpenGL {
++
++/** Somebody speaks and blinks. For everybody, with and without the space suit, there are five drawings of his mouth from the front, aslant and from the side, each of them
++ *  drawn into his own face, and his eyes open, half shut and shut. They are laid where his mouth and his eyes are in the drawing that is seen, in the colours of the skin there. */
++class RemasterMouth {
++public:
++	enum { kShut, kParted, kHalf, kOpen, kRound, kStates, kLids = 3, kPeople = 6, kSights = 3 };
++	/** What belongs to a sound, see Remaster::mouthNow(). */
++	static int of(int sound);
++	/** The next one on the way from @p from to @p to: nobody opens his mouth from shut to wide open at once. */
++	static int towards(int from, int to);
++	/** One mouth that speaks. What is heard is held for a moment, what lies between two positions is only passed. */
++	struct Speaker {
++		int id = -1, mouth = kShut, to = kShut;
++		uint32_t since = 0, held = 0, last = 0;
++		int next(int want, uint32_t now);
++	};
++
++	/** Reads them: @p get fills so many bytes, false at the end. */
++	template<class Get>
++	bool read(Get get) {
++		for (int i = 0; i < kPeople * kSights; i++) {
++			Face &f = _face[i / kSights][i % kSights];
++			if (!get(static_cast<Places *>(&f), sizeof(Places)))
++				return false;
++			for (Picture &p : f.picture)
++				if (!p.read(get))
++					return false;
++			for (Eye &e : f.eye) {
++				if (!get(static_cast<Around *>(&e), sizeof(Around)))
++					return false;
++				for (Picture &p : e.lids)
++					if (!p.read(get))
++						return false;
++			}
++		}
++		return _good = true;
++	}
++	bool good() const { return _good; }
++
++	/** On a drawing: RGBA multiplied by how much is covered, its corner at @p x, @p y of its own pixels. @p m leads from there to his face as he stands still, seen from
++	 *  @p sight (0 from the front, 1 aslant, 2 from the side). @p share: how much of it is seen. @p more: 0..1, he makes another face in this drawing, and more of it has to go.
++	 *  @p gone: how far his jaw is down. */
++	void paint(int person, int sight, const float *m, float share, float more, float gone, int mouth, int x, int y, int w, int h, uint8_t *px) const;
++	/** One of his eyes, 0 the left one in the picture and 1 the right one: @p lids 0 open, 1 half shut, 2 shut. What is still seen of the one in the drawing loses a blue that is not his. */
++	void look(int person, int sight, int eye, const float *m, float share, float more, int lids, int x, int y, int w, int h, uint8_t *px) const;
++
++private:
++	struct P2 { float x, y; };
++	/** Two pixels for one of the face: colours, how much of it is outside of the face (of an eye: how much gives way to it if he makes another face), and how much of the drawing gives way to it. */
++	struct Picture {
++		int x = 0, y = 0, w = 0, h = 0;
++		std::vector<uint8_t> px;
++		template<class Get>
++		bool read(Get get) {
++			int16_t at[4];
++			if (!get(at, sizeof(at)) || at[2] < 0 || at[3] < 0 || at[2] > 400 || at[3] > 400)
++				return false;
++			x = at[0];
++			y = at[1];
++			w = at[2];
++			h = at[3];
++			px.resize(w * h * 5);
++			return px.empty() || get(px.data(), px.size());
++		}
++	};
++	/** What belongs to one face seen from one side, in pixels of the face: 128 x 140, the nose at about 64, 66. Everybody looks to the left. */
++	struct Places {
++		P2 line[4];                      ///< His own shut mouth from its left corner to its right one
++		P2 chin[6];                      ///< The edge of the jaw from the left to the right
++		P2 hinge;                        ///< Where the jaw turns; x 0: it goes straight down
++		float neck;                      ///< Within so many pixels below the chin nothing moves any more
++		float wider, above, below;       ///< What of the drawing is covered with skin: beside the corners, above the line and below it
++		P2 skin[6];                      ///< Nothing but skin is seen there
++		float tone[6][3];                ///< And its colours, as the pictures were made for them. 0: that one is of no use
++		P2 edge[9];                      ///< The line of a profile, or where the far cheek ends; x 0: that is all
++	};
++	/** Skin around an eye, and its colours. */
++	struct Around {
++		P2 skin[6];
++		float tone[6][3];
++	};
++	static_assert(sizeof(Places) == 74 * sizeof(float) && sizeof(Around) == 30 * sizeof(float), "as it is in the file");
++	struct Eye : Around {
++		Picture lids[kLids];             ///< Without a width: it is not seen from there
++		Eye() : Around() {}
++	};
++	struct Face : Places {
++		Picture picture[kStates];
++		Eye eye[2];
++		Face() : Places() {}
++	};
++	/** From the face to the pixels of a drawing and back. */
++	struct Way;
++	/** The skin of a drawing at six places of a face, against the skin that the pictures were made for. */
++	struct Skin;
++	static bool at(const Picture &p, P2 q, float *o);
++	Face _face[kPeople][kSights];
++	bool _good = false;
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
 index 00000000..a0d9ae5f
@@ -35826,10 +36320,10 @@ index 00000000..36cd2ca6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..06924d07
+index 00000000..c3078b94
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,10658 @@
+@@ -0,0 +1,10676 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -41691,6 +42185,27 @@ index 00000000..06924d07
 +	return q.mouth;
 +}
 +
++int RemasterRenderer::mouthOf(int id, bool talks, uint32 now) {
++	RemasterMouth::Speaker &q = _speakers[id & 15];
++	if (q.id != id) {
++		q = RemasterMouth::Speaker();
++		q.id = id;
++	}
++	const Remaster::State &live = Remaster::g_state;
++	int want = RemasterMouth::kShut;
++	if (talks) {
++		static const byte kRead[9] = { RemasterMouth::kParted, RemasterMouth::kHalf, RemasterMouth::kShut, RemasterMouth::kParted, RemasterMouth::kOpen, RemasterMouth::kRound, RemasterMouth::kParted, RemasterMouth::kHalf, RemasterMouth::kShut };
++		const bool open = speaks(id, now), heard = live.voiceTime && now - live.voiceTime < 250;
++		const int sound = heard ? Remaster::mouthNow(now) : -1;
++		if (sound >= 0)
++			want = RemasterMouth::of(sound);
++		else if (open)
++			want = heard ? (live.voiceLevel > 0.5f ? RemasterMouth::kHalf : RemasterMouth::kParted) : kRead[now / 130 % 9];
++	}
++	const int mouth = q.next(want, now);
++	return talks || mouth != RemasterMouth::kShut ? mouth : -1;
++}
++
 +/** Only what there is besides the people, and no more around it than it needs: while they move it stays the same picture. It goes on behind them:
 + *  with what was seen there before, as long as nothing around it has moved, or else with the colours of what is next to it. */
 +Common::SharedPtr<Remaster::BodyPicture> RemasterRenderer::restOf(const Things &t, const Remaster::BodyPicture &p, const Remaster::State::Body &d, int room) {
@@ -45333,10 +45848,7 @@ index 00000000..06924d07
 +			}
 +			v.lids = blinks(f.id + n * 5, m.ms);
 +			v.hurt = o.person == 1 && f.pose && RemasterTakes::hurtIn(f.pose->costume);
-+			if ((_talksNow[f.id & 15] && !n) || (o.person >= 3 && w.talks)) // the game has no head of its own for somebody in a helmet
-+				v.mouth = says(f.id, m.ms);
-+			else if (v.take && (v.take->kind == RemasterTakes::kTalk || v.take->kind == RemasterTakes::kTalkToo))
-+				v.mouth = RemasterTakes::kShut;
++			v.mouth = mouthOf(f.id + n * 5, (_talksNow[f.id & 15] && !n) || (o.person >= 3 && w.talks), m.ms); // the game has no head of its own for somebody in a helmet
 +			// His pixels are those of the grid
 +			v.fine = m.cells * f.sx * each;
 +			// His place goes together with the drawing: as long as the new one is not unpacked, the one before it stays where it was
@@ -46490,10 +47002,10 @@ index 00000000..06924d07
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..79b6fd68
+index 00000000..7a8a1f2d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,604 @@
+@@ -0,0 +1,607 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -46960,6 +47472,9 @@ index 00000000..79b6fd68
 +	struct Says { int id = -1, mouth = 0; uint32 since = 0, last = 0; };
 +	Says _says[16];
 +	int says(int id, uint32 now);
++	/** And for those who were drawn movement by movement: one of RemasterMouth, or -1 while he says nothing. */
++	RemasterMouth::Speaker _speakers[16];
++	int mouthOf(int id, bool talks, uint32 now);
 +	static int blinks(int id, uint32 now);
 +	enum { kLongestWait = 7000 };
 +	int _waitRoom = -1, _waitLeft = 0;
@@ -51464,10 +51979,10 @@ index 00000000..8b561cab
 +#endif
 diff --git a/backends/graphics/opengl/remaster_takes.cpp b/backends/graphics/opengl/remaster_takes.cpp
 new file mode 100644
-index 00000000..96319da1
+index 00000000..d2cf8b27
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_takes.cpp
-@@ -0,0 +1,876 @@
+@@ -0,0 +1,880 @@
 +/* Dig Remaster - people as they were drawn, movement by movement.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include <dav1d/dav1d.h>
@@ -51757,21 +52272,15 @@ index 00000000..96319da1
 +			_beside[p][s].x = real();
 +			_beside[p][s].y = real();
 +		}
-+		for (int s = 0; s < kFaces; s++)
-+			for (int k = 0; k < kStates; k++) {
-+				Patch &q = _patch[p][s][k];
-+				q.x = f->readSint16LE();
-+				q.y = f->readSint16LE();
-+				q.w = f->readUint16LE();
-+				q.h = f->readUint16LE();
-+				if (q.w > 400 || q.h > 400) {
-+					delete l;
-+					return false;
-+				}
-+				q.px.resize(q.w * q.h * 5);
-+				if (!q.px.empty())
-+					f->read(q.px.data(), q.px.size());
++		for (int k = 0; k < 3 * 6; k++) { // mouths and lids of former versions, see faces()
++			f->skip(4);
++			const int w = f->readUint16LE(), h = f->readUint16LE();
++			if (w > 400 || h > 400) {
++				delete l;
++				return false;
 +			}
++			f->skip(w * h * 5);
++		}
 +	}
 +	if (count < 1 || count > 2000 || f->err()) {
 +		delete l;
@@ -51816,13 +52325,16 @@ index 00000000..96319da1
 +			t.near_[n] = (uint8_t)std::min<int>(255, f->readUint16LE());
 +			t.when[n] = f->readUint16LE() / 16.0f;
 +		}
-+		if (faces) {
++		if (faces && t.kind == kPortrait) {
 +			t.faces.resize(t.count);
 +			for (Take::Face &q : t.faces) {
-+				for (int n = 0; n < 6; n++)
-+					q.m[n] = real();
-+				q.good = f->readUint32LE() != 0;
++				q = Take::Face();
++				for (float &m : q.mouth.m)
++					m = real();
++				f->skip(4);
 +			}
++		} else if (faces) { // see faces()
++			f->skip(t.count * 28);
 +		}
 +		for (int n = 0; n <= t.count; n++)
 +			t.at[n] = f->readUint32LE();
@@ -51906,7 +52418,48 @@ index 00000000..96319da1
 +		return false;
 +	}
 +	_loader = l;
++	faces();
 +	return true;
++}
++
++/** The mouths and eyes that were drawn for each face, and where that face is in the films. Without them everybody keeps those of the films. */
++void RemasterTakes::faces() {
++	Common::ScopedPtr<Common::SeekableReadStream> f(SearchMan.createReadStreamForMember("mouths.dat"));
++	if (!f || f->readUint32BE() != MKTAG('D', 'R', 'M', 'O') || f->readUint32LE() != 1 || !_mouth.read([&](void *to, size_t n) { return f->read(to, n) == n; })) {
++		warning("Remaster: mouths.dat is missing, or it is an old one");
++		return;
++	}
++	int strange = 0;
++	for (int k = f->readUint32LE(); k > 0 && !f->err() && !f->eos(); k--) {
++		const uint id = f->readUint16LE(), count = f->readUint16LE(), w = f->readUint16LE(), h = f->readUint16LE();
++		const int x0 = f->readSint16LE(), y0 = f->readSint16LE(), from = f->readSint16LE(), to = f->readSint16LE();
++		if (id >= _takes.size() || _takes[id].count != (int)count || _takes[id].w != (int)w || _takes[id].h != (int)h || _takes[id].x0 != x0 || _takes[id].y0 != y0) { // of other films
++			strange++;
++			f->skip(count * 84);
++			continue;
++		}
++		_takes[id].calm[0] = std::max(-(int)count + 1, std::min(0, from));
++		_takes[id].calm[1] = std::max(0, std::min((int)count - 1, to));
++		_takes[id].faces.resize(count);
++		for (Take::Face &q : _takes[id].faces) {
++			Take::Face::Part *const part[3] = { &q.mouth, &q.eye[0], &q.eye[1] };
++			for (Take::Face::Part *p : part)
++				for (float &m : p->m)
++					m = f->readFloatLE();
++			for (Take::Face::Part *p : part)
++				p->sight = f->readByte();
++			for (Take::Face::Part *p : part)
++				p->share = f->readByte();
++			q.quiet = f->readByte();
++			q.gone = f->readByte() / 16.0f;
++			q.lids = f->readByte();
++			q.moreEyes = f->readByte();
++			q.moreMouth = f->readByte();
++			f->skip(1);
++		}
++	}
++	if (strange)
++		warning("Remaster: %d films in mouths.dat are not those of takes.dat", strange);
 +}
 +
 +const RemasterTakes::Take *RemasterTakes::find(int person, int kind, int sight) const {
@@ -52129,43 +52682,6 @@ index 00000000..96319da1
 +	return true;
 +}
 +
-+/** A mouth or a lid takes the place of what is drawn there. */
-+void RemasterTakes::lay(const Patch &p, const Take::Face &f, const Drawing &on, std::vector<uint8_t> &px) {
-+	if (!p.w)
-+		return;
-+	// Its corners on the drawing
-+	const float *const m = f.m, det = m[0] * m[4] - m[1] * m[3];
-+	if (fabsf(det) < 0.2f)
-+		return;
-+	float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
-+	for (int k = 0; k < 4; k++) {
-+		const float u = p.x + (k & 1 ? p.w : 0) - m[2], v = p.y + (k & 2 ? p.h : 0) - m[5], x = (u * m[4] - v * m[1]) / det, y = (v * m[0] - u * m[3]) / det;
-+		x0 = std::min(x0, x);
-+		x1 = std::max(x1, x);
-+		y0 = std::min(y0, y);
-+		y1 = std::max(y1, y);
-+	}
-+	const int left = std::max(0, (int)floorf(x0) - on.x), right = std::min(on.w, (int)ceilf(x1) - on.x + 1), top = std::max(0, (int)floorf(y0) - on.y), low = std::min(on.h, (int)ceilf(y1) - on.y + 1);
-+	for (int y = top; y < low; y++)
-+		for (int x = left; x < right; x++) {
-+			const float X = (float)(x + on.x), Y = (float)(y + on.y), u = m[0] * X + m[1] * Y + m[2] - p.x, v = m[3] * X + m[4] * Y + m[5] - p.y;
-+			if (u < 0 || v < 0 || u >= p.w - 1 || v >= p.h - 1)
-+				continue;
-+			const int iu = (int)u, iv = (int)v;
-+			const float fu = u - iu, fv = v - iv;
-+			const uint8_t *const a = &p.px[(iv * p.w + iu) * 5], *const b = a + p.w * 5;
-+			float c[5];
-+			for (int n = 0; n < 5; n++)
-+				c[n] = (a[n] * (1 - fu) + a[n + 5] * fu) * (1 - fv) + (b[n] * (1 - fu) + b[n + 5] * fu) * fv;
-+			const float w = c[4] / 255;
-+			if (w <= 0.004f)
-+				continue;
-+			uint8_t *const o = &px[(y * on.w + x) * 4];
-+			for (int n = 0; n < 4; n++)
-+				o[n] = (uint8_t)(o[n] + (c[n] - o[n]) * w + 0.5f);
-+		}
-+}
-+
 +bool RemasterTakes::behind(const View &v) {
 +	if (!v.take)
 +		return false;
@@ -52300,13 +52816,16 @@ index 00000000..96319da1
 +	const float each = 1 / std::max(1e-3f, std::min(kx, ky)), reachX = 1 / kx, reachY = 1 / ky;
 +	Sampler from;
 +	from.px = d->px.data();
-+	if ((v.mouth >= 0 || v.lids) && t.sight < kFaces && (size_t)v.number < t.faces.size() && t.faces[v.number].good) {
-+		if (faced.empty())
-+			faced = d->px;
-+		if (v.lids)
-+			lay(_patch[t.person][t.sight][v.lids == 1 ? kHalfLids : kLids], t.faces[v.number], *d, faced);
-+		if (v.mouth >= 0 && v.mouth < kStates && v.mouth != kLids && v.mouth != kHalfLids)
-+			lay(_patch[t.person][t.sight][v.mouth], t.faces[v.number], *d, faced);
++	if ((size_t)v.number < t.faces.size()) { // his eyes and his mouth as they were drawn for that face
++		const Take::Face &q = t.faces[v.number];
++		const int mouth = v.mouth >= 0 ? q.mouth.share : q.quiet;
++		if (mouth || q.eye[0].m[0] != 0 || q.eye[1].m[0] != 0) {
++			if (faced.empty())
++				faced = d->px;
++			for (int k = 0; k < 2; k++)
++				_mouth.look(t.person, q.eye[k].sight, k, q.eye[k].m, q.eye[k].share / 255.0f, q.moreEyes / 255.0f, std::max<int>(v.lids, q.lids), d->x, d->y, d->w, d->h, faced.data());
++			_mouth.paint(t.person, q.mouth.sight, q.mouth.m, mouth / 255.0f, q.moreMouth / 255.0f, q.gone, std::max<int>(v.mouth, RemasterMouth::kShut), d->x, d->y, d->w, d->h, faced.data());
++		}
 +	}
 +	if (!faced.empty())
 +		from.px = faced.data();
@@ -52346,10 +52865,10 @@ index 00000000..96319da1
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_takes.h b/backends/graphics/opengl/remaster_takes.h
 new file mode 100644
-index 00000000..64d1524e
+index 00000000..1ffff24b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_takes.h
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,184 @@
 +/* Dig Remaster - people as they were drawn, movement by movement.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_TAKES_H
@@ -52360,6 +52879,8 @@ index 00000000..64d1524e
 +#include <cstdint>
 +#include <map>
 +#include <vector>
++
++#include "backends/graphics/opengl/remaster_mouth.h"
 +
 +namespace OpenGL {
 +
@@ -52373,7 +52894,7 @@ index 00000000..64d1524e
 +	 *  kAct: he does something, see Part. kThings: what he carries, large; the degrees of each drawing are the number of the picture. kStump: what is laid over Brink's drawings
 +	 *  after he has lost his left hand, one small piece for each of them; the side is 1 if he is drawn mirrored. */
 +	enum Kind { kIdle, kTalk, kWalk, kRun, kStart, kDash, kChange, kStopLeft, kStopRight, kAway, kBack, kInAway, kOutAway, kInBack, kOutBack, kTalkToo, kKinds, kPortrait = kKinds, kAct, kThings, kStump, kVeer, kVeerRun };
-+	enum { kPeople = 6, kSights = 5, kFaces = 3, kStates = 6, kPortraits = 19 };
++	enum { kPeople = 6, kSights = 5, kPortraits = 19 };
 +	/** Ahead of the picture is lower on it: the game looks down on its people. */
 +	static constexpr float kFloor = 0.354f;
 +
@@ -52400,8 +52921,17 @@ index 00000000..64d1524e
 +		std::vector<uint8_t> near_;      ///< He nearly stands there again. Of a portrait: how far the mouth is open, 0 to 255. Of kAct: in how many of the next drawings he hardly moves
 +		std::vector<uint32_t> at;        ///< Where each packed drawing begins, and the end of the last one
 +		std::vector<float> when;         ///< Where each drawing lies in the movement, from 0: 48 is a second as it was drawn
-+		struct Face { float m[6]; bool good; };
-+		std::vector<Face> faces;         ///< From a pixel of the drawing, counted from the spot on the ground, to one of his face as he stands there
++		/** Where his mouth and his eyes are in a drawing. */
++		struct Face {
++			struct Part { float m[6]; uint8_t sight, share; }; ///< From a pixel of the drawing, counted from the spot on the ground, to one of his face as he stands there, seen from that side. And how much the drawing gives way to the new one
++			Part mouth, eye[2];
++			uint8_t quiet;               ///< The same for his mouth while he says nothing
++			uint8_t lids;                ///< His eyes are shut in the drawing: 2
++			uint8_t moreEyes, moreMouth; ///< He makes another face in it, and more of it has to go
++			float gone;                  ///< How far his jaw is down
++		};
++		std::vector<Face> faces;         ///< Of every drawing, or none
++		int calm[2] = { 0, 0 };          ///< From that drawing (before the first one: of those at the end) to that one he has the face with which he stands there
 +		int id = 0;
 +		float ends() const { return when.empty() ? 0 : when.back(); }
 +		float moment(int n) const { return n < 0 || n >= count ? 0 : when[n]; }
@@ -52444,9 +52974,6 @@ index 00000000..64d1524e
 +	const std::vector<Bridge> &bridges() const { return _bridges; }
 +	const Bridge *bridgeOf(const Take *over) const;
 +	struct Drawing;
-+	/** A mouth or closed eyes, for his face as he stands there: colours, how much is covered, and how much of the drawing gives way to it. */
-+	struct Patch { int x = 0, y = 0, w = 0, h = 0; std::vector<uint8_t> px; };
-+	enum { kShut, kSmall, kLids, kWide, kRound, kHalfLids }; ///< The mouth, and between them the eyes
 +
 +	RemasterTakes();
 +	~RemasterTakes();
@@ -52479,7 +53006,7 @@ index 00000000..64d1524e
 +		float floor[2] = { 0, 0 };           ///< How low the ground is under each of them, from where he stands
 +		float breath = 0, sway = 0, lean = 0;///< Pixels of the paintings: his chest up; hips to a side, his feet stay; his head ahead
 +		float hairX = 0, hairY = 0;          ///< What hangs loose, blown away
-+		int mouth = -1;                      ///< One of kShut, kSmall, kWide and kRound; -1 as it was drawn
++		int mouth = -1;                      ///< One of RemasterMouth; -1: he does not speak
 +		int lids = 0;                        ///< 1: his lids are half way down, 2: shut
 +		float gain[3] = { 1, 1, 1 };         ///< The light of the place
 +		float fine = 1, x = 0, y = 0;        ///< Pixels for one of the paintings; where between two of them he stands
@@ -52517,8 +53044,8 @@ index 00000000..64d1524e
 +	std::vector<int> _stump[2];              ///< For every take the one that is laid over it, or -1
 +	bool _hurt = false;                      ///< It has been needed
 +	bool bandaged(const Take &t, int number, bool mirrored, bool waits, const Drawing &on, std::vector<uint8_t> &px);
-+	Patch _patch[kPeople][kFaces][kStates];
-+	static void lay(const Patch &p, const Take::Face &f, const Drawing &on, std::vector<uint8_t> &px);
++	RemasterMouth _mouth;
++	void faces();
 +	float _acrossK = 1.1f, _downK = 1.15f;   ///< Pixels of a drawing for one of the paintings
 +	bool _tried = false, _good = false;
 +};
@@ -52528,10 +53055,10 @@ index 00000000..64d1524e
 +#endif
 diff --git a/backends/graphics/opengl/remaster_walker.cpp b/backends/graphics/opengl/remaster_walker.cpp
 new file mode 100644
-index 00000000..b0d46d34
+index 00000000..6b7f5aff
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_walker.cpp
-@@ -0,0 +1,957 @@
+@@ -0,0 +1,983 @@
 +/* Dig Remaster - how somebody gets about.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_walker.h"
@@ -53138,8 +53665,22 @@ index 00000000..b0d46d34
 +			const bool speaks = _plays->kind == T::kTalk || _plays->kind == T::kTalkToo;
 +			if (speaks && w.talks)
 +				_rested = w.now;
-+			const bool leaves = _hurries, over = speaks && w.now - _rested > 320;
-+			if (leaves || over) {
++			const bool leaves = _hurries, over = speaks ? w.now - _rested > 320 : w.talks; // for that he leaves everything else
++			if (speaks) {
++				const float from = (float)_plays->calm[0], half = (_plays->calm[1] - from) / 2;
++				if (leaves || over) {
++					const float way = fabsf(_n), go = (leaves ? clip(way / 0.22f, 110, 420) : clip(way / 0.6f, 24, 110)) * s;
++					_n -= _n > 0 ? std::min(go, way) : -std::min(go, way);
++					if (way <= go + 0.5f)
++						_plays = nullptr;
++				} else {
++					_eager = std::min(1.0f, _eager + s / 0.5f);
++					_swing += 3.14159f * 15 / half * _eager * s;
++					_n = from + half * (1 - cosf(_swing));
++					if (_swing - _swung > 2 * 3.14159f) // he stands there again
++						_plays = nullptr;
++				}
++			} else if (leaves || over) {
 +				// To the next moment where he nearly stands there
 +				int f = (int)_n, b = (int)_n;
 +				while (f < _plays->count - 1 && !_plays->near_[f])
@@ -53147,7 +53688,7 @@ index 00000000..b0d46d34
 +				while (b > 0 && !_plays->near_[b])
 +					b--;
 +				const bool back = _n - b < f - _n;
-+				const float way = back ? _n - b : f - _n, rate = leaves ? std::max(110.0f, std::min(420.0f, way / 0.22f)) : std::max(50.0f, std::min(120.0f, way / 0.7f));
++				const float way = back ? _n - b : f - _n, rate = leaves ? clip(way / 0.22f, 110, 420) : clip(way / 0.4f, 60, 240);
 +				_n += (back ? -1 : 1) * rate * s;
 +				if (way <= rate * s + 0.5f)
 +					_plays = nullptr;
@@ -53166,9 +53707,19 @@ index 00000000..b0d46d34
 +			auto fit = [&](const T::Take *t) { return t && (!w.hurt || takes.without(*t, mirrored)) ? t : nullptr; };
 +			if (w.talks && w.now - _rested > 160) {
 +				_other = !_other;
-+				_plays = fit(takes.find(person, _other ? T::kTalkToo : T::kTalk, sight));
-+				if (!_plays)
-+					_plays = fit(takes.find(person, _other ? T::kTalk : T::kTalkToo, sight));
++				for (int k = 0; k < 2 && !_plays; k++) {
++					_plays = fit(takes.find(person, _other == (k == 0) ? T::kTalkToo : T::kTalk, sight));
++					if (_plays && _plays->calm[1] - _plays->calm[0] < 24)
++						_plays = nullptr;
++				}
++				if (_plays) { // he begins where he stands, and first goes where there is more
++					const float from = (float)_plays->calm[0], all = _plays->calm[1] - from;
++					_swing = acosf(clip(1 + 2 * from / all, -1, 1));
++					if (-from > all / 2)
++						_swing = 2 * 3.14159f - _swing;
++					_swung = _swing;
++					_eager = 0;
++				}
 +			} else if (w.alive && w.quiet && w.now > _next && w.now - _rested > 2500) {
 +				_plays = fit(stands);
 +			}
@@ -53189,7 +53740,9 @@ index 00000000..b0d46d34
 +	auto numberAt = [&](float phase, bool mirror) { return goes ? (int)(part(phase + (mirror ? 0.5f : 0.0f)) * goes->count) % goes->count : 0; };
 +	if (_does == kStands && _plays) {
 +		take = _plays;
-+		number = (int)_n;
++		number = (int)floorf(_n);
++		if (number < 0)
++			number += take->count;
 +	} else if (_does == kTurns && !_pieces.empty()) {
 +		take = _pieces[0].take;
 +		number = (int)(_pieces[0].from + _n);
@@ -53491,10 +54044,10 @@ index 00000000..b0d46d34
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_walker.h b/backends/graphics/opengl/remaster_walker.h
 new file mode 100644
-index 00000000..e2232bba
+index 00000000..ae1ba03b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_walker.h
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,150 @@
 +/* Dig Remaster - how somebody gets about.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_WALKER_H
@@ -53634,6 +54187,7 @@ index 00000000..e2232bba
 +	double _movedAt = 0, _movedFrom = 0; ///< When the game has moved him last, and since when it does without a break
 +	const T::Take *_plays = nullptr;       ///< What he does while he stands there
 +	float _n = 0;
++	float _swing = 0, _swung = 0, _eager = 0; ///< While he talks: to and fro between the drawings of his calm face, in radians, and where that began; how far he has got going
 +	bool _hurries = false, _other = false, _back = false;
 +	double _next = 0, _rested = 0, _moved = 0;
 +	float _amp = 0, _leans = 0, _rise = 0;
@@ -53815,10 +54369,10 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..ed9e5bb8 100644
+index 02a21d2f..517e75a8 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,32 @@ ifdef USE_OPENGL
+@@ -196,6 +196,33 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
@@ -53836,6 +54390,7 @@ index 02a21d2f..ed9e5bb8 100644
 +	graphics/opengl/remaster_spray.o \
 +	graphics/opengl/remaster_suits.o \
 +	graphics/opengl/remaster_takes.o \
++	graphics/opengl/remaster_mouth.o \
 +	graphics/opengl/remaster_actor.o \
 +	graphics/opengl/remaster_walker.o \
 +	graphics/opengl/remaster_crew.o \
@@ -67100,7 +67655,7 @@ index 00000000..ecc186d4
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..4182d034
+index 00000000..e741c843
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -67110,7 +67665,7 @@ index 00000000..4182d034
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.15"
-+#define REMASTER_BUILD "22" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "23" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
