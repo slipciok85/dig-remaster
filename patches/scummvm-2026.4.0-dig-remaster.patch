@@ -2740,10 +2740,10 @@ index 00000000..e5febaef
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_crew.h b/backends/graphics/opengl/remaster_crew.h
 new file mode 100644
-index 00000000..71eccc0b
+index 00000000..96c4f803
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_crew.h
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,198 @@
 +/* Dig Remaster - the crew in motion.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_CREW_H
@@ -2801,6 +2801,7 @@ index 00000000..71eccc0b
 +		const RemasterSuits::Pose *pose = nullptr;
 +		RemasterWalker walker;
 +		RemasterActor actor;
++		RemasterTakes::View shown;       ///< What is seen right now
 +		RemasterTakes::View view;        ///< What is to be seen
 +		RemasterTakes::Picture picture, before; ///< And how that looks. What was seen before he did something that no drawing leads to
 +		float x = 0, y = 0;              ///< Where he stands in the room
@@ -4346,10 +4347,10 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..8122b6d5
+index 00000000..0dd531ba
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,2509 @@
+@@ -0,0 +1,2510 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
@@ -5655,7 +5656,8 @@ index 00000000..8122b6d5
 +	const uint32 age = now - _life->blinkStart;
 +	const float shut = age < 70 ? age / 70.0f : age < 115 ? 1 : age < 210 ? 1 - (age - 115) / 95.0f : 0;
 +
-+	if (fine >= 0 && _takes && _takes->portrait(fine) && drawnFace(who, fine, size, *l, heard, dt, now))
++	// People: only mouth and lids change, the face stays as it was painted. Their films bend it too much.
++	if (fine >= 6 && fine < 12 && _takes && _takes->portrait(fine) && drawnFace(who, fine, size, *l, heard, dt, now))
 +		return face(who, size);
 +
 +	const int edge = isCall(who) && _tablet.screen ? 0 : MAX(2, size / 60), inner = size - 2 * edge;
@@ -7778,10 +7780,10 @@ index 00000000..32d80806
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..3a8131b4
+index 00000000..11400cf2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,1626 @@
+@@ -0,0 +1,1634 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -7895,6 +7897,7 @@ index 00000000..3a8131b4
 +}
 +// Everybody has one shadow, and it lies on the ground: what is seen of him, laid down from his soles on, always the same way in a room.
 +// It begins right below them, and the farther away it is, the softer and weaker it gets. Whoever squats has a shorter one, that is all.
++float stood = 0.0; // he stands on something that the map knows nothing of, a stone that has come up out of the water: there is ground around his feet
 +float shadow(vec2 r, float H) {
 +	float sum = 0.0;
 +	for (int k = 0; k < 5; k++) {
@@ -7903,6 +7906,7 @@ index 00000000..3a8131b4
 +		float size = fig[k].z, u = max(size / 64.0, 0.3);
 +		vec2 e = r - fig[k].xy;
 +		if (way.z < 0.01 || abs(e.x) > size * 1.5 + 10.0 || e.y < -size * 0.4 - 6.0 || e.y > size * 0.7 + 8.0) continue;
++		stood = max(stood, way.w * (1.0 - smoothstep(0.55, 1.25, length(e / vec2(size, size * 0.6)))));
 +		float line = 0.0, h = 0.0, x = e.x, stands = 1.0 - figLow[k].x, c = 0.0;
 +		if (stands > 0.0) {
 +			for (int i = 0; i < 2; i++) { // the ground is below the foot that is nearer
@@ -7979,8 +7983,8 @@ index 00000000..3a8131b4
 +		}
 +		dark *= 1.0 - smoothstep(0.8, 3.2, edge) * smoothstep(0.2, 1.4, H); // the floor beside it keeps its shadow
 +	}
-+	if (surf.r < 0.02) dark *= 1.0 - surf.g; // no ground
-+	dark *= 1.0 - sky;
++	if (surf.r < 0.02) dark *= 1.0 - surf.g * (1.0 - stood); // no ground
++	dark *= 1.0 - sky * (1.0 - stood);
 +	gain *= (1.0 - dark) * mix(vec3(1.0), shadeTint, dark);
 +	gain *= mix(cloudShade(vec2(r.x, G + H * 0.4)), 1.0, max(sky, smoothstep(12.0, 60.0, H)));
 +	// Glitter on water, and the wide slow swell of it.
@@ -9312,7 +9316,13 @@ index 00000000..3a8131b4
 +		fall[i * 4] = _fallX;
 +		fall[i * 4 + 1] = 0.26f;
 +		fall[i * 4 + 2] = q->much;
-+		fall[i * 4 + 3] = 0;
++		float lost = 0;
++		if (f.casts) {
++			const int x = CLIP((int)f.x, 0, _room->w - 1), y = CLIP((int)f.ground - 1, 0, _room->h - 1), at = (y * _room->w + x) * 4;
++			lost = (uint)at + 1 < _surf.size() && _surf[at] < 5 ? CLIP((_surf[at + 1] - 150) / 60.0f, 0.0f, 1.0f) : 0;
++		}
++		q->lost += (lost - q->lost) * slow;
++		fall[i * 4 + 3] = q->lost;
 +		for (int c = 0; c < 4; c++)
 +			feet[i * 4 + c] = c & 1 ? q->line[c >> 1] : f.soles[c];
 +		for (int c = 0; c < 3; c++)
@@ -9410,7 +9420,7 @@ index 00000000..3a8131b4
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..bf72e6b0
+index 00000000..e167a132
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
 @@ -0,0 +1,173 @@
@@ -9560,7 +9570,7 @@ index 00000000..bf72e6b0
 +	Puff _puffs[kMaxPuffs];
 +	struct Wake { int id = -1, room = -1; float x = 0, last = 0, fast = 0; uint32 seen = 0; };
 +	Wake _wakes[8];                  ///< Whoever walks through the mist, see render()
-+	struct Fall { int id = -1, room = -1; float much = 0, low = 0, line[2] = { 0, 0 }; uint32 seen = 0; };
++	struct Fall { int id = -1, room = -1; float much = 0, lost = 0, low = 0, line[2] = { 0, 0 }; uint32 seen = 0; };
 +	Fall _falls[8];                  ///< Everybody's shadow: how much of it there is, whether he lies, the line below each foot
 +	float _fallX = 0;                ///< How far to the side a shadow falls here for each line that somebody is high
 +	uint32 _wakeTime = 0;
@@ -35806,10 +35816,10 @@ index 00000000..36cd2ca6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..b720b428
+index 00000000..84b330b1
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,10617 @@
+@@ -0,0 +1,10623 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -36644,17 +36654,11 @@ index 00000000..b720b428
 +		}
 +		who = max(who, one);
 +	}
-+	for (int k = 0; k < 9; k++) {
-+		float turn = float(k) * 0.7854;
-+		vec2 o = k == 8 ? vec2(0.0) : vec2(cos(turn), sin(turn));
-+		for (int i = 0; i < 4; i++) {
-+			if (i >= drawnCount) break;
-+			if (abs(float(i) - shipShade.y) < 0.5) arm += folkTex(drawnMap[i], drawnBox[i], ground + sunward * e + o * soft_).a * (1.0 - folkTex(drawnMap[i], drawnBox[i], ground).a) / 9.0;
-+		}
-+	}
++	// (the one of the arm lay as a streak across the nose)
++
 +	// What lies in the shade already stays as it is. The rock is dark everywhere: there only its night side does.
 +	float light_ = rock_ ? smoothstep(0.05, 0.14, dot(c, vec3(0.3333))) : smoothstep(0.07, 0.22, dot(c, vec3(0.3333)));
-+	float k = max(who, arm) * shipShade.x * light_ * there_;
++	float k = who * shipShade.x * light_ * there_;
 +	return c * mix(vec3(1.0), rock_ ? vec3(0.45, 0.47, 0.55) : vec3(0.36, 0.42, 0.55), k);
 +}
 +// Falling water. Where it is painted, the painting itself runs down, twice, and one of the two is always out of sight when it
@@ -41640,7 +41644,7 @@ index 00000000..b720b428
 +	}
 +	q.last = now;
 +	// Drawn like a cartoon: each position is held for a moment, and none leads from wide open to shut at once.
-+	if (want != q.mouth && now - q.since >= (q.mouth == 1 ? 60u : 85u)) {
++	if (want != q.mouth && now - q.since >= (q.mouth == 1 ? 75u : 110u)) {
 +		if ((want == 0 && q.mouth > 1) || (q.mouth == 0 && want > 1))
 +			want = 1;
 +		q.mouth = want;
@@ -43206,7 +43210,7 @@ index 00000000..b720b428
 +	const double late = CLIP(now - _tickAt, 0.0, 0.6 * _beat);
 +	_late = first ? late : MAX(late, _late - 0.25);
 +	const double lag = _beat + _late + 2;
-+	_lag = first || fabs(_lag - lag) > 60 ? lag : _lag + CLIP(lag - _lag, -0.3, 1.5);
++	_lag = first || fabs(_lag - lag) > 60 ? lag : _lag + CLIP(lag - _lag, -0.3, 3.0);
 +}
 +
 +/** The lander moves by the same clock as everybody else, one step of the game behind. */
@@ -43280,7 +43284,7 @@ index 00000000..b720b428
 +	if (s.room != _camera.id || s.video)
 +		_gas.clear();
 +	_camera.id = s.video ? -1 : s.room;
-+	_camera.aim(s.scrollX, s.scrollY, now, cut, _tickAt, _beat);
++	_camera.aim(s.scrollX + s.scrollFineX, s.scrollY + s.scrollFineY, now, cut, _tickAt, _beat);
 +
 +	for (uint i = 0; i < _glides.size(); i++)
 +		_glides[i].alive = false;
@@ -45343,7 +45347,7 @@ index 00000000..b720b428
 +			} else if (was || hadCut > 0) {
 +				o.stale = true;
 +			}
-+			const float fades = CLIP((float)(1 - (m.shows - o.changed) / 120), 0.0f, 1.0f);
++			const float fades = CLIP((float)(1 - (m.shows - o.changed) / 170), 0.0f, 1.0f);
 +			const float share = fades * fades * (3 - 2 * fades);
 +			if (share != o.fades) {
 +				o.fades = share;
@@ -45396,6 +45400,17 @@ index 00000000..b720b428
 +			bool all_ = true;
 +			for (int i = 0; i < b.count; i++) {
 +				RemasterCrew::Body &o = b.bodies[i];
++				if (o.stale && o.late && o.drawn && o.shown.take && fabsf(o.shown.fine - o.view.fine) > 0.015f * o.view.fine) {
++					// On the way through space he grows or shrinks all the time: the drawing that is still seen goes along with that
++					RemasterTakes::View v = o.shown;
++					v.fine = o.view.fine;
++					v.x = o.view.x;
++					v.y = o.view.y;
++					if (!_crew.takes().draw(v, o.picture, false) && _crew.takes().draw(o.view, o.picture, true))
++						v = o.view;
++					o.shown = v;
++					o.outline = 0;
++				}
 +				if (o.stale && !o.late && _crew.takes().draw(o.view, o.picture, !o.drawn)) { // as long as a drawing is not unpacked the one before it is seen
 +					if (o.hidden()) {
 +						o.hiddenX = (o.cornerX - o.camX + Remaster::g_state.viewShift) * b.cells - o.gridX;
@@ -45406,6 +45421,7 @@ index 00000000..b720b428
 +						RemasterCrew::pale(o, 0.75f);
 +					o.stale = false;
 +					o.drawn = true;
++					o.shown = o.view;
 +					o.outline = 0;
 +				}
 +				all_ &= !o.stale;
@@ -51402,7 +51418,7 @@ index 00000000..8b561cab
 +#endif
 diff --git a/backends/graphics/opengl/remaster_takes.cpp b/backends/graphics/opengl/remaster_takes.cpp
 new file mode 100644
-index 00000000..ab6f0581
+index 00000000..3b727a1e
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_takes.cpp
 @@ -0,0 +1,876 @@
@@ -52226,7 +52242,7 @@ index 00000000..ab6f0581
 +				dy -= v.breath * ease((hips - y) / (hips - neck));
 +			}
 +			if (hair) { // the lower part of it, and what of it hangs farther out
-+				const float hx = x - j.head.x, hy = y - j.head.y, r = hypotf(hx, hy), w = ease((r - 20) / 22) * (1 - ease((r - 52) / 24)) * ease((hy + 30) / 50);
++				const float hx = x - j.head.x, hy = y - j.head.y, r = hypotf(hx, hy), w = ease((r - 20) / 22) * (1 - ease((r - 52) / 24)) * ease((hy + 30) / 50) * ease((fabsf(hx) - 13) / 12) * (1 - ease((hy - 30) / 16)); // never the neck or the collar
 +				dx += v.hairX * w;
 +				dy += v.hairY * w;
 +			}
@@ -52466,7 +52482,7 @@ index 00000000..3968166f
 +#endif
 diff --git a/backends/graphics/opengl/remaster_walker.cpp b/backends/graphics/opengl/remaster_walker.cpp
 new file mode 100644
-index 00000000..d5e687df
+index 00000000..b0d46d34
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_walker.cpp
 @@ -0,0 +1,957 @@
@@ -52901,7 +52917,7 @@ index 00000000..d5e687df
 +			_from = _s;
 +			_speed = _v;
 +			_lead_ = k;
-+			_lasts = clip(2 * D / std::max(_v, 220.0f), w.ready ? 0.20f : 0.30f, w.ready ? 0.32f : 0.50f);
++			_lasts = clip(2 * D / std::max(_v, 220.0f), w.ready ? 0.24f : 0.42f, w.ready ? 0.38f : 0.68f);
 +			return;
 +		}
 +		const float usual = stride(_v);
@@ -52926,7 +52942,7 @@ index 00000000..d5e687df
 +				setOut();
 +			}
 +		} else if (turns) {
-+			turn(takes, person, w.facing, true, w.ready ? 140 : 84);
++			turn(takes, person, w.facing, true, w.ready ? 100 : 44);
 +			_thenGoes = false;
 +		}
 +		if (_does == kStands) { // an inch or two are no reason to walk, and he does not glide either: that is a part of the way that he goes next
@@ -52942,7 +52958,7 @@ index 00000000..d5e687df
 +			_rate = 150;
 +		}
 +		if (fabsf(closest(aim, _to) - _to) > 25) {
-+			turn(takes, person, aim, false, _thenGoes || w.ready ? 150.0f : 84.0f);
++			turn(takes, person, aim, false, _thenGoes ? 150.0f : w.ready ? 100.0f : 44.0f);
 +		}
 +		_n += _rate * s;
 +		while (!_pieces.empty() && _n >= _pieces[0].to - _pieces[0].from) {
@@ -55936,10 +55952,18 @@ index dcfe41db..3c2916bc 100644
  	byte paintCelByleRLE(int xMoveCur, int yMoveCur);
  	byte paintCelCDATRLE(int xMoveCur, int yMoveCur);
 diff --git a/engines/scumm/camera.cpp b/engines/scumm/camera.cpp
-index d8227e16..d7cc8f96 100644
+index d8227e16..3c082908 100644
 --- a/engines/scumm/camera.cpp
 +++ b/engines/scumm/camera.cpp
-@@ -86,6 +86,12 @@ void ScummEngine::setCameraFollows(Actor *a, bool setCamera) {
+@@ -25,6 +25,7 @@
+ #include "scumm/scumm_v7.h"
+ 
+ #include "common/util.h"
++#include "graphics/remaster.h"
+ 
+ namespace Scumm {
+ 
+@@ -86,6 +87,12 @@ void ScummEngine::setCameraFollows(Actor *a, bool setCamera) {
  }
  
  void ScummEngine::clampCameraPos(Common::Point *pt) {
@@ -55952,6 +55976,78 @@ index d8227e16..d7cc8f96 100644
  	pt->x = CLIP<short>(pt->x, VAR(VAR_CAMERA_MIN_X), VAR(VAR_CAMERA_MAX_X));
  	pt->y = CLIP<short>(pt->y, VAR(VAR_CAMERA_MIN_Y), VAR(VAR_CAMERA_MAX_Y));
  }
+@@ -266,6 +273,71 @@ void ScummEngine_v7::moveCamera() {
+ 		return;
+ 	}
+ 
++	// In 1995 the camera stood until somebody was far from the middle, hurried after him, and stood again. Here it goes along.
++	RmFollow &go = _rmFollow;
++	if (_rmWide && _game.id == GID_DIG && Remaster::g_state.hd && camera._follows) {
++		a = derefActor(camera._follows, "moveCamera");
++		const int px = a->getPos().x, py = a->getPos().y;
++		const float s = CLIP<float>(_rmStepEvery / 1000, 0.02f, 0.25f);
++		if (go.who != camera._follows || ABS(px - go.lastX) > 40 || ABS(py - go.lastY) > 40 || fabsf(go.x - camera._cur.x) > 1.01f || fabsf(go.y - camera._cur.y) > 1.01f) {
++			go = RmFollow();
++			go.who = camera._follows;
++			go.lastX = px;
++			go.lastY = py;
++			go.x = camera._cur.x;
++			go.y = camera._cur.y;
++		}
++		const bool walks = a->rmMoving();
++		go.ax += ((px - go.lastX) / s - go.ax) * (1 - expf(-s * 6));
++		go.ay += ((py - go.lastY) / s - go.ay) * (1 - expf(-s * 6));
++		go.lastX = px;
++		go.lastY = py;
++		Common::Point to(px, py);
++		clampCameraPos(&to);
++		const float dx = to.x - go.x, dy = to.y - go.y;
++		if (!go.on && (fabsf(dx) > VAR(VAR_CAMERA_THRESHOLD_X) * 0.55f || fabsf(dy) > VAR(VAR_CAMERA_THRESHOLD_Y) * 0.55f)) {
++			go.on = true;
++			go.vx = go.vy = 0;
++		}
++		if (go.on) {
++			auto pace = [&](float d, float his, float &v) {
++				float want = CLIP(1.7f * d + (d * his > 0 ? 0.6f * his : 0.0f), -190.0f, 190.0f);
++				v += (want - v) * (1 - expf(-s * 3.4f));
++				const float most = 3.6f * fabsf(d) + 3; // it slows down before the end of the place
++				v = CLIP(v, -most, most);
++				return fabsf(v * s) >= fabsf(d) && v * d > 0 ? d : v * s;
++			};
++			go.x += pace(dx, go.ax, go.vx);
++			go.y += pace(dy, go.ay, go.vy);
++			camera._cur.x = (int)floorf(go.x + 0.5f);
++			camera._cur.y = (int)floorf(go.y + 0.5f);
++			clampCameraPos(&camera._cur);
++			camera._dest = walks && fabsf(dx) < 30 && fabsf(dy) < 30 ? camera._cur : to; // scripts wait for the two to be the same
++			if (!walks && fabsf(to.x - go.x) < 1.2f && fabsf(to.y - go.y) < 1.2f) {
++				camera._cur = to;
++				go.x = to.x;
++				go.y = to.y;
++				go.on = false;
++			}
++		} else {
++			camera._dest = camera._cur;
++		}
++		camera._movingToActor = go.on;
++		camera._accel.x = camera._accel.y = 0;
++		VAR(VAR_CAMERA_SPEED_X) = VAR(VAR_CAMERA_SPEED_Y) = 0;
++		cameraMoved();
++		VAR(VAR_CAMERA_POS_X) = camera._cur.x;
++		VAR(VAR_CAMERA_POS_Y) = camera._cur.y;
++		VAR(VAR_CAMERA_DEST_X) = camera._dest.x;
++		VAR(VAR_CAMERA_DEST_Y) = camera._dest.y;
++		VAR(VAR_CAMERA_FOLLOWED_ACTOR) = camera._follows;
++		if ((camera._cur.x != old.x || camera._cur.y != old.y) && VAR(VAR_SCROLL_SCRIPT))
++			runScript(VAR(VAR_SCROLL_SCRIPT), 0, 0, 0);
++		return;
++	}
++	go.on = false;
++	go.who = 0;
++
+ 	if (camera._follows) {
+ 		a = derefActor(camera._follows, "moveCamera");
+ 		if (ABS(camera._cur.x - a->getPos().x) > VAR(VAR_CAMERA_THRESHOLD_X) ||
 diff --git a/engines/scumm/charset.cpp b/engines/scumm/charset.cpp
 index 190e1818..7caeb271 100644
 --- a/engines/scumm/charset.cpp
@@ -57081,10 +57177,10 @@ index a3758d7f..5afbb845 100644
  		table[i] = i;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..3ddfd7e4
+index 00000000..6615b02d
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,1898 @@
+@@ -0,0 +1,1900 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -57581,6 +57677,8 @@ index 00000000..3ddfd7e4
 +	rmFindGround();
 +	rs.scrollX = vs.xstart - _rmBorder;
 +	rs.scrollY = _screenTop;
++	rs.scrollFineX = _rmFollow.on ? CLIP(_rmFollow.x - camera._cur.x, -1.0f, 1.0f) : 0;
++	rs.scrollFineY = _rmFollow.on ? CLIP(_rmFollow.y - camera._cur.y, -1.0f, 1.0f) : 0;
 +	rs.numActors = 0;
 +	memset(rs.mask, 0, sizeof(rs.mask));
 +
@@ -64382,7 +64480,7 @@ index d1baa70b..1a8cb222 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..7cc4bf51 100644
+index 356a3602..acc27a7f 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -64450,7 +64548,7 @@ index 356a3602..7cc4bf51 100644
  	void putState(int obj, int state);
  	void setObjectState(int obj, int state, int x, int y);
  	int getOwner(int obj) const;
-@@ -1374,6 +1402,220 @@ public:
+@@ -1374,6 +1402,221 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -64503,6 +64601,7 @@ index 356a3602..7cc4bf51 100644
 +	bool _rmStrip = false;
 +	struct { float x = 0, y = 0, size = 1; } _rmFlyFrom[3]; ///< Where the three were in the picture, and how large, when they left the shuttle or the asteroid
 +	bool _rmFlyHome = false;
++	struct RmFollow { bool on = false; int who = 0, lastX = 0, lastY = 0; float x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0; } _rmFollow; ///< The camera that goes along evenly
 +	int rmLeft() const;
 +	int rmWay(int obj) const;
 +	bool _rmSaidOfName = false;      ///< In its last step the game said that there is something under the mouse, and it was this
@@ -65204,7 +65303,7 @@ index d6847ef5..74c28363 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..5b696f10
+index 00000000..1d0797cc
 --- /dev/null
 +++ b/graphics/remaster.cpp
 @@ -0,0 +1,885 @@
@@ -65268,7 +65367,7 @@ index 00000000..5b696f10
 +}
 +
 +int faceLooks(int set) {
-+	return set < 0 || set >= kFaceCall ? 0 : set == 9 ? -1 : 1; // the old man is the only one of them who looks to the left
++	return set < 0 || (set >= kFaceCall && set < kFaceSuit) ? 0 : set == 9 ? -1 : 1; // the old man is the only one of them who looks to the left
 +}
 +
 +Common::Rect tabletRect(int object) {
@@ -66095,10 +66194,10 @@ index 00000000..5b696f10
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..3fbee9b5
+index 00000000..17365c16
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,534 @@
+@@ -0,0 +1,535 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -66173,6 +66272,7 @@ index 00000000..3fbee9b5
 +	int frameW;        ///< Width of the backend screen (320..576), height is always 200
 +	int picX, picW;    ///< The part of the frame the current room fills
 +	int scrollX, scrollY;
++	float scrollFineX = 0, scrollFineY = 0; ///< The camera stands between two pixels of the game
 +	int waterWay = 0;    ///< 1000 while an object of the room has led its water another way: it has a map of its own then
 +	bool left = false;   ///< The game is over: nothing more is shown, least of all its picture of 1995
 +	float viewShift = 0; ///< So far the renderer moves the picture to the right, that the end of a wide place is seen

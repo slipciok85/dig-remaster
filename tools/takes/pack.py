@@ -17,8 +17,9 @@ def frame(q):
 def takes(name):
     "every take in one file of build.py: (take, D, J, joins, degrees), box"
     z=np.load(OUT+name+'.npz'); b=z['box']; R=[]
-    if name.endswith('suit_turn'): return [('fb',z['fb_D'],z['fb_J'],0.,z['fb_deg'])],b # see suitturn.py
-    if 'suit' in name: return [('idle',np.concatenate([z['steer_D'],z['does_D']]),np.concatenate([z['steer_J'],z['does_J']]),0.,None)],b
+    if name.endswith('suit_turn'): import helmetfix; return [('fb',helmetfix.clean(name,z['fb_D']),z['fb_J'],0.,z['fb_deg'])],b # see suitturn.py
+    import helmetfix
+    if 'suit' in name: return [('idle',helmetfix.clean(name,np.concatenate([z['steer_D'],z['does_D']])),np.concatenate([z['steer_J'],z['does_J']]),0.,None)],b
     for k in z.files:
         if not k.endswith('_D'): continue
         n=k[:-2]; f_=OUT+'runs/%s.npz'%name; q_=np.load(f_) if n=='run' and os.path.exists(f_) else None; R.append((n,z[k] if q_ is None else q_['D'],z[n+'_J'] if q_ is None else q_['J'],float(z[n+'_at']) if n+'_at' in z.files else float(z['joins']) if n=='start' else 0.,z[n+'_deg'] if n+'_deg' in z.files else None))
