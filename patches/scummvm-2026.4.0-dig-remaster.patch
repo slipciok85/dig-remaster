@@ -1705,10 +1705,10 @@ index 00000000..33b4a486
 +#endif
 diff --git a/backends/graphics/opengl/remaster_crew.cpp b/backends/graphics/opengl/remaster_crew.cpp
 new file mode 100644
-index 00000000..e5febaef
+index 00000000..654c3340
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_crew.cpp
-@@ -0,0 +1,1038 @@
+@@ -0,0 +1,1059 @@
 +/* Dig Remaster - the crew in motion.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -1821,6 +1821,23 @@ index 00000000..e5febaef
 +		if (kStands[i] == art)
 +			return who;
 +	return art >= 733 && art <= 1220 ? who : -1;
++}
++
++void RemasterCrew::shift(Member &m, float by) {
++	m.x += by;
++	m.spotX += by;
++	for (Body &o : m.bodies) {
++		o.walker.carry(by);
++		o.x += by;
++		o.spotX += by;
++		o.fromX += by;
++		o.toX += by;
++		o.camX += by;
++		o.beforeCamX += by;
++		o.rideX += by;
++		o.hadX += by;
++		o.cornerX += by;
++	}
 +}
 +
 +RemasterCrew::Member *RemasterCrew::find(int id) {
@@ -1942,9 +1959,13 @@ index 00000000..e5febaef
 +
 +#define SAY(what, value) (void)0
 +
-+void RemasterCrew::soften(Body &b, double now) {
++void RemasterCrew::soften(Body &b, double now, float lasts, bool rides) {
 +	if (!b.drawn || now - b.changed < 60)
 +		return;
++	b.softFor = lasts;
++	b.rides = rides;
++	b.rideX = b.x;
++	b.rideY = b.y;
 +	b.before = b.picture;
 +	b.beforeX = b.left;
 +	b.beforeY = b.top;
@@ -2749,10 +2770,10 @@ index 00000000..e5febaef
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_crew.h b/backends/graphics/opengl/remaster_crew.h
 new file mode 100644
-index 00000000..96c4f803
+index 00000000..ea693d13
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_crew.h
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,203 @@
 +/* Dig Remaster - the crew in motion.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_CREW_H
@@ -2824,6 +2845,9 @@ index 00000000..96c4f803
 +		int gridX = 0, gridY = 0;        ///< Where he stands in that grid
 +		float camX = 0, camY = 0, beforeCamX = 0, beforeCamY = 0; ///< And where that began
 +		double changed = -1e9;           ///< When that was
++		float softFor = 170;             ///< So long the one melts into the other
++		bool rides = false;              ///< Whoever flies takes the older one along: it would be left behind beside him
++		float rideX = 0, rideY = 0;      ///< From here
 +		float shade[3] = { 1, 1, 1 };    ///< The light where he stands, wherever the game has its picture of him,
 +		double shadedAt = -1e9;          ///< and when it was asked for
 +		float fades = 0;                 ///< How much of it is still seen
@@ -2905,6 +2929,8 @@ index 00000000..96c4f803
 +	/** Glass keeps a part of the light. */
 +	static void pale(Body &b, float share);
 +	Member *find(int id);
++	/** The same for all that is known about somebody, see RemasterWalker::carry() */
++	static void shift(Member &m, float by);
 +	void round();
 +	/** The people of @p m from number @p first on are not in its picture any more: they may be somewhere else in the next one. */
 +	void leave(const Member &m, size_t first);
@@ -2919,7 +2945,7 @@ index 00000000..96c4f803
 +	/** Takes away what is behind something else. @p x, @p y: the corner of the painting in his picture, @p kx, @p ky: pixels of that for one of the painting. */
 +	static void hide(Body &b, float x, float y, float kx, float ky);
 +	/** What is seen of him changes from one drawing to another one, and there is nothing between them. */
-+	static void soften(Body &b, double now);
++	static void soften(Body &b, double now, float lasts = 170, bool rides = false);
 +	/** Where they touch the ground, see together(): kStones: they go down over stones, each boot has another one below it, and the thing lies there as well */
 +	enum Contact { kNoContact, kGround, kStones };
 +	/** Paints all of them into one picture. @p under and @p over lie behind and before them, @p glass is on the glass that they are seen in; null for nothing. */
@@ -3238,6 +3264,215 @@ index 00000000..6c98f9a1
 +Convolution              Conv_315                 1 1 513 515 0=64 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
 +Convolution              Conv_317                 1 1 515 517 0=64 1=3 4=1 5=1 6=36864 9=2 -23310=1,2.000000e-01
 +Convolution              Conv_319                 1 1 517 output 0=3 1=3 4=1 5=1 6=1728
+diff --git a/backends/graphics/opengl/remaster_embers.cpp b/backends/graphics/opengl/remaster_embers.cpp
+new file mode 100644
+index 00000000..81a56c31
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_embers.cpp
+@@ -0,0 +1,154 @@
++/* Dig Remaster - sparks and balls of light. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "backends/graphics/opengl/remaster_embers.h"
++
++#include "common/util.h"
++
++#include <math.h>
++
++namespace OpenGL {
++
++/** Where the animation of the game stands when it shows its first picture, its second one and so on. */
++static const short kSteps[] = { 17, 30, 103, 111, 134, 157, 200, 218, 226, 239, 247, 260, 273, 286, 304, 322, 340, 353, 366, 384, 402, 410, 428, 430, 443, 456, 458, 466, 474, 482 };
++enum { kLast = ARRAYSIZE(kSteps) - 1 };
++static const float kGround = 141;          ///< They lie on this line, as seen from where the game puts it all
++
++/** One of them on its way: when it is where, by the pictures of the game, how large and how bright. */
++struct Key { float t, x, y, size, heat; };
++static const Key kArc[] = { { -0.3f, 148.5f, 130.5f, 1.0f, 0 }, { 0, 148.5f, 130.5f, 1.2f, 0.35f }, { 0.55f, 148, 130, 1.8f, 0.5f }, { 1, 147.6f, 129.6f, 3.3f, 1.3f }, { 1.5f, 147.4f, 129.2f, 4.2f, 0.7f }, { 2.5f, 146.8f, 128.4f, 5.0f, 0 } };
++static const Key kLeft[] = { { 1.5f, 147, 127.5f, 1.8f, 0.3f }, { 2, 145.6f, 124.8f, 3.0f, 1.0f }, { 3, 131.5f, 114.3f, 1.4f, 1.15f }, { 3.6f, 125.2f, 114.9f, 1.8f, 1.1f }, { 4, 121.8f, 118.2f, 4.7f, 1.45f }, { 4.5f, 118.6f, 122.2f, 2.6f, 0.75f }, { 5, 115.8f, 126.6f, 1.3f, 0.6f }, { 6, 112.5f, 133.6f, 0.9f, 0.45f }, { 7, 110.4f, 140.5f, 0.7f, 0 } };
++static const Key kUp[] = { { 2.4f, 156.4f, 131, 1.5f, 0.2f }, { 3, 156.5f, 128.3f, 3.0f, 1.1f }, { 4, 156.6f, 123.2f, 2.4f, 0.95f }, { 5, 156.5f, 120.6f, 1.6f, 0.65f }, { 6, 156.8f, 123.0f, 2.2f, 0.9f }, { 7, 157.2f, 130.2f, 1.3f, 0.6f }, { 8, 157.5f, 139.6f, 1.0f, 0.45f }, { 8.7f, 157.7f, 141, 0.8f, 0 } };
++static const Key kRight[] = { { 9, 159.0f, 128, 1.0f, 0.2f }, { 10, 164.6f, 121.5f, 1.5f, 1.0f }, { 11, 172.6f, 118.3f, 2.9f, 0.9f }, { 12, 179.3f, 119.9f, 1.3f, 0.6f }, { 13, 183.9f, 125.2f, 1.3f, 0.5f }, { 14.2f, 187.6f, 134.5f, 0.8f, 0 } };
++static const Key kHigh[] = { { 9.4f, 155, 130, 1.5f, 0.3f }, { 10, 154.7f, 127, 1.9f, 0.7f }, { 11, 154.5f, 120.8f, 2.2f, 1.0f }, { 12, 155.3f, 114.6f, 1.5f, 1.0f }, { 13, 155.5f, 111.9f, 1.2f, 0.95f }, { 13.6f, 155.5f, 111.5f, 2.0f, 1.1f }, { 14, 155.5f, 111.5f, 3.1f, 1.2f }, { 15, 155.5f, 112.3f, 1.6f, 0.8f }, { 16.3f, 155.7f, 116, 0.8f, 0 } };
++static const Key kFlash[] = { { 12.4f, 147.2f, 129.4f, 1.5f, 0 }, { 13, 147.2f, 129.2f, 3.2f, 1.2f }, { 13.6f, 147, 129.4f, 3.8f, 0.5f }, { 14.5f, 146.8f, 130, 4.0f, 0 } };
++static const Key kBack[] = { { 13.3f, 146.6f, 129, 1.5f, 0.3f }, { 14, 145.6f, 124.3f, 2.2f, 0.85f }, { 15, 142.7f, 118.4f, 2.5f, 0.7f }, { 16, 140.2f, 116.4f, 1.5f, 0.6f }, { 17, 138.6f, 117.8f, 2.1f, 0.9f }, { 18, 137.6f, 122, 1.4f, 0.6f }, { 19, 136.6f, 128.4f, 1.3f, 0.5f }, { 20, 135.9f, 135.5f, 1.5f, 0.45f }, { 21.2f, 135.4f, 141, 0.9f, 0 } };
++static const Key kBurst[] = { { 13.5f, 145, 131.5f, 2, 0.2f }, { 14, 145, 131.5f, 2.6f, 0.9f }, { 15, 145.8f, 130.9f, 4.0f, 0.7f }, { 16, 145.6f, 130.5f, 4.6f, 1.45f }, { 17, 146.2f, 131.3f, 5.0f, 0.95f }, { 18, 146, 131.6f, 6.0f, 0.45f }, { 19.4f, 146, 131.8f, 6.5f, 0 } };
++static const Key kLate[] = { { 25.5f, 157, 130.6f, 2.5f, 0 }, { 26, 157, 130.5f, 4.2f, 0.6f }, { 27, 156, 130.8f, 3.8f, 1.3f }, { 28, 156.6f, 130.6f, 5.2f, 0.55f }, { 29, 156.4f, 131.5f, 3.6f, 1.25f }, { 29.7f, 156.4f, 131.5f, 4.4f, 0.55f }, { 31, 156.4f, 131.5f, 5.5f, 0 } };
++/** The thing itself glows through, and goes out again. */
++static const Key kGlows[] = { { 0, 152, 131, 4, 0 }, { 1, 152, 131, 4, 0.4f }, { 2, 152, 131, 4, 0.9f }, { 3.5f, 152, 131, 4, 0.35f }, { 5, 152, 131, 4, 0.8f }, { 6, 152, 131, 4, 0.45f }, { 7, 152, 131, 4, 0.8f }, { 8, 152, 131, 4, 0.4f }, { 9.5f, 152, 131, 4, 0.85f }, { 11.5f, 152, 131, 4, 0.3f },
++	{ 13, 152, 131, 4, 0.9f }, { 14, 152, 131, 4, 0.45f }, { 15.5f, 152, 131, 4, 0.9f }, { 18, 152, 131, 4, 0.5f }, { 19, 152, 131, 4, 0.75f }, { 20, 152, 131, 4, 0.35f }, { 21, 152, 131, 4, 0.65f }, { 22, 152, 131, 4, 0.2f }, { 23.5f, 152, 131, 4, 0.65f }, { 25, 152, 131, 4, 0.2f }, { 27, 152, 131, 4, 0.9f }, { 28, 152, 131, 4, 0.5f }, { 29, 152, 131, 4, 0.9f }, { 31.5f, 152, 131, 4, 0 } };
++static const struct { const Key *key; int n; bool cold; } kWays[] = { { kArc, ARRAYSIZE(kArc), true }, { kLeft, ARRAYSIZE(kLeft), false }, { kUp, ARRAYSIZE(kUp), false }, { kRight, ARRAYSIZE(kRight), false }, { kHigh, ARRAYSIZE(kHigh), false },
++	{ kFlash, ARRAYSIZE(kFlash), false }, { kBack, ARRAYSIZE(kBack), false }, { kBurst, ARRAYSIZE(kBurst), false }, { kLate, ARRAYSIZE(kLate), false } };
++
++/** Where something bursts small ones fly off. */
++static const struct { float t, x, y, much; int n; } kBursts[] = { { 0.9f, 147.6f, 129, 1.0f, 6 }, { 2, 146, 125.5f, 0.8f, 3 }, { 3, 156.5f, 127.5f, 0.8f, 3 }, { 4, 122, 118, 0.9f, 7 }, { 11, 172, 118, 0.5f, 3 }, { 13, 147.2f, 128.5f, 0.9f, 4 }, { 14, 155.5f, 111.5f, 0.8f, 6 },
++	{ 15.9f, 145.6f, 129.5f, 1.1f, 8 }, { 17, 138.6f, 117.8f, 0.5f, 3 }, { 26.9f, 156, 130, 1.0f, 6 }, { 28.9f, 156.4f, 130.5f, 1.0f, 6 } };
++
++static float chance(int a, int b) {
++	const float v = sinf(a * 127.1f + b * 311.7f) * 43758.547f;
++	return v - floorf(v);
++}
++
++/** From a dull red by yellow to white. */
++static void hue(float heat, bool cold, float *rgb) {
++	static const float kHues[5][3] = { { 0.55f, 0.10f, 0.02f }, { 0.95f, 0.30f, 0.05f }, { 1.0f, 0.58f, 0.13f }, { 1.0f, 0.80f, 0.36f }, { 1.0f, 0.94f, 0.72f } };
++	const float at = CLIP(heat * 3.2f, 0.0f, 3.999f);
++	const int i = (int)at;
++	for (int c = 0; c < 3; c++)
++		rgb[c] = cold ? (c == 0 ? 0.78f : c == 1 ? 0.72f : 1.0f) : kHues[i][c] + (kHues[i + 1][c] - kHues[i][c]) * (at - i);
++}
++
++/** Where it is at @p t, on a smooth way through all its places. False before and after that. */
++static bool along(const Key *k, int n, float t, Key &o, float &vx, float &vy) {
++	if (t <= k[0].t || t >= k[n - 1].t)
++		return false;
++	int i = 0;
++	while (t >= k[i + 1].t)
++		i++;
++	const Key &a = k[i], &b = k[i + 1], &before = k[MAX(0, i - 1)], &after = k[MIN(n - 1, i + 2)];
++	const float d = b.t - a.t, u = (t - a.t) / d, s = u * u * (3 - 2 * u);
++	const float h1 = u * u * u - 2 * u * u + u, h2 = u * u * u - u * u, g = 6 * u * (1 - u) / d, g1 = (3 * u * u - 4 * u + 1) / d, g2 = (3 * u * u - 2 * u) / d;
++	const float ax = (b.x - before.x) / (b.t - before.t) * d, bx = (after.x - a.x) / (after.t - a.t) * d, ay = (b.y - before.y) / (b.t - before.t) * d, by = (after.y - a.y) / (after.t - a.t) * d;
++	o.t = t;
++	o.x = a.x + (b.x - a.x) * s + h1 * ax + h2 * bx;
++	o.y = a.y + (b.y - a.y) * s + h1 * ay + h2 * by;
++	vx = (b.x - a.x) * g + g1 * ax + g2 * bx;
++	vy = (b.y - a.y) * g + g1 * ay + g2 * by;
++	o.size = a.size + (b.size - a.size) * s;
++	o.heat = a.heat + (b.heat - a.heat) * s;
++	return true;
++}
++
++void RemasterEmbers::step(int room, int at, float x, float y, double tick, double beat) {
++	int n = 0;
++	while (n <= kLast && kSteps[n] != at)
++		n++;
++	if (n > kLast)
++		return;
++	_room = room;
++	_step = n;
++	_x = x;
++	_y = y;
++	_tick = tick;
++	_beat = MAX(beat, 30.0);
++}
++
++float RemasterEmbers::ground() const {
++	return _y + kGround;
++}
++
++int RemasterEmbers::lights(int room, double shows, Light *out) const {
++	if (_step < 0 || room != _room)
++		return 0;
++	const double gone = (shows - _tick) / _beat;
++	if (gone > 3.5 || gone < -3) // the game has done with it
++		return 0;
++	const float t = _step + (float)gone;
++	int n = 0;
++	const auto put = [&](float x, float y, float size, float vx, float vy, float heat, float much, bool cold, float reach, float glow) {
++		if (n >= kMost || much <= 0.004f)
++			return;
++		Light &l = out[n++];
++		l.x = _x + x;
++		l.y = _y + y;
++		l.size = size;
++		const float fast = sqrtf(vx * vx + vy * vy);
++		l.dirX = fast > 0.01f ? vx / fast : 1;
++		l.dirY = fast > 0.01f ? vy / fast : 0;
++		l.tail = MIN(2.6f, fast * 0.13f / MAX(size, 0.3f));
++		hue(heat, cold, l.color);
++		for (int c = 0; c < 3; c++)
++			l.color[c] *= much;
++		l.reach = reach;
++		l.glow = glow;
++	};
++	const float shakes = 1 + 0.09f * sinf(t * 9.7f) + 0.06f * sinf(t * 23.3f + 1);
++	Key k;
++	float vx, vy;
++	if (along(kGlows, ARRAYSIZE(kGlows), t, k, vx, vy)) {
++		// It lies there as wide as it is, hotter in some places than in others
++		const float much = k.heat * shakes;
++		put(148.0f, 130.8f, 2.9f, 0, 0, 0.16f + 0.16f * k.heat, 0.46f * much, false, 0, 0);
++		put(152.5f, 130.4f, 3.2f, 0, 0, 0.18f + 0.16f * k.heat, 0.52f * much, false, 26, 0.16f);
++		put(157.2f, 130.9f, 2.7f, 0, 0, 0.16f + 0.14f * k.heat, 0.44f * much, false, 0, 0);
++		for (int i = 0; i < 4; i++) { // and little arcs run over it
++			const float when = t * 3.1f + i * 0.37f, turn = floorf(when), on = 1 - (when - turn);
++			if (chance(i + 3, (int)turn) < 0.55f)
++				put(146 + 13 * chance(i, (int)turn), 128.6f + 4 * chance(i + 9, (int)turn), 0.55f, 0, 0, 1.2f, on * on * 1.1f * much, (i & 1) != 0, 0, 0);
++		}
++	}
++	for (int i = 0; i < ARRAYSIZE(kWays); i++)
++		if (along(kWays[i].key, kWays[i].n, t, k, vx, vy))
++			put(k.x, MIN(k.y, kGround), k.size * 0.62f, vx, vy, k.heat * 0.9f, MIN(k.heat, 0.55f + 0.45f * k.heat) * shakes, kWays[i].cold, 14 + 7 * k.size, 0.07f * k.size);
++	for (int b = 0; b < ARRAYSIZE(kBursts); b++) {
++		const float age = t - kBursts[b].t;
++		if (age <= 0 || age > 9)
++			continue;
++		for (int i = 0; i < kBursts[b].n; i++) {
++			const int s = b * 31 + i;
++			const float lives = 3.2f + 4.5f * chance(s, 1), side = (chance(s, 2) * 2 - 1) * 1.35f, fast = (4.5f + 8.5f * chance(s, 3)) * kBursts[b].much;
++			const float fallen = kGround + 3 * (chance(s, 4) * 2 - 1);
++			if (age >= lives)
++				continue;
++			// Thrown up, held back by the air, and down again. On the ground it lies and goes out
++			const float drag = 0.24f, slow = expf(-drag * age), way = (1 - slow) / drag, pull = 2.3f;
++			const float ux = sinf(side) * fast, uy = -cosf(side) * fast - 1.5f;
++			const float x = kBursts[b].x + ux * way, y = kBursts[b].y + uy * way + pull * (age - way) / drag;
++			const bool lies = y > fallen;
++			const float left = 1 - age / lives, blinks = 0.75f + 0.25f * sinf(t * (11 + 9 * chance(s, 5)) + s);
++			put(x, MIN(y, fallen), 0.30f + 0.26f * chance(s, 6), lies ? 0 : ux * slow, lies ? 0 : uy * slow + pull * way, 0.25f + 0.75f * left, 1.25f * powf(left, 0.8f) * blinks * (lies ? 0.55f : 1.0f), b == 0 && (i & 1), 0, 0);
++		}
++	}
++	return n;
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_embers.h b/backends/graphics/opengl/remaster_embers.h
+new file mode 100644
+index 00000000..b3642bde
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_embers.h
+@@ -0,0 +1,43 @@
++/* Dig Remaster - sparks and balls of light. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_EMBERS_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_EMBERS_H
++
++namespace OpenGL {
++
++/**
++ * Something broken that throws sparks. The game of 1995 has a few dots of yellow and brown for each of them, and puts them somewhere else ten times
++ * in a second. Here they are light: each one is a way through the air that is known at every moment, and is drawn wherever it is right then. What
++ * shines only adds light to the place, so it has no outline, and nothing dark is left of the smoke of 1995.
++ */
++class RemasterEmbers {
++public:
++	struct Light {
++		float x, y;              ///< In the room
++		float size;              ///< So far from its middle it is as bright as half of that
++		float dirX, dirY, tail;  ///< Which way it flies, and how much longer than wide that makes it
++		float color[3];          ///< How bright
++		float reach, glow;       ///< How far it shines on what is around it, and how much of it
++	};
++	enum { kMost = 64 };
++
++	/** Is that what this costume shows? */
++	static bool is(int costume) { return costume == 61; }
++
++	/** The game shows picture @p at of it, by its own count, with its thing at a spot of the room. By the clock of the ticks. */
++	void step(int room, int at, float x, float y, double tick, double beat);
++	/** All the light that there is at this moment. */
++	int lights(int room, double shows, Light *out) const;
++	/** The line on which the thing lies. */
++	float ground() const;
++	/** The corridor goes round: the place is the same. */
++	void carry(float by) { _x += by; }
++
++private:
++	int _room = -1, _step = -1;
++	float _x = 0, _y = 0;
++	double _tick = 0, _beat = 83;
++};
++
++} // End of namespace OpenGL
++
++#endif
 diff --git a/backends/graphics/opengl/remaster_f4.h b/backends/graphics/opengl/remaster_f4.h
 new file mode 100644
 index 00000000..3eb3c86c
@@ -7065,10 +7300,10 @@ index 00000000..81d2002b
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud_bag.cpp b/backends/graphics/opengl/remaster_hud_bag.cpp
 new file mode 100644
-index 00000000..1689da25
+index 00000000..cf62b972
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud_bag.cpp
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,350 @@
 +/* Dig Remaster - the things in the bag, and one of them from close by.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "backends/graphics/opengl/remaster_hud.h"
@@ -7416,9 +7651,6 @@ index 00000000..1689da25
 +				continue;
 +			blit(*l, x + (i + 0.5f) * w - tw / 2, y + (h - th) / 2, tw, th, 0.46f * _done);
 +		}
-+	const Label &t = words("Have done their part", _small, 0, 4, _winW / 3, false);
-+	if (x - game.left > t.w + 8 * sx)
-+		blit(t, x - t.w - 4 * sx, y + (h - t.h) / 2, _done);
 +}
 +
 +} // End of namespace OpenGL
@@ -7790,10 +8022,10 @@ index 00000000..32d80806
 +#endif
 diff --git a/backends/graphics/opengl/remaster_light.cpp b/backends/graphics/opengl/remaster_light.cpp
 new file mode 100644
-index 00000000..11400cf2
+index 00000000..aba338d2
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.cpp
-@@ -0,0 +1,1634 @@
+@@ -0,0 +1,1835 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Every pixel of a room has a ground line: the screen line where a plumb line from it meets the
@@ -7802,9 +8034,11 @@ index 00000000..11400cf2
 +#define FORBIDDEN_SYMBOL_ALLOW_ALL
 +#include "backends/graphics/opengl/remaster_light.h"
 +
++#include "common/algorithm.h"
 +#include "common/archive.h"
 +#include "common/compression/deflate.h"
 +#include "common/stream.h"
++#include "common/system.h"
 +#include "common/textconsole.h"
 +
 +namespace OpenGL {
@@ -8263,6 +8497,10 @@ index 00000000..11400cf2
 +}
 +
 +void RemasterLight::contextLost(bool contextStillValid) {
++	if (contextStillValid && _ember)
++		glDeleteProgram(_ember);
++	_ember = 0;
++	_emberTried = false;
 +	if (contextStillValid && _program) {
 +		glDeleteProgram(_program);
 +		glDeleteFramebuffers(1, &_fbo);
@@ -8308,6 +8546,8 @@ index 00000000..11400cf2
 +				*v[j] = f->readFloatLE();
 +			l.kind = f->readSint32LE();
 +			l.now = 1.0f;
++			l.share = 1.0f;
++			l.taken = false;
 +			r.lights.push_back(l);
 +		}
 +		r.offset = f->pos();
@@ -8618,7 +8858,8 @@ index 00000000..11400cf2
 +	for (uint i = 0; i < _room->lights.size(); i++) {
 +		Light &l = _room->lights[i];
 +		const int cx = (int)l.x - _scrollX, cy = (int)l.y - _scrollY;
-+		if (cx < s.picX + 3 || cx >= s.picX + s.picW - 3)
++		const int edge = fresh ? 3 : 14; // half of it, while the camera moves, says something else
++		if (cx < s.picX + edge || cx >= s.picX + s.picW - edge)
 +			continue;
 +		int hist[256], total = 0;
 +		memset(hist, 0, sizeof(hist));
@@ -8888,6 +9129,84 @@ index 00000000..11400cf2
 +	}
 +}
 +
++/** Light that flies about, see RemasterEmbers. Each one is added to what is in the air, and brightens the place and the people around it. */
++static const char *const kEmberVertex =
++	"#version 120\n"
++	"attribute vec2 position;\n"
++	"uniform vec4 spot;\n"            // its middle and half of its size, in pixels of the picture
++	"uniform vec2 whole;\n"
++	"varying vec2 at;\n"
++	"void main() { at = position; gl_Position = vec4((spot.xy + position * spot.zw) / whole * 2.0 - 1.0, 0.0, 1.0); }\n";
++
++static const char *const kEmberFragment = R"GLSL(#version 120
++varying vec2 at;
++uniform vec4 look;               // its colour; 1 for what it shines on
++uniform vec4 form;               // so many times its size the edge is away; which way it flies, and how long that makes it
++void main() {
++	float far = length(at);
++	if (look.a > 0.5) {
++		float k = max(0.0, 1.0 - far);
++		gl_FragColor = vec4(look.rgb * k * k * (3.0 - 2.0 * k), 0.0);
++		return;
++	}
++	vec2 p = at * form.x;
++	float a = dot(p, form.yz), b = dot(p, vec2(-form.z, form.y));
++	if (a < 0.0) a /= 1.0 + form.w; // the tail lies behind it
++	float d = length(vec2(a, b)), core = exp(-d * d * 0.9), halo = 0.34 * exp(-d * 0.95), most = max(look.r, max(look.g, look.b));
++	gl_FragColor = vec4((look.rgb * (core + halo) + vec3(0.9, 0.95, 1.0) * most * core * core * 0.45) * (1.0 - smoothstep(0.70, 1.0, far)), 0.0);
++}
++)GLSL";
++
++void RemasterLight::drawEmbers(const Remaster::State &s, int w, int h, const Figure *figures, int count, const RemasterEmbers::Light *embers, int numEmbers, float lie) {
++	if (!_emberTried) {
++		_emberTried = true;
++		_ember = remasterBuildProgram(kEmberVertex, kEmberFragment);
++	}
++	if (!_ember)
++		return;
++	glUseProgram(_ember);
++	const GLint spot = glGetUniformLocation(_ember, "spot"), look = glGetUniformLocation(_ember, "look"), form = glGetUniformLocation(_ember, "form");
++	glUniform2f(glGetUniformLocation(_ember, "whole"), w * 2, h * 2 * 3);
++	glEnable(GL_BLEND);
++	glBlendFunc(GL_ONE, GL_ONE);
++	glEnable(GL_SCISSOR_TEST);
++	for (int part = 0; part < 3; part++) {
++		glScissor(0, part * h * 2, w * 2, h * 2);
++		for (int i = 0; i < numEmbers; i++) {
++			const RemasterEmbers::Light &l = embers[i];
++			const float x = l.x - s.scrollX, y = l.y - s.scrollY;
++			if (part < 2) {
++				if (l.glow <= 0 || x + l.reach * 1.6f < 0 || x - l.reach * 1.6f > w)
++					continue;
++				// On the place it lies like a pool, and half of all light is half of its value there
++				const float much = l.glow * (part ? 0.7f : 1.0f);
++				glUniform4f(spot, x * 2, (part * h + y + (part ? 0 : 4)) * 2, l.reach * 3.2f, l.reach * (part ? 3.2f : 2.1f));
++				glUniform4f(look, l.color[0] * much, l.color[1] * much, l.color[2] * much, 1);
++			} else {
++				const float edge = 5 + l.tail * 2.2f;
++				if (x + edge * l.size < 0 || x - edge * l.size > w)
++					continue;
++				float seen = 1; // whoever stands nearer to us has it behind him
++				for (int k = 0; k < count; k++) {
++					const Figure &f = figures[k];
++					if (f.ground < lie + 1)
++						continue;
++					const float in = MIN(MIN(x - f.left - f.offX, f.right + f.offX - x), MIN(y - f.top - f.offY, f.bottom + f.offY - y));
++					seen = MIN(seen, 1 - CLIP(in / 3, 0.0f, 1.0f));
++				}
++				if (seen <= 0)
++					continue;
++				glUniform4f(spot, x * 2, (part * h + y) * 2, edge * l.size * 2, edge * l.size * 2);
++				glUniform4f(look, l.color[0] * seen, l.color[1] * seen, l.color[2] * seen, 0);
++				glUniform4f(form, edge, l.dirX, l.dirY, l.tail);
++			}
++			glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++		}
++	}
++	glDisable(GL_SCISSOR_TEST);
++	glDisable(GL_BLEND);
++}
++
 +bool RemasterLight::createGL() {
 +	if (_program)
 +		return true;
@@ -8943,7 +9262,7 @@ index 00000000..11400cf2
 +
 +/** A body out of its drawing: between its lines and its outline every part of it is round, so an arm before the chest is one for itself.
 + *  @p lum is how bright each spot is, in the corner where the outline begins as well. */
-+void RemasterLight::shape(Cast &c, const byte *lum, int w, int h) {
++void RemasterLight::shape(Cast &c, const byte *lum, int w, int h, int ax, int ay, float part) {
 +	const int e = 8, W = MIN<int>(kCastSize, w + 2 * e), H = MIN<int>(kCastSize, h + 2 * e);
 +	Common::Array<byte> flat(W * H), soft(W * H), line(w * h);
 +	const byte *in = &c.px[kCastEdge * kCastSize + kCastEdge];
@@ -8983,6 +9302,28 @@ index 00000000..11400cf2
 +				v[x] += (p[x - 2 * W] - p[x + 2 * W]) * much;
 +			}
 +		}
++	}
++	// What he was like with the drawing before, at the same spots of him
++	if (part < 1 && !c.turned.empty()) {
++		const int dx = c.turnedX - ax, dy = c.turnedY - ay;
++		const float *was = c.turned.begin(), *also = was + c.turnedW * c.turnedH;
++		for (int y = 0; y < H; y++)
++			for (int x = 0; x < W; x++) {
++				const int i = y * W + x, sx = x + dx, sy = y + dy;
++				const bool there = sx >= 0 && sy >= 0 && sx < c.turnedW && sy < c.turnedH;
++				const float u = there ? was[sy * c.turnedW + sx] : 0, v = there ? also[sy * c.turnedW + sx] : 0;
++				nx[i] = u + (nx[i] - u) * part;
++				ny[i] = v + (ny[i] - v) * part;
++			}
++	}
++	if (c.who) {
++		c.turned.resize(W * H * 2);
++		memcpy(c.turned.begin(), nx.begin(), W * H * sizeof(float));
++		memcpy(c.turned.begin() + W * H, ny.begin(), W * H * sizeof(float));
++		c.turnedW = W;
++		c.turnedH = H;
++		c.turnedX = ax;
++		c.turnedY = ay;
 +	}
 +	byte *ox = &c.px[(kCastHigh + kCastEdge - e) * kCastSize + kCastEdge - e], *oy = ox + kCastSize * kCastSize;
 +	for (int y = 0; y < H; y++)
@@ -9067,32 +9408,80 @@ index 00000000..11400cf2
 +	c.fresh = true;
 +}
 +
-+float RemasterLight::outline(int which, const byte *rgba, int w, int h, float step, int line, int least) {
-+	const float room = kCastSize - 2 * kCastEdge, k = MIN(2.0f / step, room / MAX(MAX(w, h), 1));
++float RemasterLight::outline(int which, const byte *rgba, int w, int h, float step, int line, int least, uint32 who, float ax, float ay, float *corner) {
++	const float room = kCastSize - 2 * kCastEdge;
++	float k = MIN(2.0f / step, room / MAX(MAX(w, h), 1));
 +	Cast &c = _casts[which];
 +	c.px.resize(kCastSize * kCastRows);
 +	memset(c.px.begin(), 0, kCastSize * kCastHigh);
 +	memset(c.px.begin() + kCastSize * kCastHigh, 128, kCastSize * (kCastRows - kCastHigh));
-+	const int cw = MIN<int>(kCastSize - kCastEdge, (int)ceilf(w * k)), ch = MIN<int>(kCastSize - kCastEdge, (int)ceilf(h * k));
++	float offX = 0, offY = 0, part = 1;
++	int atX = 0, atY = 0;
++	const uint32 now = g_system->getMillis();
++	if (who) { // The same spots on him as in the drawing before, whether he holds his arms out or not
++		const bool same = c.who == who && c.step == step && now - c.time < 400;
++		if (same && c.k <= k && c.k > k * 0.7f) {
++			k = c.k;
++			part = 1 - expf(-(float)(now - c.time) / 60.0f);
++		} else {
++			k *= 0.95f;
++		}
++		atX = (int)floorf(ax * k + 0.5f);
++		atY = (int)floorf(ay * k + 0.5f);
++		offX = ax - atX / k;
++		offY = ay - atY / k;
++	}
++	c.who = who;
++	c.time = now;
++	c.k = k;
++	c.step = step;
++	if (corner) {
++		corner[0] = kCastEdge - offX * k;
++		corner[1] = kCastEdge - offY * k;
++	}
++	const int cw = MIN<int>(kCastSize - kCastEdge, (int)ceilf((w - offX) * k)), ch = MIN<int>(kCastSize - kCastEdge, (int)ceilf((h - offY) * k));
 +	const float each = 1 / k;
 +	Common::Array<byte> lum(MAX(cw * ch, 1));
++	Common::Array<int> from(cw + 1);
++	for (int x = 0; x <= cw; x++)
++		from[x] = CLIP((int)floorf(offX + x * each + 0.5f), 0, w);
 +	for (int y = 0; y < ch; y++) {
-+		const byte *a = rgba + MIN(h - 1, (int)((y + 0.25f) * each)) * (line ? line : w) * 4 + 3, *b = rgba + MIN(h - 1, (int)((y + 0.75f) * each)) * (line ? line : w) * 4 + 3;
++		const int y0 = CLIP((int)floorf(offY + y * each + 0.5f), 0, h), y1 = CLIP((int)floorf(offY + (y + 1) * each + 0.5f), 0, h);
 +		byte *o = &c.px[(kCastEdge + y) * kCastSize + kCastEdge];
 +		for (int x = 0; x < cw; x++) {
-+			const int u = MIN(w - 1, (int)((x + 0.25f) * each)) * 4, v = MIN(w - 1, (int)((x + 0.75f) * each)) * 4;
-+			o[x] = (a[u] + a[v] + b[u] + b[v] + 2) >> 2;
++			const int x0 = from[x], x1 = from[x + 1], all = (x1 - x0) * (y1 - y0);
++			lum[y * cw + x] = 255;
++			if (all <= 0) {
++				if (each >= 1 || x0 >= w || y0 >= h)
++					continue;
++				const byte *const q = rgba + (y0 * (line ? line : w) + x0) * 4; // more than one spot for a pixel
++				o[x] = q[3];
++				lum[y * cw + x] = (q[0] * 77 + q[1] * 151 + q[2] * 28) >> 8;
++			} else {
++				// How much of it he covers, and how dark the darkest quarter of it is: a line is hardly wider than one spot
++				int cover = 0, dark[4] = { 255, 255, 255, 255 };
++				const int most = CLIP(all / 4, 1, 4);
++				for (int v = y0; v < y1; v++) {
++					const byte *q = rgba + (v * (line ? line : w) + x0) * 4;
++					for (int u = x0; u < x1; u++, q += 4) {
++						cover += q[3];
++						int l = (q[0] * 77 + q[1] * 151 + q[2] * 28) >> 8;
++						for (int n = 0; n < most; n++)
++							if (l < dark[n])
++								SWAP(l, dark[n]);
++					}
++				}
++				int sum = 0;
++				for (int n = 0; n < most; n++)
++					sum += dark[n];
++				o[x] = (cover + all / 2) / all;
++				lum[y * cw + x] = sum / most;
++			}
 +			if (least) // what covers less than that is no part of him
 +				o[x] = MAX(0, o[x] - least) * 255 / (255 - least);
-+			// The darkest of them: a line is hardly wider than one spot
-+			int dark = 255;
-+			const byte *const all[4] = { a + u - 3, a + v - 3, b + u - 3, b + v - 3 };
-+			for (int n = 0; n < 4; n++)
-+				dark = MIN(dark, (all[n][0] * 77 + all[n][1] * 151 + all[n][2] * 28) >> 8);
-+			lum[y * cw + x] = dark;
 +		}
 +	}
-+	shape(c, lum.begin(), cw, ch);
++	shape(c, lum.begin(), cw, ch, atX, atY, part);
 +	spread(c);
 +	return k;
 +}
@@ -9127,7 +9516,7 @@ index 00000000..11400cf2
 +	}
 +}
 +
-+bool RemasterLight::render(const Remaster::State &s, int w, int h, const Figure *figures, int count, float time, uint32 now, GLuint vbo, int unit, GLuint veils) {
++bool RemasterLight::render(const Remaster::State &s, int w, int h, const Figure *figures, int count, float time, uint32 now, GLuint vbo, int unit, GLuint veils, const RemasterEmbers::Light *embers, int numEmbers, float lie) {
 +	if (!_room)
 +		return false;
 +	glActiveTexture(GL_TEXTURE0 + unit);
@@ -9194,22 +9583,64 @@ index 00000000..11400cf2
 +	// The lights that matter for what is on the screen. What changes comes first.
 +	const bool hand = s.handLight[0] + s.handLight[1] + s.handLight[2] > 0.01f, spark = _spark.strength > 0;
 +	const int fixed = kMaxLights - hand - spark;
-+	int use[kMaxLights], n = 0;
++	int use[kMaxLights], best[kMaxLights], n = 0, good = 0;
 +	const float mid = s.scrollX + w / 2.0f;
-+	for (uint i = 0; i < _room->lights.size(); i++) {
++	const auto away = [mid](const Light &l) { return ABS(l.x - mid); };
++	for (int i = 0; i < (int)_room->lights.size(); i++) {
 +		const Light &l = _room->lights[i];
-+		if (ABS(l.x - mid) > w / 2.0f + l.reach)
++		if (away(l) > w / 2.0f + l.reach)
++			continue;
++		int at = good;
++		while (at > 0 && away(_room->lights[best[at - 1]]) > away(l))
++			at--;
++		if (at >= fixed)
++			continue;
++		for (int k = MIN(good, fixed - 1); k > at; k--)
++			best[k] = best[k - 1];
++		best[at] = i;
++		good = MIN(good + 1, fixed);
++	}
++	// While the camera moves, one of them has to make room for another: it goes out first, and then the new one comes on. At once it would be a flash.
++	const bool newPlace = _lightsOf != _room->id || Remaster::since(_lightsAt, now) > 500;
++	const float goes = newPlace ? 1.0f : Remaster::since(_lightsAt, now) / 260.0f;
++	_lightsOf = _room->id;
++	_lightsAt = now;
++	int taken = 0;
++	for (int i = 0; i < (int)_room->lights.size(); i++) {
++		Light &l = _room->lights[i];
++		const bool in = Common::find(best, best + good, i) != best + good;
++		if (newPlace) {
++			l.taken = in;
++			l.share = 1;
++		} else if (l.taken) {
++			l.share = MIN(1.0f, l.share + (in ? goes : -goes));
++			l.taken = l.share > 0 && away(l) <= w / 2.0f + l.reach;
++		}
++		taken += l.taken;
++	}
++	for (int k = 0; k < good && taken < fixed; k++) {
++		Light &l = _room->lights[best[k]];
++		if (l.taken)
++			continue;
++		l.taken = true;
++		l.share = away(l) > w / 2.0f + l.reach - 16 ? 1.0f : 0.0f; // what comes in from the side is dark there anyway
++		taken++;
++	}
++	for (int i = 0; i < (int)_room->lights.size(); i++) {
++		if (!_room->lights[i].taken)
 +			continue;
 +		if (n < fixed) {
 +			use[n++] = i;
-+		} else {
-+			int worst = 0;
-+			for (int k = 1; k < n; k++)
-+				if (ABS(_room->lights[use[k]].x - mid) > ABS(_room->lights[use[worst]].x - mid))
-+					worst = k;
-+			if (ABS(l.x - mid) < ABS(_room->lights[use[worst]].x - mid))
-+				use[worst] = i;
++			continue;
 +		}
++		int worst = 0; // a lamp in the hand needs a place now
++		for (int k = 1; k < n; k++)
++			if (away(_room->lights[use[k]]) > away(_room->lights[use[worst]]))
++				worst = k;
++		int out = i;
++		if (away(_room->lights[i]) < away(_room->lights[use[worst]]))
++			SWAP(out, use[worst]);
++		_room->lights[out].taken = false;
 +	}
 +	GLfloat pos[kMaxLights * 4], col[kMaxLights * 4], kind[kMaxLights];
 +	for (int i = 0; i < n; i++) {
@@ -9219,7 +9650,7 @@ index 00000000..11400cf2
 +		pos[i * 4 + 2] = l.ground;
 +		pos[i * 4 + 3] = l.reach;
 +		for (int c = 0; c < 3; c++)
-+			col[i * 4 + c] = l.color[c] * l.strength * l.now;
++			col[i * 4 + c] = l.color[c] * l.strength * l.now * l.share;
 +		col[i * 4 + 3] = flicker(l.kind, time, use[i] + _room->id);
 +		if (l.kind == 1 && s.living) { // a crystal wakes up when somebody comes near, and trembles
 +			float close = 0;
@@ -9228,7 +9659,7 @@ index 00000000..11400cf2
 +				close = MAX(close, expf(-dx * dx - dy * dy));
 +			}
 +			for (int c = 0; c < 3; c++)
-+				col[i * 4 + c] *= 1 + 0.30f * close * (1 + 0.16f * sinf(time * 9.1f + i) * sinf(time * 2.3f));
++				col[i * 4 + c] *= 1 + 0.30f * close * (1 + 0.16f * sinf(time * 9.1f + use[i]) * sinf(time * 2.3f));
 +		}
 +		kind[i] = l.kind;
 +	}
@@ -9419,6 +9850,8 @@ index 00000000..11400cf2
 +	}
 +	_wakeTime = MAX<uint32>(now, 1);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++	if (numEmbers)
++		drawEmbers(s, w, h, figures, count, embers, numEmbers, lie);
 +
 +	glBindFramebuffer(GL_FRAMEBUFFER, oldFbo);
 +	glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
@@ -9430,10 +9863,10 @@ index 00000000..11400cf2
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_light.h b/backends/graphics/opengl/remaster_light.h
 new file mode 100644
-index 00000000..e167a132
+index 00000000..bbfa40aa
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_light.h
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,202 @@
 +/* Dig Remaster - lights, shadows and air. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_LIGHT_H
@@ -9442,6 +9875,7 @@ index 00000000..e167a132
 +#include "common/hashmap.h"
 +#include "graphics/opengl/system_headers.h"
 +#include "graphics/remaster.h"
++#include "backends/graphics/opengl/remaster_embers.h"
 +
 +namespace OpenGL {
 +
@@ -9501,8 +9935,10 @@ index 00000000..e167a132
 +	void step(float x, float y, float dir, uint32 now);
 +
 +	/** The outline of somebody, for his shadow: out of a drawing, @p w x @p h RGBA, with @p step of its pixels for one of the game. Returns
-+	 *  how many spots of the outline there are for a pixel of the drawing. Its corner lies at kCastEdge. */
-+	float outline(int which, const byte *rgba, int w, int h, float step, int line = 0, int least = 0);
++	 *  how many spots of the outline there are for a pixel of the drawing. Its corner lies at kCastEdge, or at @p corner for @p who is asked
++	 *  again and again: the spots lie the same way around what he is placed by in each of his drawings (@p ax, @p ay), and the way that
++	 *  his body is turned goes over from one drawing to the next. If not, the shade on him would tremble with every line that moves. */
++	float outline(int which, const byte *rgba, int w, int h, float step, int line = 0, int least = 0, uint32 who = 0, float ax = 0, float ay = 0, float *corner = nullptr);
 +	/** Out of the picture of the game: whatever has this value in its mask between these ends. There are two spots for each pixel. */
 +	void outline(int which, const byte *rgba, int stride, byte own, int left, int top, int right, int bottom);
 +	enum {
@@ -9514,7 +9950,7 @@ index 00000000..e167a132
 +	};
 +
 +	/** Draws the light. Binds its textures from unit @p unit on; the mask is in unit 0. */
-+	bool render(const Remaster::State &s, int w, int h, const Figure *figures, int count, float time, uint32 now, GLuint vbo, int unit, GLuint veils = 0);
++	bool render(const Remaster::State &s, int w, int h, const Figure *figures, int count, float time, uint32 now, GLuint vbo, int unit, GLuint veils = 0, const RemasterEmbers::Light *embers = nullptr, int numEmbers = 0, float lie = 0);
 +
 +	bool ready() const { return _room != nullptr; }
 +	int roomWidth() const { return _room ? _room->w : 1; }
@@ -9537,6 +9973,8 @@ index 00000000..e167a132
 +		float x, y, height, ground, reach, strength, color[3], level;
 +		int kind;                    ///< 0 opening, 1 crystal, 2 fire, 3 light through water
 +		float now;                   ///< How bright it is compared to the day the list was made
++		float share;                 ///< There are places for some of them only: this one is on its way to one of them, or out of it
++		bool taken;
 +	};
 +	struct Room {
 +		int id, w, h;
@@ -9551,6 +9989,7 @@ index 00000000..e167a132
 +	bool load();
 +	bool loadMaps(Room &r);
 +	bool loadWater(int room);
++	void drawEmbers(const Remaster::State &s, int w, int h, const Figure *figures, int count, const RemasterEmbers::Light *embers, int numEmbers, float lie);
 +	void loadRelief(int room);
 +	bool createGL();
 +
@@ -9582,6 +10021,19 @@ index 00000000..e167a132
 +	Wake _wakes[8];                  ///< Whoever walks through the mist, see render()
 +	struct Fall { int id = -1, room = -1; float much = 0, lost = 0, low = 0, line[2] = { 0, 0 }; uint32 seen = 0; };
 +	Fall _falls[8];                  ///< Everybody's shadow: how much of it there is, whether he lies, the line below each foot
++	int _lightsOf = -1;              ///< For which room that was worked out, and when
++	uint32 _lightsAt = 0;
++public:
++	/** The corridor closes to a ring, and the same spot lies so much further on now. */
++	void shift(float by) {
++		for (int i = 0; i < ARRAYSIZE(_puffs); i++)
++			_puffs[i].x += by;
++		for (int i = 0; i < ARRAYSIZE(_rings); i++)
++			_rings[i].x += by;
++		_spark.x += by;
++		_lightsOf = -1;
++	}
++private:
 +	float _fallX = 0;                ///< How far to the side a shadow falls here for each line that somebody is high
 +	uint32 _wakeTime = 0;
 +	int _nextPuff;
@@ -9591,14 +10043,24 @@ index 00000000..e167a132
 +	int _ringAt = 0;
 +	void addRing(float x, float y, float strength, uint32 now);
 +
-+	struct Cast { Common::Array<byte> px; bool fresh = false; int w = 0, h = 0; };
++	struct Cast {
++		Common::Array<byte> px;
++		bool fresh = false;
++		int w = 0, h = 0;
++		Common::Array<float> turned;  ///< Across and up, as it was with the last drawing: turnedW x turnedH
++		int turnedW = 0, turnedH = 0, turnedX = 0, turnedY = 0; ///< And the spot there that he is placed by
++		uint32 who = 0, time = 0;
++		float k = 0, step = 0;
++	};
 +	Cast _casts[kCasts];             ///< One below the other: two spots for a pixel, twice, then one, twice, then half a one
 +	void spread(Cast &c);
-+	void shape(Cast &c, const byte *lum, int w, int h);
++	void shape(Cast &c, const byte *lum, int w, int h, int ax = 0, int ay = 0, float part = 1);
 +	Common::Array<byte> _ground;     ///< Its red, green and blue beside each other, and how much ground there is
 +	void takeGround(const Remaster::State &s);
 +	float _shade[3] = { 1, 1, 1 };   ///< Which colour the shade has here, compared to the light
 +
++	GLuint _ember = 0;               ///< Draws the sparks
++	bool _emberTried = false;
 +	GLuint _program, _fbo, _out, _texGeo, _texSurf, _texWater, _texRelief, _texCast = 0;
 +	int _outW, _outH;
 +	GLint _uni[64];
@@ -32907,11 +33369,12 @@ index 00000000..d5fab428
 +#endif
 diff --git a/backends/graphics/opengl/remaster_nn.cpp b/backends/graphics/opengl/remaster_nn.cpp
 new file mode 100644
-index 00000000..a0d9ae5f
+index 00000000..5311a2c6
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_nn.cpp
-@@ -0,0 +1,2280 @@
+@@ -0,0 +1,2285 @@
 +/* Dig Remaster - neural upscaler. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#include "graphics/remaster_perf.h"
 +#include "remaster_nn.h"
 +#include "remaster_f4.h"
 +
@@ -33118,6 +33581,7 @@ index 00000000..a0d9ae5f
 +
 +
 +static bool infer(const ncnn::Net &net, const uint8_t *rgba, int w, int h, std::vector<uint8_t> &out, const char *name = "out") {
++	Remaster::Perf::Beside job;
 +	ncnn::Mat in = ncnn::Mat::from_pixels(rgba, ncnn::Mat::PIXEL_RGBA2RGB, w, h);
 +	for (int c = 0; c < 3; c++) {
 +		float *p = in.channel(c);
@@ -34421,6 +34885,9 @@ index 00000000..a0d9ae5f
 +			return;
 +		const double took = std::chrono::duration<double, std::milli>(Clock::now() - began).count();
 +		const bool film = jobs[0].room == kFilmRoom;
++		// What is painted ahead has time. The picture on the display needs the card as well, and every one of these holds it up.
++		if (gpu && (film || jobs[0].room > 0))
++			std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(std::min(took * 3, 400.0)));
 +		raw = out;
 +		giveBack(in, kFineW, kFineH, out, !film);
 +		noLines(in, kFineW, kFineH, out);
@@ -35286,6 +35753,165 @@ index 00000000..99b3856e
 +bool upscale(const uint8_t *rgba, int w, int h, uint8_t *out);
 +
 +}
++
++#endif
+diff --git a/backends/graphics/opengl/remaster_parts.cpp b/backends/graphics/opengl/remaster_parts.cpp
+new file mode 100644
+index 00000000..43e4abfc
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_parts.cpp
+@@ -0,0 +1,110 @@
++/* Dig Remaster - long work in small parts between two pictures. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#define FORBIDDEN_SYMBOL_ALLOW_ALL
++#include "backends/graphics/opengl/remaster_parts.h"
++#include "graphics/remaster_perf.h"
++
++#include <condition_variable>
++#include <cstdio>
++#include <mutex>
++#include <string>
++#include <thread>
++
++namespace OpenGL {
++
++struct RemasterParts::Hand {
++	std::mutex lock;
++	std::condition_variable wake;
++	std::thread thread;
++	std::function<void()> work;
++	bool turn = false;               ///< It is the turn of the work, and not of the thread that draws
++	bool done = true, quit = false;
++	double until = 0, since = 0;
++	std::string words;               ///< For the log: only the thread that draws writes there
++
++	void live();
++	void told(const char *where, int line) {
++		const double now = Remaster::clockNow();
++		if (now - since > 3.5 && Remaster::Perf::on()) {
++			char s[160];
++			snprintf(s, sizeof(s), "%s%.1f ms of taking over until %s %d", words.empty() ? "" : "; ", now - since, where, line);
++			words += s;
++		}
++		since = now;
++	}
++	void give(std::unique_lock<std::mutex> &l) {
++		turn = !turn;
++		wake.notify_all();
++	}
++};
++
++static thread_local RemasterParts::Hand *g_mine = nullptr; // on the thread of the work only
++
++void RemasterParts::Hand::live() {
++	g_mine = this;
++	std::unique_lock<std::mutex> l(lock);
++	while (true) {
++		wake.wait(l, [this] { return turn || quit; });
++		if (!turn)
++			return;
++		if (!done) {
++			l.unlock();
++			since = Remaster::clockNow();
++			work();
++			told("end", 0);
++			l.lock();
++			done = true;
++		}
++		give(l);
++	}
++}
++
++RemasterParts::RemasterParts() : _hand(new Hand), _busy(false) {
++	_hand->thread = std::thread([this] { _hand->live(); });
++}
++
++RemasterParts::~RemasterParts() {
++	finish();
++	{
++		std::lock_guard<std::mutex> l(_hand->lock);
++		_hand->quit = true;
++	}
++	_hand->wake.notify_all();
++	_hand->thread.join();
++	delete _hand;
++}
++
++void RemasterParts::start(const std::function<void()> &work) {
++	finish();
++	_hand->work = work;
++	_hand->done = false;
++	_busy = true;
++}
++
++void RemasterParts::run(double ms) {
++	if (!_busy || g_mine)
++		return;
++	std::unique_lock<std::mutex> l(_hand->lock);
++	_hand->until = ms > 1e8 ? 1e300 : Remaster::clockNow() + ms;
++	_hand->give(l);
++	_hand->wake.wait(l, [this] { return !_hand->turn; });
++	_busy = !_hand->done;
++	if (!_hand->words.empty()) {
++		Remaster::Perf::note("%s", _hand->words.c_str());
++		_hand->words.clear();
++	}
++}
++
++void RemasterParts::pause(const char *where, int line) {
++	Hand *const h = g_mine;
++	if (!h)
++		return;
++	h->told(where, line);
++	if (h->since < h->until)
++		return;
++	std::unique_lock<std::mutex> l(h->lock);
++	h->give(l);
++	h->wake.wait(l, [h] { return h->turn; });
++	h->since = Remaster::clockNow();
++}
++
++} // End of namespace OpenGL
+diff --git a/backends/graphics/opengl/remaster_parts.h b/backends/graphics/opengl/remaster_parts.h
+new file mode 100644
+index 00000000..8d4b6e95
+--- /dev/null
++++ b/backends/graphics/opengl/remaster_parts.h
+@@ -0,0 +1,37 @@
++/* Dig Remaster - long work in small parts between two pictures. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_PARTS_H
++#define BACKENDS_GRAPHICS_OPENGL_REMASTER_PARTS_H
++
++#include <functional>
++
++namespace OpenGL {
++
++/**
++ * A step of the game gives the renderer more to do than there is time between two pictures of a fast display. This does it in parts.
++ * The work has a thread of its own, but that one and the thread which draws never run at the same time: while one of them works the
++ * other one waits. So nothing that both of them use needs to be guarded, and the work can be stopped wherever it says so.
++ */
++class RemasterParts {
++public:
++	RemasterParts();
++	~RemasterParts();
++	/** Something new. What is still to do of the last is done first. */
++	void start(const std::function<void()> &work);
++	/** Is there something left to do? */
++	bool busy() const { return _busy; }
++	/** Goes on with it for about so many milliseconds. */
++	void run(double ms);
++	/** Does all that is left. */
++	void finish() { run(1e9); }
++	/** The work says that it can be stopped here. Anywhere else this does nothing. Where it took long until here is told in the log. */
++	static void pause(const char *where = __builtin_FUNCTION(), int line = __builtin_LINE());
++
++	struct Hand;
++private:
++	Hand *_hand;
++	bool _busy;
++};
++
++} // End of namespace OpenGL
 +
 +#endif
 diff --git a/backends/graphics/opengl/remaster_plate.cpp b/backends/graphics/opengl/remaster_plate.cpp
@@ -36320,10 +36946,10 @@ index 00000000..36cd2ca6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..c3078b94
+index 00000000..af21908b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,10676 @@
+@@ -0,0 +1,11070 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -36348,6 +36974,8 @@ index 00000000..c3078b94
 +#include "common/system.h"
 +#include "common/textconsole.h"
 +#include "graphics/opengl/context.h"
++#include "graphics/remaster_perf.h"
++#include "graphics/remaster_update.h"
 +
 +#ifdef __SSE2__
 +#include <emmintrin.h>
@@ -36382,6 +37010,7 @@ index 00000000..c3078b94
 +uniform sampler2D texBack;       // the scene without its actors
 +uniform float beamOn;            // there is a bridge of light
 +uniform vec2 camShift;           // where the camera is between two game frames
++uniform vec2 glareShift;         // and how far it has gone since the glow was worked out
 +uniform vec4 actRect[6];         // moving actors: x0, y0, x1, y1
 +uniform float actId[6];
 +uniform vec2 actOff[6];          // and how far they are from where the game drew them
@@ -36857,6 +37486,11 @@ index 00000000..c3078b94
 +		sum += v;
 +		slope += d * v;
 +	}
++	if (sum > 0.4 && skyBox.x == 0.0 && skyBox.z > 0.0 && skyBox.y > 0.66 && skyBox.y < 0.67) {
++		// Whoever works in the cargo bay is behind the nose of the shuttle, and that has an outline of its own, see noseAt
++		float nose = (texture2D(texGrain, skyBox.xy + (p + scroll) * skyBox.zw).g - 0.5) * 8.0;
++		if (abs(nose) < 3.9) return smoothstep(-0.12, 0.12, nose);
++	}
 +	float edge = smoothstep(0.12, 0.24, length(slope) / 12.0), much = mix(smoothstep(0.25, 0.75, here), smoothstep(0.36, 0.64, sum / 13.0), edge);
 +	return plate.z > 0.5 && sum > 0.4 && sum < 12.6 ? rimAt(p, which, off, sum / 13.0, much) : much;
 +}
@@ -36889,7 +37523,8 @@ index 00000000..c3078b94
 +	for (int k = 0; k < 6; k++) {
 +		if (float(k) >= insects.x) break;
 +		float n = float(k), t = time * (0.55 + 0.13 * n) + n * 17.0, round_ = floor(t / 21.0);
-+		vec2 home = vec2(hash(vec2(n + 1.0, round_)) * 0.8 + 0.1, 0.30 + 0.42 * hash(vec2(n + 7.0, round_))) * vec2(frameSize.x, 200.0) + scroll;
++		// They live in the place, and whoever is left behind beyond one edge comes in over the other.
++		vec2 view = scroll + camShift, home = vec2(view.x - 40.0 + mod(hash(vec2(n + 1.0, round_)) * (frameSize.x + 80.0) - view.x, frameSize.x + 80.0), (0.30 + 0.42 * hash(vec2(n + 7.0, round_))) * 200.0 + view.y);
 +		float go = fract(t / 21.0), seen = smoothstep(0.0, 0.06, go) * (1.0 - smoothstep(0.94, 1.0, go));
 +		vec2 at = home + vec2(26.0 * sin(t * 0.9 + n) + 9.0 * sin(t * 2.3) + 2.0 * sin(t * 7.1), 11.0 * sin(t * 1.3 + 2.0 * n) + 5.0 * sin(t * 3.1) + 1.4 * sin(t * 9.3));
 +		vec2 d = r - at;
@@ -36979,7 +37614,7 @@ index 00000000..c3078b94
 +	float lit = smoothstep(0.05, 0.45, lum(amb));
 +	for (int i = 0; i < 3; i++) {
 +		float k = float(i), cell = 34.0 + 15.0 * k, par = 0.85 + 0.35 * k;
-+		vec2 q = p + scroll * vec2(par, 1.0);
++		vec2 q = p - camShift + (scroll + camShift) * vec2(par, 1.0); // the scroll alone goes in steps
 +		q += vec2(time * (1.6 + 0.9 * k), -time * (0.8 + 0.5 * k)) + 5.0 * vec2(sin(time * 0.11 + k), cos(time * 0.09 + k * 2.0));
 +		vec2 id = floor(q / cell);
 +		float r1 = hash(id + k * 17.0 + roomSeed), r2 = hash(id * 1.7 + 3.1 + k), r3 = hash(id * 2.3 + 9.7 + k);
@@ -37414,7 +38049,7 @@ index 00000000..c3078b94
 +	// Beside the picture: mirrored, soft and dim continuation of the scene.
 +	float side = max(picRect.x - p.x, p.x - picRect.y);
 +	vec2 sideP = vec2(p.x < picRect.x ? 2.0 * picRect.x - p.x : (p.x > picRect.y ? 2.0 * picRect.y - p.x : p.x), p.y);
-+	vec2 ambUV = sideP / frameSize;
++	vec2 ambUV = (sideP + camShift + glareShift) / frameSize;
 +	vec3 amb = smoothFetch(texAmbient, vec2(frameSize.x, frameSize.y) / 4.0, ambUV).rgb;
 +
 +	if (hdOn < 0.5) { gl_FragColor = vec4(side > 0.0 ? vec3(0.0) : low(p).rgb, 1.0); return; }
@@ -37468,7 +38103,7 @@ index 00000000..c3078b94
 +		uncovered = !found && leaves;
 +	}
 +	inP = vec2(clamp(inP.x, picRect.x + 0.02, picRect.y - 0.02), clamp(inP.y, 0.02, frameSize.y - 0.02));
-+	vec2 st = inP / frameSize;
++	vec2 st = (inP + glareShift) / frameSize;
 +	// A painting goes on beyond the frame of the game: while the camera follows, a little of that is seen.
 +	vec2 beyond = plate.z > 0.5 ? vec2(16.0) : vec2(0.0);
 +	sceneP = clamp(sceneP, vec2(picRect.x, 0.0) + 0.02 - beyond, vec2(picRect.y, frameSize.y) - 0.02 + beyond);
@@ -37636,7 +38271,7 @@ index 00000000..c3078b94
 +		if (surf.r > 0.6 && surf.g < 0.5 && surf.g > 0.002 && front < 0.999) {
 +			// What stands on the shore, upside down in the water. Further away from it, waves take it apart.
 +			float away = surf.g * 255.0;
-+			vec2 q = look + vec2((0.7 + 0.035 * away) * sin(sceneP.y * 1.1 + time * 2.1 + 0.6 * sin(sceneP.x * 0.09)), 0.8 * sin(sceneP.y * 0.7 - time * 1.4) - 2.0 * away);
++			vec2 q = look + vec2((0.7 + 0.035 * away) * sin(sceneP.y * 1.1 + time * 2.1 + 0.6 * sin((sceneP.x + scroll.x) * 0.09)), 0.8 * sin(sceneP.y * 0.7 - time * 1.4) - 2.0 * away);
 +			if (q.y > 0.5) {
 +				vec3 up = styled(q, 1.0);
 +				col = mix(col, up * vec3(0.84, 0.92, 1.0), 0.40 * smoothstep(0.65, 1.0, surf.r) * exp(-away / 55.0) * smoothstep(0.5, 9.0, q.y));
@@ -37856,7 +38491,7 @@ index 00000000..c3078b94
 +			else pane = smoothstep(0.12, 0.34, col.b - col.r) * smoothstep(0.62, 0.36, col.g) * (1.0 - smoothstep(138.0, 150.0, sceneP.y));
 +			pane *= calm_;
 +			if (pane > 0.004) {
-+				float k = glass < 1.5 ? 1.0 : 0.62, at = (r.x * 0.45 + sceneP.x * 0.55 + sceneP.y * 0.62) / (74.0 / k) + 0.012 * sin(time * 0.23), f = fract(at);
++				float k = glass < 1.5 ? 1.0 : 0.62, at = (r.x * 0.45 + (sceneP.x - camShift.x) * 0.55 + sceneP.y * 0.62) / (74.0 / k) + 0.012 * sin(time * 0.23), f = fract(at);
 +				float band = smoothstep(0.10, 0.16, f) * (1.0 - smoothstep(0.34, 0.42, f)) + 0.6 * smoothstep(0.50, 0.53, f) * (1.0 - smoothstep(0.58, 0.61, f));
 +				vec3 shine = vec3(0.70, 0.86, 1.0) * band * pane * (glass < 1.5 ? 0.26 : 0.17);
 +				col = 1.0 - (1.0 - min(col, 1.0)) * (1.0 - shine);
@@ -38085,7 +38720,7 @@ index 00000000..c3078b94
 +		vec2 half2 = vec2(frameSize.x, frameSize.y * 2.0);
 +		float last = 1.0 - 1.5 / frameSize.y;
 +		vec4 light = smoothFetch(texLight, half2, vec2(st.x, min(st.y, last) * 0.5));
-+		light.a = smoothFetch(texLight, half2, vec2(shadowP.x / frameSize.x, min(shadowP.y / frameSize.y, last) * 0.5)).a;
++		light.a = smoothFetch(texLight, half2, vec2((shadowP.x + glareShift.x) / frameSize.x, min((shadowP.y + glareShift.y) / frameSize.y, last) * 0.5)).a;
 +		float scene = 1.0 - m.y;
 +		float la = lum(amb);
 +
@@ -38111,7 +38746,7 @@ index 00000000..c3078b94
 +// Black leather close to the ground: there a line as bright as higher up would stand like a stick. It is where nothing of him goes on further down
 +			float boots = folks > 0.0 ? 0.25 + 0.75 * folkTex(lastMap, lastBox, folkP + g / max(length(g), 0.001) * 1.4 + vec2(0.0, 0.17 * lastWho.z)).a : 1.0;
 +			float rim = clamp(length(g), 0.0, 1.0) * (1.0 - sole) * boots;
-+			vec3 from = smoothFetch(texAmbient, frameSize / 4.0, (self - g * 9.0) / frameSize).rgb;
++			vec3 from = smoothFetch(texAmbient, frameSize / 4.0, (self + glareShift - g * 9.0) / frameSize).rgb;
 +			float bright = 1.0 - 0.85 * smoothstep(0.35, 0.85, lum(col));
 +			col += from * from * rim * (lightOn > 0.5 ? 0.40 : 0.55) * m.x * scene * bright;
 +			if (folks > 0.0) {
@@ -38120,14 +38755,14 @@ index 00000000..c3078b94
 +				vec3 best = vec3(0.0); vec2 to = vec2(0.0); float most = 0.0, all = 0.0001;
 +				for (int i = 0; i < 6; i++) {
 +					vec2 d = i == 0 ? vec2(-1.0, -0.1) : i == 1 ? vec2(1.0, -0.1) : i == 2 ? vec2(-0.7, -0.7) : i == 3 ? vec2(0.7, -0.7) : i == 4 ? vec2(-0.9, 0.5) : vec2(0.9, 0.5);
-+					vec3 c = smoothFetch(texAmbient, frameSize / 4.0, (lastWho.xy + (vec2(0.0, -0.45) + d * vec2(0.70, 0.60)) * lastWho.z) / frameSize).rgb;
++					vec3 c = smoothFetch(texAmbient, frameSize / 4.0, (lastWho.xy + glareShift + (vec2(0.0, -0.45) + d * vec2(0.70, 0.60)) * lastWho.z) / frameSize).rgb;
 +					float v = lum(c);
 +					to += d * v * v; all += v * v;
 +					if (v > most) { most = v; best = c; }
 +				}
 +				to /= all;
 +				vec2 wide_ = edgeOf(lastMap, lastBox, folkP, 3.2) * vec2(1.0, 0.6);
-+				float side = clamp(-dot(wide_, to) * 1.6, -1.0, 1.0), dark = 1.0 - smoothstep(0.10, 0.34, lum(smoothFetch(texAmbient, frameSize / 4.0, self / frameSize).rgb));
++				float side = clamp(-dot(wide_, to) * 1.6, -1.0, 1.0), dark = 1.0 - smoothstep(0.10, 0.34, lum(smoothFetch(texAmbient, frameSize / 4.0, (self + glareShift) / frameSize).rgb));
 +				vec2 thin = vec2(folkTex(lastMap, lastBox, folkP + vec2(0.62, 0.0)).a - folkTex(lastMap, lastBox, folkP - vec2(0.62, 0.0)).a, folkTex(lastMap, lastBox, folkP + vec2(0.0, 0.62)).a - folkTex(lastMap, lastBox, folkP - vec2(0.0, 0.62)).a);
 +				float line = smoothstep(0.25, 0.85, length(thin)) * smoothstep(0.05, 0.60, -dot(thin, to) * 1.5) * dark;
 +				vec3 hue = best / max(most, 0.05);
@@ -38360,11 +38995,26 @@ index 00000000..c3078b94
 +	"texLow", "texHD", "texLight", "texAmbient", "gameRect", "frameSize", "picRect", "windowSize",
 +	"scroll", "time", "hdOn", "fxOn", "videoOn", "roomSeed", "pixelGrid", "gridSize", "texBack",
 +	"camShift", "actRect", "actOff", "actCount", "levels", "actId", "layered",
-+	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "insects", "brush", "watcher", "watcherCol", "flock", "spores", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "skyBox", "farThing", "flight", "adrift", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "folkWas", "folkWasBox", "folkWay", "folkFlex", "folkFlexBox", "folkAway", "folkHead", "folkNod", "folkFeet", "folkMore", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", "filmOn", "shipShade", "focusOn", "rare", "rareLook", "seam", nullptr
++	"texLit", "texGeo", "texSurf", "lightOn", "roomSize", "farShift", "mirror", "mirrorCount", "texFlow", "tween", "texOld", "texLimbs", "actTween", "actFrom", "actLife", "actPose", "texPaint", "paint", "texGrain", "grain", "film", "crisp", "insects", "brush", "watcher", "watcherCol", "flock", "spores", "lifeOn", "mood", "taint", "sight", "texWater", "waves", "ring", "texUnder", "underOn", "texHead", "headOn", "bloomOn", "stars", "skyBox", "farThing", "flight", "adrift", "folkCount", "folkMap", "folkBox", "folkLife", "folkMove", "folkSway", "folkHand", "folkSoft", "folkId", "folkWas", "folkWasBox", "folkWay", "folkFlex", "folkFlexBox", "folkAway", "folkHead", "folkNod", "folkFeet", "folkMore", "beamOn", "panel", "skyOn", "gasOn", "glass", "plate", "plateGain", "plateTex", "armShade", "drawnCount", "drawnMap", "drawnBox", "filmOn", "shipShade", "focusOn", "rare", "rareLook", "seam", "glareShift", nullptr
 +};
 +enum { uLow, uHD, uLight, uAmbient, uGameRect, uFrameSize, uPicRect, uWindowSize, uScroll, uTime, uHdOn, uFxOn, uVideoOn, uRoomSeed, uPixelGrid, uGridSize, uBack,
 +	uCamShift, uActRect, uActOff, uActCount, uLevels, uActId, uLayered,
-+	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uInsects, uBrush, uWatcher, uWatcherCol, uFlock, uSpores, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uSkyBox, uFarThing, uFlight, uAdrift, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uFolkWas, uFolkWasBox, uFolkWay, uFolkFlex, uFolkFlexBox, uFolkAway, uFolkHead, uFolkNod, uFolkFeet, uFolkMore, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox, uFilmOn, uShipShade, uFocusOn, uRare, uRareLook, uSeam };
++	uLit, uGeo, uSurf, uLightOn, uRoomSize, uFarShift, uMirror, uMirrorCount, uFlow, uTween, uOld, uLimbs, uActTween, uActFrom, uActLife, uActPose, uTexPaint, uPaint, uTexGrain, uGrain, uFilm, uCrisp, uInsects, uBrush, uWatcher, uWatcherCol, uFlock, uSpores, uLifeOn, uMood, uTaint, uSight, uTexWater, uWaves, uRing, uUnder, uUnderOn, uHead, uHeadOn, uBloomOn, uStars, uSkyBox, uFarThing, uFlight, uAdrift, uFolkCount, uFolkMap, uFolkBox, uFolkLife, uFolkMove, uFolkSway, uFolkHand, uFolkSoft, uFolkId, uFolkWas, uFolkWasBox, uFolkWay, uFolkFlex, uFolkFlexBox, uFolkAway, uFolkHead, uFolkNod, uFolkFeet, uFolkMore, uBeamOn, uPanel, uSkyOn, uGasOn, uGlass, uPlate, uPlateGain, uPlateTex, uArmShade, uDrawnCount, uDrawnMap, uDrawnBox, uFilmOn, uShipShade, uFocusOn, uRare, uRareLook, uSeam, uGlareShift };
++
++/** The nose of the shuttle, which hides the people in the cargo bay. The mask of 1995 follows it in steps as large as its pixels.
++ *  This is the outline of the painting: so many pixels of the game a spot of the room lies inside of it, or outside if below 0. */
++static float noseAt(float x, float y) {
++	static const float far_[65] = { // all the way round from (228, 200), from the right to the left
++		88.30f, 85.47f, 83.17f, 81.02f, 78.95f, 77.32f, 76.03f, 75.11f, 74.31f, 73.51f, 73.00f, 72.76f, 72.57f, 72.78f, 72.99f, 73.35f, 73.87f, 74.41f, 74.83f, 74.96f, 75.02f, 74.90f,
++		74.48f, 73.89f, 73.17f, 72.38f, 71.61f, 70.93f, 70.37f, 69.95f, 69.69f, 69.44f, 69.32f, 69.28f, 69.39f, 69.61f, 69.93f, 70.28f, 70.83f, 71.51f, 72.26f, 73.19f, 74.22f, 75.22f,
++		76.13f, 76.86f, 77.56f, 78.16f, 78.70f, 79.22f, 79.57f, 79.89f, 80.12f, 79.95f, 79.28f, 78.73f, 78.47f, 78.58f, 78.69f, 78.93f, 79.38f, 80.02f, 80.85f, 81.89f, 83.17f };
++	const float dx = x - 228, dy = MAX(200 - y, 0.0f), at = CLIP(atan2f(dy, dx) / (float)M_PI * 64, 0.0f, 63.999f);
++	const int i = (int)at;
++	const float t = at - i, b = far_[i], c = far_[i + 1], a = i ? far_[i - 1] : 2 * b - c, d = i < 63 ? far_[i + 2] : 2 * c - b;
++	const float r = 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
++	const float slope = 0.5f * ((c - a) + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t) * 64 / (float)M_PI / r;
++	return (r - sqrtf(dx * dx + dy * dy)) / sqrtf(1 + slope * slope);
++}
 +
 +/** A spark of the jets. Those stay as they are. */
 +static bool isSpark(byte colour) {
@@ -38791,15 +39441,30 @@ index 00000000..c3078b94
 +	createGL();
 +}
 +
++static RemasterRenderer *s_taking = nullptr; // the one whose step is being taken over
++
 +RemasterRenderer::~RemasterRenderer() {
++	_parts.finish();
++	if (s_taking == this) {
++		s_taking = nullptr;
++		Remaster::g_finishStep = nullptr;
++		Remaster::g_state.turnAt = 0;
++	}
 +	takeLight(true);
 +	delete _glareWork;
 +	delete _studio;
 +	RemasterNN::shutdown();
 +}
 +
-+#define COST_BEGIN(n)
-+#define COST_END(n)
++#define COST_capture Remaster::Perf::kTake
++#define COST_flow Remaster::Perf::kFlow
++#define COST_submit Remaster::Perf::kNetwork
++#define COST_bodies Remaster::Perf::kNetwork
++#define COST_compose Remaster::Perf::kCompose
++#define COST_light Remaster::Perf::kLight
++#define COST_motion Remaster::Perf::kMotion
++#define COST_BEGIN(n) Remaster::Perf::Watch cost_##n(COST_##n)
++#define COST_END(n) cost_##n.stop()
 +
 +void RemasterRenderer::contextLost(bool contextStillValid) {
 +	if (contextStillValid && _program) {
@@ -39080,6 +39745,9 @@ index 00000000..c3078b94
 +	{
 +		Remaster::Picture p;
 +		if (Remaster::readPicture("dig-space.png", p) && p.w == 2048 && p.h == 1536) {
++			for (int y = 0; y < 200; y++) // the sky there needs only one of the channels
++				for (int x = 0; x < 976; x++)
++					p.rgba[((1024 + y) * 2048 + x) * 4 + 1] = (byte)CLIP(127.5f + noseAt(x + 0.5f, y + 0.5f) * 255 / 8 + 0.5f, 0.0f, 255.0f);
 +			glGenTextures(1, &_space);
 +			glBindTexture(GL_TEXTURE_2D, _space);
 +			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
@@ -39120,13 +39788,54 @@ index 00000000..c3078b94
 +	}
 +	_program = prog;
 +	_failed = false;
++	_gridSince = g_system->getMillis(true);
++	_gridFrom = _gridSince + 6000;
 +	_uploadAll = _uploadHD = _uploadHeads = true;
++	if (Remaster::Perf::on()) {
++		Remaster::Perf::tell("Graphics card: %s, %s", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
++		Common::String all;
++		if (const Common::ConfigManager::Domain *d = ConfMan.getActiveDomain())
++			for (Common::ConfigManager::Domain::const_iterator i = d->begin(); i != d->end(); ++i)
++				if (i->_key.hasPrefix("remaster_"))
++					all += " " + i->_key.substr(9) + "=" + i->_value;
++		Remaster::Perf::tell("Version %s (%s). Settings:%s vsync=%d", REMASTER_VERSION, REMASTER_BUILD, all.c_str(), (int)ConfMan.getBool("vsync"));
++	}
 +	return true;
 +}
 +
++void RemasterRenderer::finishStep() {
++	if (!s_taking || !s_taking->_parts.busy())
++		return;
++	Remaster::Perf::Watch watch(Remaster::Perf::kTake);
++	s_taking->_parts.finish();
++}
++
++/** The game has made a step. To take it over is long work, longer than a fast display waits: it is done in parts between the next pictures, and when it is
++ *  ready commit() shows it. */
 +void RemasterRenderer::capture(const Graphics::Surface &screen, const byte *palette) {
++	s_taking = this;
++	Remaster::g_finishStep = finishStep;
++	finishStep();
 +	if (Remaster::g_state.hold && !Remaster::g_state.video && _haveCur)
 +		return;
++	Remaster::Perf::Watch watch(Remaster::Perf::kTake);
++	memcpy(_taken, palette, sizeof(_taken));
++	// A movie has a clock of its own, and a new place is waited for.
++	if (!_haveCur || Remaster::g_state.video || _cur.state.video || _cur.covered || _cur.state.room != Remaster::g_state.room || Remaster::g_state.tablet.screen || Remaster::g_state.lander.screen) {
++		take(screen, _taken);
++		return;
++	}
++	const bool waits = _haveNext;
++	_haveNext = false; // what was not shown yet is not shown any more
++	if (!waits)
++		_nextSince = g_system->getMillis(true);
++	const double began = Remaster::clockNow();
++	_parts.start([this, &screen]() { take(screen, _taken); });
++	_parts.run(0); // all that the game may change is copied after the first part
++	Remaster::g_state.firstCost += (MIN(Remaster::clockNow() - began, 8.0) - Remaster::g_state.firstCost) * 0.1f;
++}
++
++void RemasterRenderer::take(const Graphics::Surface &screen, const byte *palette) {
 +	COST_BEGIN(capture);
 +	if (_haveNext && _haveCur && Remaster::g_state.video && isMovie(_next.state) && isMovie(_cur.state))
 +		commit(); // the display was slow: no frame of a movie is left out
@@ -39196,6 +39905,7 @@ index 00000000..c3078b94
 +					b[x * 4 + 3] = 0;
 +		}
 +	}
++	RemasterParts::pause();
 +	if (s.state.video) // what is beside a movie is not seen, and must not change what the networks make of it
 +		for (int y = 0; y < s.h; y++)
 +			for (int x = 0; x < s.w; x++)
@@ -39205,6 +39915,7 @@ index 00000000..c3078b94
 +				}
 +	s.plate = mask && s.w == s.state.frameW && s.state.hd && s.state.style == Remaster::kStylePixel ? _plate.choose(s.state, palette, s.plateGain) : 0;
 +	memset(s.armShade, 0, sizeof(s.armShade));
++	RemasterParts::pause();
 +	if (mask && s.state.anyUnder) {
 +		s.under.resize(s.w * s.h * 4);
 +		for (int i = 0; i < s.w * s.h; i++) {
@@ -39220,13 +39931,20 @@ index 00000000..c3078b94
 +	if (mask && !s.state.video && s.state.hd && s.state.style == Remaster::kStylePixel && s.state.sides && !s.state.narrow && s.state.picX > 1)
 +		for (int i = 0; i < s.state.numBodies; i++)
 +			s.state.bodies[i].picture = _sides.more(s.state.room, s.state.bodies[i].picture);
++	RemasterParts::pause();
 +	if (mask && !s.state.video)
 +		takeScenery(s, palette, false);
++	RemasterParts::pause();
++	takeEmbers(s);
 +	partThings(s);
++	RemasterParts::pause();
 +	spreadLight(s, palette);
++	RemasterParts::pause();
 +	takeMachines(s, palette, false);
++	RemasterParts::pause();
 +	if (mask && !s.state.video && s.state.hd && s.state.effects)
 +		restingShadow(s, palette);
++	RemasterParts::pause();
 +	if (mask && s.state.whole && s.h > 2 && s.state.scrollY + s.h == s.state.wholeH) {
 +		// The last line of the great river was never painted: it is black. It goes on as the one above it.
 +		const byte *const room = s.state.whole + (s.state.wholeH - 1) * s.state.wholeW + s.state.scrollX;
@@ -39241,7 +39959,7 @@ index 00000000..c3078b94
 +	}
 +	// The HD style has a painted inventory button. The interface draws it, the small one goes out of the picture.
 +	bool painted = false;
-+	Remaster::g_state.buttonW = 0;
++	s.button[2] = 0;
 +	if (mask && s.state.numButton > 60 && s.state.hd && s.state.style == Remaster::kStylePixel && Remaster::iconPicture(1300)) {
 +		int x0 = s.w, y0 = s.h, x1 = 0, y1 = 0;
 +		for (int i = 0; i < s.state.numButton; i++) {
@@ -39260,25 +39978,33 @@ index 00000000..c3078b94
 +					memcpy(&s.rgba[at], &s.back[at], 3);
 +					s.rgba[at + 3] = 0;
 +				}
-+			Remaster::g_state.buttonX = x0;
-+			Remaster::g_state.buttonY = y0;
-+			Remaster::g_state.buttonW = x1 - x0;
-+			Remaster::g_state.buttonH = y1 - y0;
++			s.button[0] = x0;
++			s.button[1] = y0;
++			s.button[2] = x1 - x0;
++			s.button[3] = y1 - y0;
 +		}
 +	}
++	RemasterParts::pause();
 +	if (s.w == s.state.frameW)
 +		_sides.apply(s.rgba.begin(), s.back.begin(), s.w, s.h, palette, s.state);
++	RemasterParts::pause();
 +	Remaster::g_state.sidesShown = s.state.picX < Remaster::g_state.picX && s.state.picX < 8;
 +	if (mask && s.w == s.state.frameW)
 +		peopleBeside(s, palette);
++	RemasterParts::pause();
 +	if (mask && !s.state.video)
 +		takeScenery(s, palette, true);
++	RemasterParts::pause();
 +	takeMachines(s, palette, true);
++	RemasterParts::pause();
 +	keepPlace(s);
++	RemasterParts::pause();
 +	putSuits(s, palette);
++	RemasterParts::pause();
 +	closeGaps(s);
-+	if (painted && Remaster::g_state.sidesShown && Remaster::g_state.buttonX >= Remaster::g_state.picX - 8)
-+		Remaster::g_state.buttonX -= MAX(0, Remaster::g_state.picX - 8);
++	RemasterParts::pause();
++	if (painted && Remaster::g_state.sidesShown && s.button[0] >= Remaster::g_state.picX - 8)
++		s.button[0] -= MAX(0, Remaster::g_state.picX - 8);
 +	if (mask && !painted && Remaster::g_state.sidesShown) {
 +		// The inventory button belongs into the corner of the whole picture.
 +		const int far = Remaster::g_state.picX - 8;
@@ -39363,11 +40089,17 @@ index 00000000..c3078b94
 +		}
 +	}
 +
++	// Which of the things that the game has put there were painted as well: the networks have nothing to do with those.
++	const bool known = s.plate && s.drawn.empty();
++	if (known)
++		_plate.things(s.state, s.plate, palette, s.plateGain, s.back.begin(), s.w, s.h, s.things);
++	RemasterParts::pause();
 +	if (s.state.hd && s.state.style != Remaster::kStyleRetro) {
 +		// Two pictures, one below the other: everything, and the scene without its actors. The
 +		// lines between them repeat the borders, so that neither sees the other. The mask travels
 +		// in the alpha channel, the network must not see it.
 +		const bool smooth = !s.state.video && mask && _haveCur && shiftOld(_cur.rgba, _cur.state, s);
++		RemasterParts::pause();
 +		_both.resize(s.w * kBothLines * 4);
 +		// Where the painting is seen the networks have nothing to do. They get the places around everything else,
 +		// in blocks that stay where they are in the room when the camera moves.
@@ -39376,12 +40108,13 @@ index 00000000..c3078b94
 +		const uint32 opaque = FROM_LE_32(0xff000000);
 +		Common::Array<byte> need(bw * bh);
 +		for (int layer = 0; layer < 3; layer++) {
-+			const byte *const from = layer == 0 ? s.rgba.begin() : layer == 1 ? (mask || s.motion == RemasterMotion::kMotion ? s.back.begin() : nullptr) : smooth ? _oldShifted.begin() : nullptr;
++			RemasterParts::pause();
++			const byte *const from = layer == 0 ? s.rgba.begin() : layer == 1 ? (mask || s.motion == RemasterMotion::kMotion ? s.back.begin() : nullptr) : smooth ? _oldComing.begin() : nullptr;
 +			memset(need.begin(), s.plate ? 0 : 1, need.size());
 +			for (int y = 0; y < s.h && from && s.plate; y++)
 +				for (int x = 0; x < s.w; x++) {
 +					const byte a = from[(y * s.w + x) * 4 + 3];
-+					if (layer == 1 ? a > 4 && a != 20 : a == Remaster::kMaskScene)
++					if (layer == 1 ? (a > 4 && a != 20) || (known && s.things[(y * s.w + x) * 4 + 3] >= 230) : a == Remaster::kMaskScene)
 +						continue;
 +					const int u = (x + ox) / kBlock, v = (y + oy) / kBlock;
 +					if (need[v * bw + u] == 2)
@@ -39409,6 +40142,7 @@ index 00000000..c3078b94
 +				}
 +			}
 +		}
++		RemasterParts::pause();
 +		COST_BEGIN(submit);
 +		// Before the painted pictures end the network begins again, or what it made of an earlier shot would lie on the next one.
 +		if (!s.state.video || !Remaster::filmShown() || !Remaster::filmShown(8))
@@ -39418,6 +40152,7 @@ index 00000000..c3078b94
 +	// The network has the scene without the new drawings, they come over what it makes of it. The shader compares
 +	// both with the picture of the game, so they have to be in there as well.
 +	for (uint i = 0; i < s.drawn.size(); i++) {
++		RemasterParts::pause();
 +		const RemasterArm::Layer &l = *s.drawn[i].layer;
 +		const int lx = s.drawn[i].x, ly = s.drawn[i].y, D = RemasterArm::kLayer, all = D * D;
 +		for (int y = MAX(0, -ly); y < l.h && ly + y < s.h; y++)
@@ -39435,8 +40170,10 @@ index 00000000..c3078b94
 +					memcpy(p, b, 3);
 +			}
 +	}
-+	if (s.plate)
++	RemasterParts::pause();
++	if (s.plate && !known)
 +		_plate.things(s.state, s.plate, palette, s.plateGain, s.back.begin(), s.w, s.h, s.things);
++	RemasterParts::pause();
 +	COST_BEGIN(bodies);
 +	wantBodies(s.state, palette);
 +	for (uint i = 0; i < s.machines.size(); i++) {
@@ -39453,6 +40190,7 @@ index 00000000..c3078b94
 +		RemasterNN::wantPlace(m.key, rgb.begin(), m.w, m.h);
 +	}
 +	COST_END(bodies);
++	RemasterParts::pause();
 +	for (uint i = 0; i < s.folk.size(); i++)
 +		for (int k = 0; k < s.state.numBodies; k++)
 +			if (s.state.bodies[k].id == s.folk[i].id && _suitOn[k].pose) {
@@ -39461,9 +40199,10 @@ index 00000000..c3078b94
 +			}
 +	takeSteps(s);
 +	s.came = g_system->getMillis(true);
-+	if (!_haveNext)
++	if (!_haveNext && !_parts.busy()) // else that was when it began
 +		_nextSince = s.came;
 +	_haveNext = true;
++	_turnsLeft = 0;
 +	COST_END(capture);
 +}
 +
@@ -39601,6 +40340,34 @@ index 00000000..c3078b94
 +}
 +
 +#define tellLeft(a, b, c, d)
++
++/** Sparks and balls of light go out of the picture of the game. They are drawn for themselves, at every moment where they are then. See RemasterEmbers. */
++void RemasterRenderer::takeEmbers(Snapshot &s) {
++	Remaster::State &t = s.state;
++	s.emberAt = -1;
++	if (t.video || !t.maskValid || !t.hd || t.style != Remaster::kStylePixel || !t.smoothActors || !t.effects || s.w != t.frameW)
++		return;
++	for (int k = t.numBodies - 1; k >= 0; k--) {
++		const Remaster::State::Body &d = t.bodies[k];
++		if (!RemasterEmbers::is(d.costume))
++			continue;
++		s.emberAt = d.at;
++		s.emberX = d.x + t.scrollX;
++		s.emberY = d.y + t.scrollY;
++		for (int n = 0; n < t.numActors; n++) {
++			if (t.actors[n].id != d.id)
++				continue;
++			const byte code = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * n;
++			for (int i = 0; i < s.w * s.h; i++)
++				if (s.rgba[i * 4 + 3] == code) {
++					memcpy(&s.rgba[i * 4], &s.back[i * 4], 3);
++					s.rgba[i * 4 + 3] = Remaster::kMaskScene;
++				}
++			t.actors[n].pixels = 0;
++		}
++		t.bodies[k] = t.bodies[--t.numBodies];
++	}
++}
 +
 +/** Doors, boulders and the serpent are in one picture with somebody in some scenes. Who is drawn does not need them, and beside him they
 + *  would be somebody as well, with a line of light along their edges. From here on they are figures of their own: machines, see below. */
@@ -40184,10 +40951,10 @@ index 00000000..c3078b94
 +	const int dx = s.state.scrollX - os.scrollX, dy = s.state.scrollY - os.scrollY;
 +	if (ABS(dx) > 40 || ABS(dy) > 40)
 +		return false;
-+	_oldShifted.resize(s.w * s.h * 4);
++	_oldComing.resize(s.w * s.h * 4);
 +	for (int y = 0; y < s.h; y++) {
 +		const byte *from = &old[CLIP(y + dy, 0, s.h - 1) * s.w * 4];
-+		byte *to = &_oldShifted[y * s.w * 4];
++		byte *to = &_oldComing[y * s.w * 4];
 +		const int first = MAX(0, -dx), last = MIN(s.w, s.w - dx);
 +		memcpy(to, &s.rgba[y * s.w * 4], s.w * 4);
 +		if (last > first)
@@ -40589,6 +41356,26 @@ index 00000000..c3078b94
 +	const float period = 1000.0f / hz;
 +	const float interval = wanted > 0 ? 1000.0f / CLIP(wanted, 24, 240) : period * ceilf(hz / 90.0f);
 +	bool turn = now - _lastDraw + MIN(period * 0.5f, 4.0f) >= interval;
++	// A fast display takes a picture at once and does not say when it was seen. There the pictures come at even times of their own, and what a step of the
++	// game needs is done between them: in the time of one picture it would come late, ten times a second.
++	const float held = Remaster::g_state.swapTook;
++	_loose = _haveCur && !_cur.state.video && !Remaster::g_state.video && (_loose ? held < 2.2f : held < 1.0f);
++	const double real = Remaster::clockNow();
++	if (_loose) {
++		if (_turnAt - real > 2 * interval || real - _turnAt > 250)
++			_turnAt = real;
++		turn = real >= _turnAt - 0.25;
++		if (turn && _turnAt == _turnFrom) // the last one was never drawn
++			_turnAt = real;
++		if (turn)
++			_turnFrom = _turnAt;
++	}
++	Remaster::g_state.turnAt = _loose ? _turnAt : 0;
++	if (_parts.busy()) {
++		Remaster::Perf::Watch watch(Remaster::Perf::kTake);
++		const double left = _turnAt - real - 1.3;
++		_parts.run(!_loose ? MAX(2.0, interval - _drawCost - 4.0) : turn ? 0.2 : left);
++	}
 +	// Where the display sets the pace the next one can be drawn as soon as the one before is seen. That leaves time for a tick of the game.
 +	const int32 seen = now - Remaster::g_state.swapped;
 +	if (!turn && wanted <= 0 && Remaster::g_state.swapTook > 1.5f && seen >= 0 && seen < 200 && now - _lastDraw >= 2)
@@ -40600,14 +41387,23 @@ index 00000000..c3078b94
 +		movieClock(now, interval);
 +	}
 +
-+	if (_haveNext) {
++	bool later = false;
++	if (_parts.busy()) {
++		// The networks have the next step already, and what they say belongs to that
++	} else if (_haveNext && _loose && turn && _turnsLeft < 2) {
++		_turnsLeft++; // first the picture that is due, and after that there is time for the step
++	} else if (_haveNext && _loose && !turn && _turnsLeft < 2 && _turnAt - Remaster::clockNow() < MIN(_commitCost + 0.8, interval - _drawCost - 1.2)) {
++		later = true; // it would not be ready before the next one is due
++	} else if (_haveNext) {
 +		_waitRoom = -1;
 +		// Give the network a moment, so that a frame appears in one piece.
 +		const int left = _next.state.hd && !_next.covered ? RemasterNN::pending() + _studio->missing() : 0;
 +		// A frame of a movie comes when it is its turn, neither before nor after: the way to it takes until the next one.
 +		const bool timed = _next.state.video && _next.state.videoPeriod > 0 && _haveCur && _cur.state.video;
 +		if (timed && movie && isMovie(_next.state) ? (int32)(_movieMoment - _next.state.videoDue) >= -2 : timed ? (int32)(now - _next.state.videoDue) >= 0 : (left == 0 || !_haveCur || now - _nextSince >= 110)) {
++			const double began = Remaster::clockNow();
 +			commit();
++			_commitCost += (MIN(Remaster::clockNow() - began, 15.0) - _commitCost) * 0.15;
 +			_lastPending = left;
 +			redraw = true;
 +		}
@@ -40627,6 +41423,7 @@ index 00000000..c3078b94
 +		redraw = true;
 +	}
 +	(void)redraw; // what is new is seen when it is the turn of the next picture, and not in between
++	Remaster::g_state.moreToDo = _loose && (_parts.busy() || (_haveNext && !later));
 +	return turn || _splashFade > 0 || !_haveCur;
 +}
 +
@@ -41537,9 +42334,12 @@ index 00000000..c3078b94
 +		}
 +		if (!q.pose)
 +			continue;
++		q.looks = q.pose;
 +		if (t.bodies[k].runs && q.by == &_suits)
 +			q.pose = _suits.fast(q.pose);
 +		q.crew = t.smoothActors && q.by == &_suits ? _crew.whose(*q.pose) : -1;
++		if (q.crew < 0)
++			q.looks = q.pose;
 +		q.things = nullptr;
 +		q.acts = false;
 +		int people = q.crew >= 0 && q.crew < 3 ? 1 << q.crew : 0;
@@ -41654,6 +42454,7 @@ index 00000000..c3078b94
 +	}
 +	Common::Array<byte> show;
 +	for (uint o = 0; o < order.size(); o++) {
++		RemasterParts::pause();
 +		Remaster::State::Body &d = t.bodies[order[o]];
 +		const Suit &q = _suitOn[order[o]];
 +		const Remaster::BodyPicture &p = *d.picture;
@@ -41664,10 +42465,10 @@ index 00000000..c3078b94
 +		np->y = p.y;
 +		np->w = p.w;
 +		np->h = p.h;
-+		frameOf(*q.by, *q.pose, *np);
++		frameOf(*q.by, *q.looks, *np);
 +		np->px.resize(np->w * np->h);
 +		np->on.resize(np->w * np->h);
-+		const RemasterSuits::Shape &shape = q.by->shape(*q.pose);
++		const RemasterSuits::Shape &shape = q.by->shape(*q.looks);
 +		const bool sparks = !q.pose->kind;
 +		int common = 0;
 +		for (int i = 0; i < p.w * p.h && !common; i++)
@@ -41745,7 +42546,12 @@ index 00000000..c3078b94
 +			return told[m] == 2;
 +		};
 +		show.resize(bw * bh);  // 1 seen, 2 hidden
-+		auto covers = [&](int x, int y) { return x >= 0 && y >= 0 && x < s.w && y < s.h && (t.front[y * s.w + x] & d.plane); };
++		const bool nose = d.plane && t.room == 2 && _space;
++		auto covers = [&](int x, int y) {
++			if (nose && x + t.scrollX < 480)
++				return noseAt(x + t.scrollX + 0.5f, y + t.scrollY + 0.5f) > 0;
++			return x >= 0 && y >= 0 && x < s.w && y < s.h && (t.front[y * s.w + x] & d.plane);
++		};
 +		for (int y = 0; y < bh; y++)
 +			for (int x = 0; x < bw; x++) {
 +				bool c = d.plane && covers(x0 + x, y0 + y);
@@ -41779,7 +42585,7 @@ index 00000000..c3078b94
 +				show[y * bw + x] = c ? 2 : 1;
 +			}
 +		// The planes of 1995 have a stray line here and there. That little of somebody is not hidden by anything.
-+		if (d.plane) {
++		if (d.plane && !nose) {
 +			auto mine = [&](int x, int y) {
 +				const int u = (int)floorf((x0 + x + 0.5f - d.x) / d.sx) - np->x, v = (int)floorf((y0 + y + 0.5f - d.y) / d.sy) - np->y;
 +				return u >= 0 && v >= 0 && u < np->w && v < np->h && np->on[v * np->w + u];
@@ -43391,7 +44197,7 @@ index 00000000..c3078b94
 +void RemasterRenderer::commit() {
 +	if (_haveCur && !_cur.covered) {
 +		SWAP(_old, _cur.rgba);
-+		_oldState = _cur.state;
++		_oldState = Common::move(_cur.state);
 +	}
 +	if (_haveCur && _cur.covered && !_next.covered) { // the picture before the handheld computer was taken out leads nowhere
 +		_oldState.maskValid = false;
@@ -43408,8 +44214,14 @@ index 00000000..c3078b94
 +	_uploadAll = true;
 +	_committed = g_system->getMillis(true);
 +	_commits++;
++	Remaster::g_state.buttonX = _cur.button[0]; // not before: while the step is being taken over the one before it is still seen
++	Remaster::g_state.buttonY = _cur.button[1];
++	Remaster::g_state.buttonW = _cur.button[2];
++	Remaster::g_state.buttonH = _cur.button[3];
 +	if (_cur.covered)
 +		return;
++	SWAP(_oldShifted, _oldComing);
++	turnRing();
 +	_studio->finish(); // nobody is to see anything that is not ready yet
 +	for (uint i = 0; i < _cur.folk.size(); i++) {
 +		Snapshot::Folk &f = _cur.folk[i];
@@ -43483,6 +44295,9 @@ index 00000000..c3078b94
 +		_glareNext.black = _glare.black;
 +		_glareNext.gain = _glare.gain;
 +		_glareNext.levelRoom = _glare.levelRoom;
++		_glareNext.rayX = _glare.rayX;
++		_glareNext.rayY = _glare.rayY;
++		_glareNext.rayRoom = _glare.rayRoom;
 +		_glareWork->ready = false;
 +		_glareWork->thread = std::thread([this]() {
 +			buildLight(_glareOf, _glareNext, true);
@@ -43490,10 +44305,13 @@ index 00000000..c3078b94
 +		});
 +	} else {
 +		buildLight(_cur, _glare, lamps);
++		_glareTurn = 1;
 +	}
 +	COST_END(light);
 +	COST_BEGIN(motion);
 +	countTick(_cur.state, _committed);
++	if (_cur.emberAt >= 0)
++		_embers.step(_cur.state.room, _cur.emberAt, _cur.emberX, _cur.emberY, _tickAt, _beat);
 +	for (uint i = 0; i < _cur.folk.size(); i++)
 +		if (_cur.folk[i].since == _committed)
 +			for (int n = 0; n < ARRAYSIZE(_posed); n++)
@@ -43821,6 +44639,44 @@ index 00000000..c3078b94
 +	Remaster::g_state.stepX = (int)frameX;
 +}
 +
++/** The corridor in the middle of the underground closes to a ring: at its end the game puts everybody and its camera a whole round back. It is the same place,
++ *  and nobody is to see that. All that goes on from one picture to the next goes along. */
++void RemasterRenderer::turnRing() {
++	const Remaster::State &s = _cur.state;
++	if (s.video || s.wholeW != 1808 || _camera.id != s.room)
++		return;
++	const float kRound = 1473; // as its script has it
++	const auto round = [kRound](float d) { return d > 700 ? kRound : d < -700 ? -kRound : 0.0f; };
++	for (int n = 0; n < s.numActors; n++)
++		for (uint i = 0; i < _glides.size(); i++) {
++			Glide &g = _glides[i];
++			const float by = g.id == s.actors[n].id ? round(s.actors[n].x + s.scrollX - g.toX) : 0;
++			if (!by)
++				continue;
++			g.shift(by);
++			if (RemasterCrew::Member *const m = _crew.find(g.id))
++				RemasterCrew::shift(*m, by);
++			for (int k = 0; k < kFolk; k++)
++				if (_painted[k].id == g.id)
++					_painted[k].x += by;
++		}
++	const float by = round(s.scrollX - _camera.toX);
++	if (!by)
++		return;
++	_camera.shift(by);
++	_rounds += by;
++	_brushX += by;
++	_gas.clear();
++	_lamps.shift(by);
++	takeLight(true);
++	Glare *const all[4] = { &_glare, &_glareNext, &_glareWas, &_glareShown };
++	for (int i = 0; i < 4; i++) {
++		all[i]->scrollX += (int)by;
++		all[i]->rayX += by / 2;
++	}
++	Remaster::Perf::note("once round the ring");
++}
++
 +void RemasterRenderer::updateMotion() {
 +	const Remaster::State &s = _cur.state;
 +	const uint32 now = g_system->getMillis(true);
@@ -43833,6 +44689,7 @@ index 00000000..c3078b94
 +	if ((_camera.id == 79 || s.room == 79) && s.style == Remaster::kStylePixel) // the handheld computer is drawn on top, the old one must not shine through
 +		_dissolving = kNone;
 +	const bool cut = s.room != _camera.id || s.video || ABS(s.scrollX - _camera.toX) > 48 || ABS(s.scrollY - _camera.toY) > 48;
++	_cameraCut |= cut;
 +	enum { kPacks = 26 }; // that many of the paintings are suits with a pack that flies
 +	if (s.room != _camera.id || s.video)
 +		_gas.clear();
@@ -43999,6 +44856,8 @@ index 00000000..c3078b94
 +
 +void RemasterRenderer::buildLight(const Snapshot &s, Glare &o, bool lamps) {
 +	const int w = s.w, h = s.h;
++	o.scrollX = s.state.video ? 0 : s.state.scrollX;
++	o.scrollY = s.state.video ? 0 : s.state.scrollY;
 +	const byte *all = s.all().begin();
 +	const int px0 = CLIP(s.state.picX, 0, w - 1), px1 = CLIP(s.state.picX + s.state.picW, px0 + 1, w);
 +	// People are painted, and somebody who is painted may be a little further on than the picture of the game. Whatever shines behind them does
@@ -44103,13 +44962,21 @@ index 00000000..c3078b94
 +	em.resize(hw * hh * 3 + 4);
 +	Common::Array<float> glow(em), wide(em);
 +	Common::Array<float> shaft(hw * hh * 3 + 4, 0.0f);
++	// They come from a spot in the room, and go over to another one slowly when the camera finds more light there.
++	const float midX = o.scrollX / 2.0f, midY = o.scrollY / 2.0f;
++	if (et > 1.0) {
++		const float soon = o.rayRoom == s.state.room && !s.state.video ? 0.18f : 1.0f;
++		o.rayX += ((float)(ex / et) + midX - o.rayX) * soon;
++		o.rayY += ((float)(ey / et) + midY - o.rayY) * soon;
++		o.rayRoom = s.state.video ? -1 : s.state.room;
++	}
++	const float cx = o.rayX - midX, cy = o.rayY - midY;
 +	// The parts of the light know nothing of each other, so a second core takes one half of them.
 +	const auto shine = [&]() {
 +		boxBlur(glow, hw, hh, 3, 2);
 +		boxBlur(wide, hw, hh, 3, 11);
 +		if (et <= 1.0)
 +			return;
-+		const float cx = ex / et, cy = ey / et;
 +		for (int y = 0; y < hh; y++)
 +			for (int x = 0; x < hw; x++) {
 +				F4::V d = { 0, 0, 0, 0 };
@@ -44289,9 +45156,80 @@ index 00000000..c3078b94
 +void RemasterRenderer::takeLight(bool wait) {
 +	if (!_glareWork->thread.joinable() || (!wait && !_glareWork->ready))
 +		return;
-+	_glareWork->thread.join();
++	{
++		Remaster::Perf::Watch waits(Remaster::Perf::kLightWait);
++		_glareWork->thread.join();
++	}
++	// While the camera moves, every picture of the game sees another part of the place, and what shines at its edges comes and goes. One turns into the next
++	// one, where it is in the room, or all the light would flicker ten times a second.
++	const Glare &is = _glare, &next = _glareNext;
++	const int goX = next.scrollX - is.scrollX, goY = next.scrollY - is.scrollY;
++	if (is.levelRoom >= 0 && next.levelRoom == is.levelRoom && next.bloom == is.bloom && next.light.size() == is.light.size() && next.ambient.size() == is.ambient.size()
++			&& (goX || goY || _glareTurn < 1) && ABS(goX) < 48 && ABS(goY) < 48) {
++		if (_glareTurn < 1 && _glareShown.light.size() == is.light.size())
++			SWAP(_glareWas, _glareShown); // it was still on its way
++		else
++			_glareWas = _glare;
++		_glareSince = g_system->getMillis(true);
++		_glareTurn = 0;
++	} else {
++		_glareTurn = 1;
++	}
 +	SWAP(_glare, _glareNext);
 +	_uploadGlare = true;
++}
++
++/** What shone when @p a was seen on its way to what shines in @p b, each of them from where its camera stood. */
++void RemasterRenderer::mixGlare(const Glare &a, const Glare &b, float t, Glare &o) {
++	const int w = b.lightW, h = b.lightH / 2, dx = b.scrollX - a.scrollX, dy = b.scrollY - a.scrollY, k = CLIP((int)(t * 256 + 0.5f), 0, 256);
++	o.light.resize(b.light.size());
++	o.ambient.resize(b.ambient.size());
++	o.lightW = b.lightW;
++	o.lightH = b.lightH;
++	o.ambW = b.ambW;
++	o.ambH = b.ambH;
++	o.bloom = b.bloom;
++	o.levelRoom = b.levelRoom;
++	o.scrollX = b.scrollX;
++	o.scrollY = b.scrollY;
++	const auto blend = [k](const byte *p, const byte *q, byte *d, int n) {
++		int i = 0;
++#ifdef __SSE2__
++		const __m128i zero = _mm_setzero_si128(), kp = _mm_set1_epi16((short)(256 - k)), kq = _mm_set1_epi16((short)k), half = _mm_set1_epi16(128);
++		for (; i + 16 <= n; i += 16) {
++			const __m128i P = _mm_loadu_si128((const __m128i *)(p + i)), Q = _mm_loadu_si128((const __m128i *)(q + i));
++			const __m128i lo = _mm_srli_epi16(_mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(P, zero), kp), _mm_mullo_epi16(_mm_unpacklo_epi8(Q, zero), kq)), half), 8);
++			const __m128i hi = _mm_srli_epi16(_mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(P, zero), kp), _mm_mullo_epi16(_mm_unpackhi_epi8(Q, zero), kq)), half), 8);
++			_mm_storeu_si128((__m128i *)(d + i), _mm_packus_epi16(lo, hi));
++		}
++#endif
++		for (; i < n; i++)
++			d[i] = (byte)((p[i] * (256 - k) + q[i] * k + 128) >> 8);
++	};
++	// Beyond the edge of the older one its last column goes on
++	const int x0 = CLIP(-dx, 0, w), x1 = CLIP(w - dx, x0, w);
++	for (int part = 0; part < (b.bloom ? 2 : 1); part++)
++		for (int y = 0; y < h; y++) {
++			const byte *p = &a.light[(part * h + CLIP(y + dy, 0, h - 1)) * w * 4], *q = &b.light[(part * h + y) * w * 4];
++			byte *d = &o.light[(part * h + y) * w * 4];
++			for (int x = 0; x < x0; x++)
++				blend(p, q + x * 4, d + x * 4, 4);
++			if (x1 > x0)
++				blend(p + (x0 + dx) * 4, q + x0 * 4, d + x0 * 4, (x1 - x0) * 4);
++			for (int x = x1; x < w; x++)
++				blend(p + (w - 1) * 4, q + x * 4, d + x * 4, 4);
++		}
++	for (int y = 0; y < b.ambH; y++)
++		for (int x = 0; x < b.ambW; x++) {
++			const float fx = CLIP(x + dx / 4.0f, 0.0f, a.ambW - 1.0f), fy = CLIP(y + dy / 4.0f, 0.0f, a.ambH - 1.0f);
++			const int ix = MIN((int)fx, a.ambW - 2), iy = MIN((int)fy, a.ambH - 2);
++			const float u = fx - ix, v = fy - iy;
++			const byte *p = &a.ambient[(iy * a.ambW + ix) * 4], *q = p + a.ambW * 4, *n = &b.ambient[(y * b.ambW + x) * 4];
++			byte *d = &o.ambient[(y * b.ambW + x) * 4];
++			for (int c = 0; c < 3; c++)
++				d[c] = (byte)(((p[c] * (1 - u) + p[c + 4] * u) * (1 - v) + (q[c] * (1 - u) + q[c + 4] * u) * v) * (1 - t) + n[c] * t + 0.5f);
++			d[3] = 255;
++		}
 +}
 +
 +/** The mask of a picture tells the light where a pane of glass lies over it: 1 or 2 more than it is. */
@@ -44306,6 +45244,7 @@ index 00000000..c3078b94
 +}
 +
 +void RemasterRenderer::uploadTexture(int which, int w, int h, const byte *data) {
++	Remaster::Perf::uploaded(w * h * 4);
 +	glActiveTexture(GL_TEXTURE0 + which);
 +	glBindTexture(GL_TEXTURE_2D, _tex[which]);
 +	if (_texW[which] != w || _texH[which] != h) {
@@ -44351,6 +45290,7 @@ index 00000000..c3078b94
 +	_fullW = _cur.w;
 +	glBindTexture(GL_TEXTURE_2D, _folkTex);
 +	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _cur.w, _cur.h, GL_RGBA, GL_UNSIGNED_BYTE, _cur.veil.begin());
++	Remaster::Perf::uploaded(_cur.w * _cur.h * (_cur.folk.size() > 4 ? 12 : 8));
 +	if (_cur.folk.size() > 4 && !_cur.veilTwo.empty())
 +		glTexSubImage2D(GL_TEXTURE_2D, 0, kVeilTwo, 0, _cur.w, _cur.h, GL_RGBA, GL_UNSIGNED_BYTE, _cur.veilTwo.begin());
 +}
@@ -44535,6 +45475,7 @@ index 00000000..c3078b94
 +	glActiveTexture(GL_TEXTURE0 + kTexUnder);
 +	glBindTexture(GL_TEXTURE_2D, _folkTex);
 +	glTexSubImage2D(GL_TEXTURE_2D, 0, (cell & 1) * kFolkW, kFolkTop + (cell >> 1) * kFolkH, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, px.begin());
++	Remaster::Perf::uploaded(c.w * c.h * 4);
 +	// Beside him what of him may move. His chair does not.
 +	c.soft = false;
 +	c.flex.reset();
@@ -44621,23 +45562,28 @@ index 00000000..c3078b94
 +		if (!ready)
 +			continue;
 +		glGetQueryObjectuiv(_timer[i], GL_QUERY_RESULT, &took);
-+		if (_timerBusy[i] == _grid && _cur.plate && _dissolving == kNone) {
-+			_cardSum += took / 1000000.0f;
-+			_cardCount++;
-+		}
++		Remaster::Perf::card(took / 1000000.0);
++		// A card that had nothing to do, because nobody saw the window, takes its time at first. That says nothing.
++		if (_timerBusy[i] == _grid && _cur.plate && _dissolving == kNone && now - _lastDraw < 60 && _cardCount < ARRAYSIZE(_cardTook))
++			_cardTook[_cardCount++] = took / 1000000.0f;
 +		_timerBusy[i] = 0;
 +	}
-+	if (_cardCount >= 40) {
++	if (now - _lastDraw > 200 || (int32)(now - _gridFrom) < 0) // while everything is new it has to wake up first
++		_cardCount = 0;
++	if (_cardCount >= ARRAYSIZE(_cardTook)) {
 +		const float hz = CLIP(Remaster::g_state.refresh ? Remaster::g_state.refresh : 60, 24, 500);
-+		const float interval = 1000.0f / hz * ceilf(hz / 90.0f), is = _cardSum / _cardCount;
-+		_cardSum = 0;
++		std::nth_element(_cardTook, _cardTook + _cardCount / 2, _cardTook + _cardCount);
++		const float interval = 1000.0f / hz * ceilf(hz / 90.0f), is = _cardTook[_cardCount / 2];
 +		_cardCount = 0;
 +		if (is > interval * 0.62f && _grid > 4) {
 +			_grid--;
 +			_gridSince = now;
-+		} else if (_grid < 6 && is * (_grid + 1) * (_grid + 1) / (_grid * _grid) < interval * 0.42f && now - _gridSince > 15000) {
++			_gridWait = MIN<uint32>(_gridWait * 2, 600000); // to and fro is worse than either of them
++			Remaster::Perf::tell("The graphics card needs %.1f ms: the paintings are drawn %d x %d times as fine as the game from now on", is, _grid, _grid);
++		} else if (_grid < 6 && is * (_grid + 1) * (_grid + 1) / (_grid * _grid) < interval * 0.42f && now - _gridSince > _gridWait) {
 +			_grid++;
 +			_gridSince = now;
++			Remaster::Perf::tell("The graphics card needs only %.1f ms: the paintings are drawn %d x %d times as fine as the game from now on", is, _grid, _grid);
 +		}
 +	}
 +	if (!_timerBusy[_timerAt]) {
@@ -44651,7 +45597,7 @@ index 00000000..c3078b94
 + * drawn: a tick of the game delays one now and then. Everything that moves goes by this clock, so its steps are even.
 + */
 +double RemasterRenderer::displayTime() {
-+	const double real = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
++	const double real = Remaster::clockNow();
 +	const uint32 ticks = g_system->getMillis(true);
 +	const uint32 swapped = Remaster::g_state.swapped;
 +	double at = real - _clockBase; // the same as the clock of the game, but finer
@@ -44660,8 +45606,38 @@ index 00000000..c3078b94
 +		at = ticks;
 +	}
 +	const float hz = CLIP(Remaster::g_state.refresh ? Remaster::g_state.refresh : 60, 24, 500);
-+	const double period = 1000.0 / hz, since = at - _clockReal, ago = at - swapped;
++	const double since = at - _clockReal, ago = at - swapped;
++	double period = 1000.0 / hz;
 +	_clockReal = at;
++	if (_loose) {
++		// The moment when it was due, not the one when the processor got to it: so all steps are even. If it is late by more than a period of the
++		// display, it is seen that much later.
++		const int wanted = ConfMan.getInt("remaster_fps");
++		const double interval = wanted > 0 ? 1000.0 / CLIP(wanted, 24, 240) : period * ceil(hz / 90.0);
++		_turnFrom = _turnAt + period * MAX(0.0, floor((real - _turnAt) / period + 0.35));
++		_turnAt = _turnFrom + interval;
++		Remaster::g_state.turnAt = _turnAt;
++		_clockShown = _turnFrom - _clockBase + period;
++		return _turnFrom - _clockBase;
++	}
++	// What a display says about its rate is not always true: a second one beside it, or one whose rate goes along with the pictures. What the last pictures
++	// took tells more.
++	if (since > 0 && since < 90) {
++		_paces[_paceCount++ % ARRAYSIZE(_paces)] = (float)since;
++		if (_paceCount >= ARRAYSIZE(_paces) && _paceCount % 32 == 0) {
++			float s[ARRAYSIZE(_paces)];
++			memcpy(s, _paces, sizeof(s));
++			std::nth_element(s, s + ARRAYSIZE(s) / 2, s + ARRAYSIZE(s));
++			_paceIs = s[ARRAYSIZE(s) / 2];
++		}
++	}
++	const bool faster = _paceIs > 0 && _paceIs < period * 0.8;
++	if (faster)
++		period = _paceIs;
++	if (faster != (_paceTold != 0)) {
++		_paceTold = faster;
++		Remaster::Perf::tell(faster ? "The display says %.0f pictures a second, but one of them takes %.1f ms" : "The display says %.0f pictures a second, and one of them takes %.1f ms", hz, _paceIs);
++	}
 +	if (ConfMan.getInt("remaster_fps") > 0 || !ConfMan.getBool("vsync") || since > 90 || since < 0 || ago < 0 || ago > 90) {
 +		_clockShown = at + period;
 +		return at;
@@ -44909,6 +45885,7 @@ index 00000000..c3078b94
 +		uploadPerson(_folkAt[i], wide[i], way[i] ? way[i]->key : f.key, fig[i], f.sx, !way[i] && f.pose && !f.pose->kind && f.pose->h > 40 ? &f : nullptr,
 +			f.pose && f.pose->kind == 2 && f.pose->parts.size() == 1 ? f.pose : nullptr, f.gain);
 +	}
++	Remaster::Perf::Watch people(Remaster::Perf::kPeople);
 +	drawCrew(count);
 +}
 +
@@ -44916,7 +45893,13 @@ index 00000000..c3078b94
 +void RemasterRenderer::uploadChanged(const Snapshot::Folk::Step **way) {
 +	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 +	takeLight(false);
-+	if ((_uploadAll && !_glareWork->thread.joinable()) || _uploadGlare) {
++	if (_glareTurn < 1) {
++		_glareTurn = MIN(1.0f, Remaster::since(_glareSince, g_system->getMillis(true)) / (float)CLIP(_beat * 1.25, 50.0, 200.0));
++		mixGlare(_glareWas, _glare, _glareTurn, _glareShown);
++		uploadTexture(kTexLight, _glareShown.lightW, _glareShown.lightH, _glareShown.light.begin());
++		uploadTexture(kTexAmbient, _glareShown.ambW, _glareShown.ambH, _glareShown.ambient.begin());
++		_uploadGlare = false;
++	} else if ((_uploadAll && !_glareWork->thread.joinable()) || _uploadGlare) {
 +		uploadTexture(kTexLight, _glare.lightW, _glare.lightH, _glare.light.begin());
 +		uploadTexture(kTexAmbient, _glare.ambW, _glare.ambH, _glare.ambient.begin());
 +		_uploadGlare = false;
@@ -44962,6 +45945,7 @@ index 00000000..c3078b94
 +			n.clip(Common::Rect(0, 0, _cur.w * 4, kBothLines * 4));
 +			if (!n.isEmpty())
 +				glTexSubImage2D(GL_TEXTURE_2D, 0, n.left, n.top, n.width(), n.height(), GL_RGBA, GL_UNSIGNED_BYTE, &_hd[(n.top * _cur.w * 4 + n.left) * 4]);
++			Remaster::Perf::uploaded(n.width() * n.height() * 4);
 +		}
 +		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 +	}
@@ -45248,8 +46232,8 @@ index 00000000..c3078b94
 +		f.cast = cast > 0 ? cell : -1;
 +		f.castMap[0] = f.map[0] * kFolkSize * cast;
 +		f.castMap[1] = f.map[1] * kFolkHigh * cast;
-+		f.castMap[2] = RemasterLight::kCastEdge + (f.map[2] * kFolkSize - (cell & 1) * kFolkW) * cast;
-+		f.castMap[3] = RemasterLight::kCastEdge + (f.map[3] * kFolkHigh - kFolkTop - (cell >> 1) * kFolkH) * cast;
++		f.castMap[2] = _folkCell[cell].corner[0] + (f.map[2] * kFolkSize - (cell & 1) * kFolkW) * cast;
++		f.castMap[3] = _folkCell[cell].corner[1] + (f.map[3] * kFolkHigh - kFolkTop - (cell >> 1) * kFolkH) * cast;
 +		const float ux = 1 / c.step, uy = q.sy / (c.step * q.sx), x0 = q.x + (way[i] ? way[i]->left : q.left) * q.sx, y0 = q.y + (way[i] ? way[i]->top : q.top) * q.sy;
 +		if (q.body) {
 +			// He may still stand there while the game has him kneel already: the light goes by what is seen
@@ -45274,8 +46258,8 @@ index 00000000..c3078b94
 +				one.cast = RemasterLight::kCastEach + b.castBehind;
 +				one.castMap[0] = s.step * s.cast;
 +				one.castMap[1] = sy * s.cast;
-+				one.castMap[2] = RemasterLight::kCastEdge - left * one.castMap[0];
-+				one.castMap[3] = RemasterLight::kCastEdge - top * one.castMap[1];
++				one.castMap[2] = s.corner[0] - left * one.castMap[0];
++				one.castMap[3] = s.corner[1] - top * one.castMap[1];
 +				one.left = left + s.left / s.step - 3;
 +				one.right = left + s.right / s.step + 3;
 +				one.top = top + s.top / sy - 4;
@@ -45322,8 +46306,8 @@ index 00000000..c3078b94
 +					one.cast = RemasterLight::kCastEach + b.casts + k;
 +					one.castMap[0] = s.step * s.cast;
 +					one.castMap[1] = sy * s.cast;
-+					one.castMap[2] = RemasterLight::kCastEdge - left * one.castMap[0];
-+					one.castMap[3] = RemasterLight::kCastEdge - top * one.castMap[1];
++					one.castMap[2] = s.corner[0] - left * one.castMap[0];
++					one.castMap[3] = s.corner[1] - top * one.castMap[1];
 +					one.left = left + s.left / s.step - 3;
 +					one.right = left + s.right / s.step + 3;
 +					one.top = top + s.top / sy - 4;
@@ -45616,6 +46600,8 @@ index 00000000..c3078b94
 +					o.beforeCamY = o.camY;
 +					std::swap(o.before, was);
 +					o.changed = m.shows;
++					o.softFor = 170;
++					o.rides = false;
 +					o.rim = nullptr;
 +					o.cut = 0;
 +					o.stale = false;
@@ -45724,6 +46710,8 @@ index 00000000..c3078b94
 +				o.beforeCamX = camX;
 +				o.beforeCamY = camY;
 +				o.changed = m.shows;
++				o.softFor = 170;
++				o.rides = false;
 +				q.id = -1;
 +			}
 +		}
@@ -45785,8 +46773,8 @@ index 00000000..c3078b94
 +						o.walker.reset();
 +					}
 +					o.walker.hover(_crew.takes(), o.person, w, side, turned);
-+					if (o.walker.jumped)
-+						_crew.soften(o, w.now);
++					if (o.walker.jumped) // the chair turns and flies on: longer than a moment that would be a blur
++						_crew.soften(o, w.now, 50, true);
 +					o.x = o.walker.x;
 +					o.y = o.walker.y;
 +					o.seen = true;
@@ -45904,7 +46892,7 @@ index 00000000..c3078b94
 +			} else if (was || hadCut > 0) {
 +				o.stale = true;
 +			}
-+			const float fades = CLIP((float)(1 - (m.shows - o.changed) / 170), 0.0f, 1.0f);
++			const float fades = CLIP((float)(1 - (m.shows - o.changed) / o.softFor), 0.0f, 1.0f);
 +			const float share = fades * fades * (3 - 2 * fades);
 +			if (share != o.fades) {
 +				o.fades = share;
@@ -45992,7 +46980,7 @@ index 00000000..c3078b94
 +						e.shape.step = b.cells;
 +						e.shape.measure(p.px.data());
 +						e.shape.stands(p);
-+						e.shape.cast = _lamps.outline(RemasterLight::kCastEach + b.casts + i, p.px.data(), p.w, p.h, b.cells);
++						e.shape.cast = _lamps.outline(RemasterLight::kCastEach + b.casts + i, p.px.data(), p.w, p.h, b.cells, 0, 0, 1 + b.casts + i, p.x, p.y, e.shape.corner);
 +						e.key = o.outline = (e.key / kEach + 1) * kEach + b.casts + i;
 +					}
 +				}
@@ -46091,6 +47079,13 @@ index 00000000..c3078b94
 +						o.beforeY += dy;
 +						o.beforeCamX = o.camX;
 +						o.beforeCamY = o.camY;
++						if (o.rides) {
++							const int mx = (int)floorf((o.x - o.rideX) * b.cells + 0.5f), my = (int)floorf((o.y - o.rideY) * b.cells + 0.5f);
++							o.beforeX += mx;
++							o.beforeY += my;
++							o.rideX += mx / (float)b.cells;
++							o.rideY += my / (float)b.cells;
++						}
 +					}
 +				}
 +				RemasterCrew::together(b, things && below ? &extra : nullptr, things && !below ? &extra : nullptr, left, top, f.pose && (RemasterCrew::grips(f.pose->costume) || f.pose->costume == RemasterCrew::kCable), !f.acts || (f.pose && (f.pose->costume == 77 || f.pose->costume == 231 || f.pose->costume == 232 || f.pose->costume == 127 || f.pose->costume == 1 || f.pose->costume == 8)) ? RemasterCrew::kNoContact : f.pose && f.pose->costume == 58 ? RemasterCrew::kStones : RemasterCrew::kGround, rings ? &b.ringsAre : nullptr, ringsLeft, ringsTop);
@@ -46124,7 +47119,7 @@ index 00000000..c3078b94
 +			return;
 +		c.measure(p.px.data(), p.w);
 +		c.stands(p);
-+		c.cast = _lamps.outline(cell, p.px.data(), c.w, c.h, c.step, p.w, f.acts ? RemasterCrew::kRest : 0);
++		c.cast = _lamps.outline(cell, p.px.data(), c.w, c.h, c.step, p.w, f.acts ? RemasterCrew::kRest : 0, 1 + f.id, p.x, p.y, c.corner);
 +	});
 +	for (uint k = 0; k < n; k++) {
 +		RemasterCrew::Member &b = *_cur.folk[all[k]].body;
@@ -46141,6 +47136,7 @@ index 00000000..c3078b94
 +		const RemasterTakes::Picture &p = RemasterCrew::shown(b);
 +		glPixelStorei(GL_UNPACK_ROW_LENGTH, p.w);
 +		glTexSubImage2D(GL_TEXTURE_2D, 0, (cell & 1) * kFolkW, kFolkTop + (cell >> 1) * kFolkH, _folkCell[cell].w, _folkCell[cell].h, GL_RGBA, GL_UNSIGNED_BYTE, p.px.data());
++		Remaster::Perf::uploaded(_folkCell[cell].w * _folkCell[cell].h * 4);
 +		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 +	}
 +	for (uint i = 0; i < count; i++)
@@ -46566,6 +47562,8 @@ index 00000000..c3078b94
 +bool RemasterRenderer::drawPicture(int windowW, int windowH, const Common::Rect &game) {
 +	if (!_haveCur || !createGL())
 +		return false;
++	Remaster::Perf::Watch whole(Remaster::Perf::kPicture);
++	const double begun = Remaster::clockNow();
 +
 +	if (_movieTurn && isMovie(_cur.state) && RemasterNN::onCard()) {
 +		const uint32 t = g_system->getMillis(true), took = t - _movieDrawn;
@@ -46590,6 +47588,7 @@ index 00000000..c3078b94
 +		float x = 0, y = 0;
 +		if (_cur.state.lander.screen)
 +			followShip(moment, x, y);
++		Remaster::Perf::Watch panels(Remaster::Perf::kPanels);
 +		_hud.draw(windowW, windowH, game, _cur.w, _vbo, &_cur.state, moment, x, y);
 +		glUseProgram(0);
 +		glActiveTexture(GL_TEXTURE0);
@@ -46627,10 +47626,16 @@ index 00000000..c3078b94
 +	if (orbit)
 +		shift = aside * (1 - 2 * _flight); // people and pointer go with the place
 +	Remaster::g_state.viewShift = shift;
-+	lockSteps(m.shows);
-+	moveCrew(m);
++	{
++		Remaster::Perf::Watch people(Remaster::Perf::kPeople);
++		lockSteps(m.shows);
++		moveCrew(m);
++	}
 +	const Snapshot::Folk::Step *way[kFolk] = { nullptr };
-+	uploadChanged(way);
++	{
++		Remaster::Perf::Watch hands(Remaster::Perf::kTextures);
++		uploadChanged(way);
++	}
 +	for (int i = 0; i < kTexCount; i++) {
 +		glActiveTexture(GL_TEXTURE0 + i);
 +		glBindTexture(GL_TEXTURE_2D, i == kTexUnder && (!_cur.folk.empty() || !_cur.drawn.empty()) ? _folkTex : _tex[i]);
@@ -46676,7 +47681,10 @@ index 00000000..c3078b94
 +			glActiveTexture(GL_TEXTURE0);
 +			glBindTexture(GL_TEXTURE_2D, _fullTex);
 +		}
-+		lamps = _lamps.render(_cur.state, _cur.w, _cur.h, figures, numFigures, now, m.ms, _vbo, kTexCount + 1, _cur.folk.empty() ? 0 : _folkTex);
++		Remaster::Perf::Watch light(Remaster::Perf::kLamps);
++		RemasterEmbers::Light embers[RemasterEmbers::kMost];
++		const int numEmbers = _embers.lights(_cur.state.room, m.shows, embers);
++		lamps = _lamps.render(_cur.state, _cur.w, _cur.h, figures, numFigures, now, m.ms, _vbo, kTexCount + 1, _cur.folk.empty() ? 0 : _folkTex, embers, numEmbers, _embers.ground());
 +		glActiveTexture(GL_TEXTURE0);
 +		glBindTexture(GL_TEXTURE_2D, _tex[kTexLow]);
 +	}
@@ -46716,7 +47724,7 @@ index 00000000..c3078b94
 +		}
 +		_camera.at(m.shows, x, y);
 +		x -= Remaster::g_state.viewShift;
-+		gas = _gas.draw(_cur.w, _cur.h, x, y, _cur.state.maskValid && _cur.w == _cur.state.frameW ? _cur.state.front : nullptr, _cur.state.scrollX, _cur.state.scrollY, m.ms);
++		gas = _gas.draw(_cur.w, _cur.h, x, y, _cur.state.maskValid && _cur.w == _cur.state.frameW ? (const byte *)_cur.state.front : nullptr, _cur.state.scrollX, _cur.state.scrollY, m.ms);
 +		glActiveTexture(GL_TEXTURE0); // it had something else in there
 +		glBindTexture(GL_TEXTURE_2D, _tex[kTexLow]);
 +	}
@@ -46886,6 +47894,9 @@ index 00000000..c3078b94
 +	}
 +	const bool alive = live.style == Remaster::kStylePixel && live.smoothActors;
 +	glUniform2f(_uni[uCamShift], m.step(camX), m.step(camY));
++	glUniform2f(_uni[uGlareShift], _cur.state.video ? 0 : _cur.state.scrollX - _glare.scrollX, _cur.state.video ? 0 : _cur.state.scrollY - _glare.scrollY);
++	Remaster::Perf::camera(_cur.state.video ? -1 : _cur.state.room, _cur.state.scrollX + camX + Remaster::g_state.viewShift - _rounds, _cur.state.scrollY + camY, _cameraCut);
++	_cameraCut = false;
 +	setMoving(m, alive);
 +	glUniform1f(_uni[uBeamOn], live.hd && !_cur.beam.empty() ? 1.0f : 0.0f);
 +	setDrawn();
@@ -46938,7 +47949,12 @@ index 00000000..c3078b94
 +	if (_dissolving == kRun && here >= kDissolve)
 +		_dissolving = kNone;
 +	const float fade = _dissolving == kRun ? 1.0f : CLIP(here / 260.0f, 0.0f, 1.0f);
-+	glUniform3f(_uni[uLevels], _glare.black, _glare.gain, (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
++	const float levelSoon = _levelsOf != _glare.levelRoom || Remaster::since(_levelsAt, m.ms) > 400 ? 1.0f : 1 - expf(-(float)Remaster::since(_levelsAt, m.ms) / 140);
++	_levels[0] += (_glare.black - _levels[0]) * levelSoon;
++	_levels[1] += (_glare.gain - _levels[1]) * levelSoon;
++	_levelsOf = _glare.levelRoom;
++	_levelsAt = m.ms;
++	glUniform3f(_uni[uLevels], _levels[0], _levels[1], (live.hd ? fade * (2 - fade) : 1.0f) * live.fade);
 +	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 +
 +	const bool few = pixel && cells == 1;
@@ -46988,13 +48004,17 @@ index 00000000..c3078b94
 +		sharpen(viewport, live.sharp / 100.0f);
 +	glDisableVertexAttribArray(0);
 +	glBindBuffer(GL_ARRAY_BUFFER, 0);
-+	_hud.draw(windowW, windowH, game, _cur.w, _vbo, nullptr, moment);
++	{
++		Remaster::Perf::Watch panels(Remaster::Perf::kPanels);
++		_hud.draw(windowW, windowH, game, _cur.w, _vbo, nullptr, moment);
++	}
 +	glUseProgram(0);
 +	glActiveTexture(GL_TEXTURE0);
 +	if (scissor)
 +		glEnable(GL_SCISSOR_TEST);
 +
 +	timeCard(false);
++	_drawCost += (MIN(Remaster::clockNow() - begun, 15.0) - _drawCost) * 0.08;
 +	_lastDraw = g_system->getMillis(true);
 +	return true;
 +}
@@ -47002,10 +48022,10 @@ index 00000000..c3078b94
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..7a8a1f2d
+index 00000000..198f296b
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,607 @@
+@@ -0,0 +1,649 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -47019,6 +48039,7 @@ index 00000000..7a8a1f2d
 +#include "backends/graphics/opengl/remaster_suits.h"
 +#include "backends/graphics/opengl/remaster_crew.h"
 +#include "backends/graphics/opengl/remaster_arm.h"
++#include "backends/graphics/opengl/remaster_parts.h"
 +#include "backends/graphics/opengl/remaster_plate.h"
 +#include "backends/graphics/opengl/remaster_motion.h"
 +#include "common/array.h"
@@ -47047,6 +48068,8 @@ index 00000000..7a8a1f2d
 +
 +	/** Take over a new game frame. */
 +	void capture(const Graphics::Surface &screen, const byte *palette);
++	/** All that has to be done before the game goes on, see Remaster::finishStep() */
++	static void finishStep();
 +
 +	/** State of the frame on display, or null. */
 +	const Remaster::State *shown() const { return _haveCur ? &_cur.state : nullptr; }
@@ -47134,6 +48157,9 @@ index 00000000..7a8a1f2d
 +		float plateGain[3] = { 1, 1, 1 };
 +		Common::Array<byte> things; ///< See RemasterPlate::things()
 +		bool ui;                    ///< Some interface element is on screen
++		int emberAt = -1;           ///< Something throws sparks: which picture of that the game shows, and where in the room
++		float emberX = 0, emberY = 0;
++		float button[4] = { 0, 0, 0, 0 }; ///< Where the painted button of the bag belongs, no width if there is none
 +		bool covered = false;       ///< The handheld computer lies over all of it: there is nothing but the state
 +		Remaster::State state;
 +		Snapshot() : w(0), h(0), motion(RemasterMotion::kNone), motionScale(0), ui(false) {}
@@ -47246,6 +48272,14 @@ index 00000000..7a8a1f2d
 +		/** Two who touch keep the pace of the game: then the picture is right as it was drawn. */
 +		bool still(uint32 now) const { return touched && now - touched < 260; }
 +		void aim(float x, float y, uint32 now, bool jump, double tick, double every);
++		/** The same spot of the room is called another one now, so much further on. */
++		void shift(float by) {
++			fromX += by;
++			toX += by;
++			headX += by;
++			for (int i = 0; i < numStops; i++)
++				stops[i].x += by;
++		}
 +		struct Stop { double t; float x, y; } stops[9]; ///< The last places, and at which tick it was there
 +		int numStops = 0;
 +		double lock = 0;             ///< Whoever walks is where his drawing belongs, so that the foot on the ground stays there. 0 for none
@@ -47316,7 +48350,20 @@ index 00000000..7a8a1f2d
 +		int lightW = 0, lightH = 0, ambW = 0, ambH = 0, levelRoom = -1, skewRoom = -1;
 +		float black = 0, gain = 1, skew = 0;
 +		bool bloom = false;
++		int scrollX = 0, scrollY = 0;           ///< From where it was seen
++		float rayX = 0, rayY = 0;               ///< Where the shafts of light come from, in the room at half its size
++		int rayRoom = -1;
 +	} _glare, _glareNext;
++	Glare _glareWas, _glareShown;        ///< While the camera moves: what one of them turns into the next one from, and what of that is on the display
++	float _glareTurn = 1;                ///< How far it has, 1 for all the way
++	uint32 _glareSince = 0;
++	static void mixGlare(const Glare &a, const Glare &b, float t, Glare &o);
++	float _levels[2] = { 0, 1 };         ///< Black and gain as they are shown
++	int _levelsOf = -1;
++	uint32 _levelsAt = 0;
++	void turnRing();
++	float _rounds = 0;                   ///< So far it has been put back in the ring
++	bool _cameraCut = false;             ///< It was put somewhere else, for the log
 +	struct GlareWork;                    ///< The thread that does it, and whether it has finished
 +	GlareWork *_glareWork;
 +	bool _uploadGlare = false;
@@ -47343,6 +48390,7 @@ index 00000000..7a8a1f2d
 +	struct Things;
 +	struct Suit {
 +		const RemasterSuits::Pose *pose = nullptr;
++		const RemasterSuits::Pose *looks = nullptr; ///< Whose small outline stands for it: that of a run is in no file, and to make it takes longer than a picture on the display lasts
 +		RemasterSuits *by = nullptr;            ///< From which of the two files
 +		int crew = -1;                          ///< See Snapshot::Folk
 +		bool acts = false;
@@ -47370,6 +48418,7 @@ index 00000000..7a8a1f2d
 +	} _behind[Remaster::kMaxActors];
 +	Common::SharedPtr<Remaster::BodyPicture> restOf(const Things &t, const Remaster::BodyPicture &p, const Remaster::State::Body &d, int room);
 +	void partThings(Snapshot &s);
++	void takeEmbers(Snapshot &s);
 +	void spreadLight(Snapshot &s, const byte *palette);
 +	void putSuits(Snapshot &s, const byte *palette);
 +	/** The last pose of every painted person, and the way to it. */
@@ -47392,6 +48441,7 @@ index 00000000..7a8a1f2d
 +		uint64 key = 0;
 +		int scale = 0, w = 0, h = 0;
 +		float step = 4, cast = 0;    ///< cast: spots of his outline for a pixel here, see RemasterLight::outline()
++		float corner[2] = { RemasterLight::kCastEdge, RemasterLight::kCastEdge }; ///< Where the corner of the drawing lies there
 +		bool soft = false, sits = false; ///< sits: he rests on more than his feet, and the soles are what carries him on either side
 +		float left = 0, right = 0, top = 0, low = 0, soles[4] = { 0 }; ///< Of what is painted, in its own pixels; the middle and the line of each foot. Right is 0 if there is nothing
 +		void measure(const byte *px, int line = 0);
@@ -47515,7 +48565,7 @@ index 00000000..7a8a1f2d
 +
 +	Snapshot _next, _cur;
 +	Common::ScopedPtr<Snapshot> _spare; ///< Only for the moment in which the two change places
-+	Common::Array<byte> _old, _oldShifted; ///< The picture before this one, moved along with the camera
++	Common::Array<byte> _old, _oldShifted, _oldComing; ///< The picture before this one, moved along with the camera; the same for the step that is being taken over
 +	Remaster::State _oldState;
 +	Common::Array<byte> _limbs;     ///< Half way from the old to the new picture, in eighths of a pixel, 128 is none. Twice, one below the other: who stands before somebody else who moves has the second one
 +	Common::Array<Common::Rect> _limbsAt[2]; ///< What is taken already in both of them
@@ -47525,6 +48575,7 @@ index 00000000..7a8a1f2d
 +	uint32 _fadeStart = 0;
 +	RemasterHud _hud;
 +	RemasterLight _lamps;
++	RemasterEmbers _embers;
 +	RemasterSides _sides;
 +	RemasterMotion _motion;
 +	RemasterWays _ways;
@@ -47534,6 +48585,17 @@ index 00000000..7a8a1f2d
 +	Common::Rect _hdNew[3];      ///< Parts of _hd that are not on the graphics card yet, in each of the three pictures
 +	void hdTouched(int l, int t, int r, int b);
 +	double _clockBase = 0, _clockReal = 0, _clockShown = 0;
++	bool _loose = false;                 ///< The display does not hold us up, we keep the time ourselves:
++	double _turnAt = 0, _turnFrom = 0;   ///< when the next picture is due, and when the one was that is being drawn
++	double _drawCost = 4, _commitCost = 5; ///< How long the processor needs for a picture, and to show a step of the game, in ms
++	int _turnsLeft = 0;                  ///< So many pictures were drawn since there is a new step to be shown
++	RemasterParts _parts;                ///< A step of the game that is being taken over
++	byte _taken[768];                    ///< Its colours
++	void take(const Graphics::Surface &screen, const byte *palette);
++	float _paces[64];                    ///< How long the last pictures took, and what is usual: not every display says the truth about its rate
++	double _paceIs = 0;
++	uint _paceCount = 0;
++	int _paceTold = 0;
 +	double displayTime();
 +	// The clock of the game: its ticks come unevenly, but on average they are even
 +	double _beat = 0, _tickAt = 0, _late = 0, _lag = 0;
@@ -47547,8 +48609,8 @@ index 00000000..7a8a1f2d
 +	GLuint _timer[kTimers] = {};
 +	int _timerBusy[kTimers] = {}, _timerAt = 0, _grid = 6, _cardCount = 0;
 +	bool _timerTried = false, _timers = false, _timing = false;
-+	float _cardSum = 0;
-+	uint32 _gridSince = 0;
++	float _cardTook[90];                 ///< What the last pictures took on the card, in ms
++	uint32 _gridSince = 0, _gridWait = 15000, _gridFrom = 0;
 +	int gridOf(const Remaster::State &live);
 +	void timeCard(bool begin);
 +	bool _haveNext, _haveCur, _uploadAll, _uploadHD;
@@ -54044,10 +55106,10 @@ index 00000000..6b7f5aff
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_walker.h b/backends/graphics/opengl/remaster_walker.h
 new file mode 100644
-index 00000000..ae1ba03b
+index 00000000..4020e35d
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_walker.h
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,152 @@
 +/* Dig Remaster - how somebody gets about.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_WALKER_H
@@ -54091,6 +55153,8 @@ index 00000000..ae1ba03b
 +	/** The same for somebody in a flying chair: he is where the game has him, and turns to where it has him look. He pushes the sticks when it moves. */
 +	void hover(RemasterTakes &takes, int person, const Want &w, int sight_, bool mirror);
 +	void reset() { _begun = false; }
++	/** It is the same spot, but the room counts it so much further on. */
++	void carry(float by) { _x += by; x += by; }
 +	/** He stands there now, whatever he did before. @p x, @p y: the ground below him; @p lift: how far of that stones lift him, see lifted(). */
 +	void stand(RemasterTakes &takes, int person, double now, float x, float y, float sx, float sy, float facing, float lift = 0);
 +	/** Stones below his feet lift him so far, in pixels of the game. */
@@ -54199,18 +55263,19 @@ index 00000000..ae1ba03b
 +
 +#endif
 diff --git a/backends/graphics/openglsdl/openglsdl-graphics.cpp b/backends/graphics/openglsdl/openglsdl-graphics.cpp
-index bddc209b..2907bf94 100644
+index bddc209b..55559e10 100644
 --- a/backends/graphics/openglsdl/openglsdl-graphics.cpp
 +++ b/backends/graphics/openglsdl/openglsdl-graphics.cpp
-@@ -20,6 +20,7 @@
+@@ -20,6 +20,8 @@
   */
  
  #include "backends/graphics/openglsdl/openglsdl-graphics.h"
 +#include "graphics/remaster.h"
++#include "graphics/remaster_perf.h"
  #include "backends/graphics/opengl/texture.h"
  #include "backends/events/sdl/sdl-events.h"
  #include "backends/platform/sdl/sdl.h"
-@@ -170,6 +171,8 @@ OpenGLSdlGraphicsManager::OpenGLSdlGraphicsManager(SdlEventSource *eventSource,
+@@ -170,6 +172,8 @@ OpenGLSdlGraphicsManager::OpenGLSdlGraphicsManager(SdlEventSource *eventSource,
  
  	// Retrieve a list of working fullscreen modes
  	Common::Rect desktopRes = _window->getDesktopResolution();
@@ -54219,7 +55284,7 @@ index bddc209b..2907bf94 100644
  #if SDL_VERSION_ATLEAST(2, 0, 0)
  	// With SDL2 we use the SDL_WINDOW_FULLSCREEN_DESKTOP flag.
  	// Thus SDL always use the desktop resolution and it is useless to try to use something else.
-@@ -366,6 +369,15 @@ void OpenGLSdlGraphicsManager::initSize(uint w, uint h, const Graphics::PixelFor
+@@ -366,6 +370,15 @@ void OpenGLSdlGraphicsManager::initSize(uint w, uint h, const Graphics::PixelFor
  
  void OpenGLSdlGraphicsManager::updateScreen() {
  #if SDL_VERSION_ATLEAST(2, 0, 0)
@@ -54235,7 +55300,7 @@ index bddc209b..2907bf94 100644
  	static uint32 lastUpdateTime = 0;
  
  	if (_forceFrameUpdate) {
-@@ -621,6 +633,7 @@ bool OpenGLSdlGraphicsManager::loadVideoMode(uint requestedWidth, uint requested
+@@ -621,6 +634,7 @@ bool OpenGLSdlGraphicsManager::loadVideoMode(uint requestedWidth, uint requested
  	return setupMode(requestedWidth, requestedHeight);
  }
  
@@ -54243,12 +55308,31 @@ index bddc209b..2907bf94 100644
  void OpenGLSdlGraphicsManager::refreshScreen() {
  	// Swap OpenGL buffers
  #ifdef EMSCRIPTEN
-@@ -635,7 +648,10 @@ void OpenGLSdlGraphicsManager::refreshScreen() {
+@@ -635,7 +649,28 @@ void OpenGLSdlGraphicsManager::refreshScreen() {
  #endif
  
  #if SDL_VERSION_ATLEAST(2, 0, 0)
+-	SDL_GL_SwapWindow(_window->getSDLWindow());
 +	const uint32 before = g_system->getMillis(true);
- 	SDL_GL_SwapWindow(_window->getSDLWindow());
++	{
++		Remaster::Perf::Watch display(Remaster::Perf::kDisplay);
++		SDL_GL_SwapWindow(_window->getSDLWindow());
++	}
++	if (Remaster::Perf::on()) {
++		static int toldW = 0, toldH = 0, toldRate = 0, toldSync = -99;
++		int w = 0, h = 0;
++		SDL_GL_GetDrawableSize(_window->getSDLWindow(), &w, &h);
++		const int sync = SDL_GL_GetSwapInterval();
++		if (w != toldW || h != toldH || Remaster::g_state.refresh != toldRate || sync != toldSync) {
++			toldW = w;
++			toldH = h;
++			toldRate = Remaster::g_state.refresh;
++			toldSync = sync;
++			const char *const driver = SDL_GetCurrentVideoDriver();
++			Remaster::Perf::tell("Display: %d x %d at %d Hz, %s, swap interval %d, %d display(s)", w, h, toldRate, driver ? driver : "?", sync, SDL_GetNumVideoDisplays());
++		}
++		Remaster::Perf::shown(Remaster::g_menu.open, Remaster::g_state.video);
++	}
 +	Remaster::g_state.swapped = g_system->getMillis(true);
 +	Remaster::g_state.swapTook += (MIN<uint32>(Remaster::g_state.swapped - before, 50) - Remaster::g_state.swapTook) * 0.05f;
  #else
@@ -54369,14 +55453,15 @@ index 0dbe0b99..e12b5fcb 100644
  	keymap->addAction(act);
  }
 diff --git a/backends/module.mk b/backends/module.mk
-index 02a21d2f..517e75a8 100644
+index 02a21d2f..58ea3475 100644
 --- a/backends/module.mk
 +++ b/backends/module.mk
-@@ -196,6 +196,33 @@ ifdef USE_OPENGL
+@@ -196,6 +196,35 @@ ifdef USE_OPENGL
  MODULE_OBJS += \
  	graphics/opengl/framebuffer.o \
  	graphics/opengl/opengl-graphics.o \
 +	graphics/opengl/remaster_renderer.o \
++	graphics/opengl/remaster_parts.o \
 +	graphics/opengl/remaster_nn.o \
 +	graphics/opengl/remaster_hud.o \
 +	graphics/opengl/remaster_hud_bag.o \
@@ -54388,6 +55473,7 @@ index 02a21d2f..517e75a8 100644
 +	graphics/opengl/remaster_light.o \
 +	graphics/opengl/remaster_sides.o \
 +	graphics/opengl/remaster_spray.o \
++	graphics/opengl/remaster_embers.o \
 +	graphics/opengl/remaster_suits.o \
 +	graphics/opengl/remaster_takes.o \
 +	graphics/opengl/remaster_mouth.o \
@@ -54456,13 +55542,14 @@ index acdadd76..1b3be761 100644
  }
 diff --git a/backends/platform/sdl/remaster_boot.cpp b/backends/platform/sdl/remaster_boot.cpp
 new file mode 100644
-index 00000000..ebdcfd36
+index 00000000..df5e9045
 --- /dev/null
 +++ b/backends/platform/sdl/remaster_boot.cpp
-@@ -0,0 +1,637 @@
+@@ -0,0 +1,642 @@
 +/* Dig Remaster - first start: finds the player's own copy of the game, unpacks it and starts it.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + * Free of ScummVM headers on purpose, this runs before the engine exists. */
++#include "graphics/remaster_perf.h"
 +#include <SDL.h>
 +#include <zlib.h>
 +#include <ctype.h>
@@ -55021,8 +56108,11 @@ index 00000000..ebdcfd36
 + * passes arguments gets the plain engine.
 + */
 +bool remasterBoot(int &argc, char **&argv) {
-+	if (argc > 1 && !(argc == 2 && argv[1][0] != '-'))
++	if (argc > 1 && !(argc == 2 && argv[1][0] != '-')) {
++		if (const char *log = getenv("DIG_PERFORMANCE"))
++			Remaster::Perf::open(log);
 +		return true;
++	}
 +	remasterPutUpdate();
 +
 +	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
@@ -55084,6 +56174,7 @@ index 00000000..ebdcfd36
 +		}
 +	}
 +	SDL_Quit();
++	Remaster::Perf::open((home / "performance.txt").string().c_str());
 +
 +	static std::vector<std::string> args;
 +	static std::vector<char *> ptrs;
@@ -56553,18 +57644,19 @@ index dcfe41db..3c2916bc 100644
  	byte paintCelByleRLE(int xMoveCur, int yMoveCur);
  	byte paintCelCDATRLE(int xMoveCur, int yMoveCur);
 diff --git a/engines/scumm/camera.cpp b/engines/scumm/camera.cpp
-index d8227e16..397ab64c 100644
+index d8227e16..9bf8d791 100644
 --- a/engines/scumm/camera.cpp
 +++ b/engines/scumm/camera.cpp
-@@ -25,6 +25,7 @@
+@@ -25,6 +25,8 @@
  #include "scumm/scumm_v7.h"
  
  #include "common/util.h"
 +#include "graphics/remaster.h"
++#include "graphics/remaster_perf.h"
  
  namespace Scumm {
  
-@@ -86,6 +87,12 @@ void ScummEngine::setCameraFollows(Actor *a, bool setCamera) {
+@@ -86,6 +88,12 @@ void ScummEngine::setCameraFollows(Actor *a, bool setCamera) {
  }
  
  void ScummEngine::clampCameraPos(Common::Point *pt) {
@@ -56577,7 +57669,30 @@ index d8227e16..397ab64c 100644
  	pt->x = CLIP<short>(pt->x, VAR(VAR_CAMERA_MIN_X), VAR(VAR_CAMERA_MAX_X));
  	pt->y = CLIP<short>(pt->y, VAR(VAR_CAMERA_MIN_Y), VAR(VAR_CAMERA_MAX_Y));
  }
-@@ -266,6 +273,73 @@ void ScummEngine_v7::moveCamera() {
+@@ -225,6 +233,8 @@ void ScummEngine_v7::setCameraAt(int pos_x, int pos_y) {
+ 	camera._dest = camera._cur;
+ 
+ 	assert(camera._cur.x >= (_screenWidth / 2) && camera._cur.y >= (_screenHeight / 2));
++	if (_rmWide && (ABS(camera._cur.x - old.x) > 1 || ABS(camera._cur.y - old.y) > 1))
++		Remaster::Perf::note("camera put from %d, %d to %d, %d by script %d", old.x, old.y, camera._cur.x, camera._cur.y, _currentScript != 0xFF ? vm.slot[_currentScript].number : 0);
+ 
+ 	if (camera._cur.x != old.x || camera._cur.y != old.y) {
+ 		if (VAR(VAR_SCROLL_SCRIPT) && _game.version != 8) {
+@@ -250,7 +260,12 @@ void ScummEngine_v7::setCameraFollows(Actor *a, bool setCamera) {
+ 	ay = ABS(a->getPos().y - camera._cur.y);
+ 
+ 	if (ax > VAR(VAR_CAMERA_THRESHOLD_X) || ay > VAR(VAR_CAMERA_THRESHOLD_Y) || ax > (_screenWidth / 2) || ay > (_screenHeight / 2)) {
+-		setCameraAt(a->getPos().x, a->getPos().y);
++		// In 1995 the picture jumped to him after each scene in which he had gone further than that. When the place has been seen for a while the camera
++		// goes there instead, see moveCamera().
++		if (_rmWide && _game.id == GID_DIG && Remaster::g_state.hd && !Remaster::g_state.hold && Remaster::g_state.fade > 0.9f && _system->getMillis() - _rmSceneAt > 900 && ax < 230 && ay < 130)
++			Remaster::Perf::note("camera goes to actor %d, %d pixels away", a->_number, ax);
++		else
++			setCameraAt(a->getPos().x, a->getPos().y);
+ 	}
+ 
+ 	if (a->_number != oldfollow)
+@@ -266,6 +281,81 @@ void ScummEngine_v7::moveCamera() {
  		return;
  	}
  
@@ -56587,6 +57702,14 @@ index d8227e16..397ab64c 100644
 +		a = derefActor(camera._follows, "moveCamera");
 +		const int px = a->getPos().x, py = a->getPos().y;
 +		const float s = CLIP<float>(_rmStepEvery / 1000, 0.02f, 0.25f);
++		if (_roomWidth == 1808 && go.who == camera._follows && ABS(px - go.lastX) > 700 && ABS(camera._cur.x - go.x) > 700) {
++			// The corridor closes to a ring, and its script has put him and the camera a whole round back: he goes on as if nothing had been
++			const int by = px > go.lastX ? 1473 : -1473;
++			go.lastX += by;
++			go.x += by;
++			if (fabsf(go.x - camera._cur.x) < 8) // it stood a little beside the spot that the script means
++				camera._cur.x = (int)floorf(go.x + 0.5f);
++		}
 +		if (go.who != camera._follows || ABS(px - go.lastX) > 40 || ABS(py - go.lastY) > 40 || fabsf(go.x - camera._cur.x) > 1.01f || fabsf(go.y - camera._cur.y) > 1.01f) {
 +			go = RmFollow();
 +			go.who = camera._follows;
@@ -57779,10 +58902,10 @@ index a3758d7f..5afbb845 100644
  		table[i] = i;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..dbf5d385
+index 00000000..1c53ad73
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
-@@ -0,0 +1,1900 @@
+@@ -0,0 +1,1904 @@
 +/* Dig Remaster - wide camera and scene information for the renderer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include "common/config-manager.h"
@@ -57873,6 +58996,7 @@ index 00000000..dbf5d385
 +		rmSetWidth(320);
 +		initVirtScreen(kMainVirtScreen, _virtscr[kMainVirtScreen].topline, _screenWidth, _roomHeight ? _roomHeight : _screenHeight, true, true);
 +	}
++	Remaster::forgetBoard();
 +	Remaster::g_state.video = true;
 +	Remaster::g_state.maskValid = false;
 +	Remaster::g_state.numActors = 0;
@@ -58197,6 +59321,7 @@ index 00000000..dbf5d385
 +void ScummEngine::rmPublish() {
 +	if (!_rmWide)
 +		return;
++	Remaster::finishStep();
 +
 +	Remaster::State &rs = Remaster::g_state;
 +	const VirtScreen &vs = _virtscr[kMainVirtScreen];
@@ -58282,7 +59407,7 @@ index 00000000..dbf5d385
 +	rs.scrollFineX = _rmFollow.who ? CLIP(_rmFollow.x - camera._cur.x, -1.0f, 1.0f) : 0;
 +	rs.scrollFineY = _rmFollow.who ? CLIP(_rmFollow.y - camera._cur.y, -1.0f, 1.0f) : 0;
 +	rs.numActors = 0;
-+	memset(rs.mask, 0, sizeof(rs.mask));
++	rs.mask.clear();
 +
 +	enum { kCodeBeam = 1, kCodeGhost = 2 }; // no values of the mask
 +	byte code[256];
@@ -58427,12 +59552,12 @@ index 00000000..dbf5d385
 +	rs.anyUnder = false;
 +	rs.anyBeam = rs.anyGhost = false;
 +	if (rs.anyGlass)
-+		memset(rs.glass, 0, sizeof(rs.glass));
++		rs.glass.clear();
 +	rs.anyGlass = false;
 +	const bool panes = owners && _rmGlass.size() == _rmOwner.size() && _currentRoom == 25 && rs.effects && rs.style == Remaster::kStylePixel;
-+	memset(rs.beam, 0, sizeof(rs.beam));
++	rs.beam.clear();
 +	rs.numButton = 0;
-+	memset(rs.underOn, 0, sizeof(rs.underOn));
++	rs.underOn.clear();
 +	for (int y = 0; y < rows; y++) {
 +		const byte *now = (const byte *)vs.getBasePtr(vs.xstart, y + _screenTop);
 +		const byte *back = vs.getBackPixels(0, y + _screenTop);
@@ -58523,6 +59648,7 @@ index 00000000..dbf5d385
 +				Remaster::State::Body &d = rs.bodies[rs.numBodies++];
 +				d.id = _rmBodies[i].actor;
 +				d.costume = _actors[d.id]->_costume;
++				d.at = _actors[d.id]->_cost.curpos[0];
 +				d.runs = _rmRuns && d.id == VAR(VAR_EGO);
 +				const Actor *const he = _actors[d.id];
 +				d.facing = (he->rmFacing() + 360) % 360 - 180;
@@ -58578,6 +59704,7 @@ index 00000000..dbf5d385
 +		Remaster::State::Body &d = rs.bodies[rs.numBodies++];
 +		d.id = ai.id;
 +		d.costume = 10000 + od.obj_nr;
++		d.at = 0;
 +		d.mask = Remaster::kMaskActorFirst + Remaster::kMaskActorStep * rs.numActors++;
 +		d.x = od.x_pos - vs.xstart + _rmBorder;
 +		d.y = ai.y;
@@ -58623,7 +59750,7 @@ index 00000000..dbf5d385
 +		}
 +	}
 +	// The parts of the scene that somebody can be behind, as the game knows them
-+	memset(rs.front, 0, sizeof(rs.front));
++	rs.front.clear();
 +	for (int z = 1; z < _gdi->_numZBuffer && z <= 8 && rs.numBodies; z++)
 +		for (int y = 0; y < rows; y++) {
 +			byte *f = rs.front + y * rs.frameW + _rmBorder;
@@ -58639,8 +59766,8 @@ index 00000000..dbf5d385
 +	}
 +	// The flat shadow below somebody is drawn together with him. Where the ground is too dark to become any darker it left pixels
 +	// that counted as his feet, and our own shadow began far below him. Animals and things keep the one they were given.
-+	memset(rs.flat, 0, sizeof(rs.flat));
-+	memset(rs.shade, 0, sizeof(rs.shade));
++	rs.flat.clear();
++	rs.shade.clear();
 +	rs.anyFlat = false;
 +	for (int i = 0; i < rs.numBodies && owners; i++) {
 +		const Remaster::State::Body &d = rs.bodies[i];
@@ -64592,8 +65719,37 @@ index 00000000..cdc34363
 +	{ "loop4", nullptr, 231, 1 },
 +	{ "loop5", nullptr, 232, 1 },
 +};
+diff --git a/engines/scumm/resource.cpp b/engines/scumm/resource.cpp
+index df195fef..6976b608 100644
+--- a/engines/scumm/resource.cpp
++++ b/engines/scumm/resource.cpp
+@@ -27,6 +27,7 @@
+ #include "common/config-manager.h"
+ #endif
+ 
++#include "graphics/remaster_perf.h"
+ #include "scumm/charset.h"
+ #include "scumm/dialogs.h"
+ #include "scumm/file.h"
+@@ -683,6 +684,16 @@ int ScummEngine::loadResource(ResType type, ResId idx) {
+ 	uint32 size, tag;
+ 
+ 	debugC(DEBUG_RESOURCE, "loadResource(%s,%d)", nameOfResType(type), idx);
++	struct Loads {
++		Remaster::Perf::Watch watch;
++		const char *what;
++		int id;
++		Loads(const char *w, int i) : watch(Remaster::Perf::kFiles), what(w), id(i) {}
++		~Loads() {
++			if (watch.took() > 1.5)
++				Remaster::Perf::note("read %s %d in %.1f ms", what, id, watch.took());
++		}
++	} loads(nameOfResType(type), idx);
+ 
+ 	if (type == rtCharset && (_game.features & GF_SMALL_HEADER)) {
+ 		loadCharset(idx);
 diff --git a/engines/scumm/room.cpp b/engines/scumm/room.cpp
-index 9145b896..e987df91 100644
+index 9145b896..3e9f8457 100644
 --- a/engines/scumm/room.cpp
 +++ b/engines/scumm/room.cpp
 @@ -21,6 +21,7 @@
@@ -64604,18 +65760,19 @@ index 9145b896..e987df91 100644
  #include "scumm/actor.h"
  #include "scumm/boxes.h"
  #ifdef ENABLE_HE
-@@ -43,6 +44,10 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+@@ -43,6 +44,11 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
  	int i, where;
  
  	debugC(DEBUG_GENERAL, "Loading room %d", room);
 +	if (_rmWide) {
++		Remaster::finishStep();
 +		rmPlusRoom(room);
 +		Remaster::g_state.hold = true;
 +	}
  
  #ifdef ENABLE_SCUMM_7_8
  	if (_game.version >= 7) {
-@@ -190,6 +195,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+@@ -190,6 +196,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
  	setupRoomSubBlocks();
  	resetRoomSubBlocks();
  
@@ -64623,6 +65780,14 @@ index 9145b896..e987df91 100644
  	initBGBuffers(_roomHeight);
  
  	resetRoomObjects();
+@@ -269,6 +276,7 @@ void ScummEngine::startScene(int room, Actor *a, int objectNr) {
+ 	}
+ 
+ 	_doEffect = true;
++	_rmSceneAt = _system->getMillis();
+ 
+ 	// Hint the backend about the virtual keyboard during copy protection screens
+ 	if (_game.id == GID_MONKEY2) {
 diff --git a/engines/scumm/saveload.cpp b/engines/scumm/saveload.cpp
 index d1d7a764..665224e3 100644
 --- a/engines/scumm/saveload.cpp
@@ -64850,18 +66015,19 @@ index e1e99d50..e8a60453 100644
  		ss->delayFrameCount--;
  	}
 diff --git a/engines/scumm/scumm.cpp b/engines/scumm/scumm.cpp
-index d1baa70b..1a8cb222 100644
+index d1baa70b..a357b39e 100644
 --- a/engines/scumm/scumm.cpp
 +++ b/engines/scumm/scumm.cpp
-@@ -40,6 +40,7 @@
+@@ -40,6 +40,8 @@
  #include "graphics/macgui/macfontmanager.h"
  
  #include "scumm/akos.h"
 +#include "graphics/remaster.h"
++#include "graphics/remaster_perf.h"
  #include "scumm/charset.h"
  #include "scumm/costume.h"
  #include "scumm/debugger.h"
-@@ -120,8 +121,12 @@
+@@ -120,8 +122,12 @@
  
  using Common::File;
  
@@ -64874,7 +66040,7 @@ index d1baa70b..1a8cb222 100644
  // Use g_scumm from error() ONLY
  ScummEngine *g_scumm = nullptr;
  
-@@ -486,6 +491,13 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
+@@ -486,6 +492,13 @@ ScummEngine::ScummEngine(OSystem *syst, const DetectorResult &dr)
  
  
  ScummEngine::~ScummEngine() {
@@ -64888,7 +66054,7 @@ index d1baa70b..1a8cb222 100644
  	delete _musicEngine;
  
  	// Delete the sound object earlier than the actors
-@@ -1479,6 +1491,27 @@ Common::Error ScummEngine::init() {
+@@ -1479,6 +1492,28 @@ Common::Error ScummEngine::init() {
  		int screenWidth = _screenWidth;
  		int screenHeight = _screenHeight;
  
@@ -64907,6 +66073,7 @@ index d1baa70b..1a8cb222 100644
 +			Remaster::g_state.active = true;
 +			Remaster::g_state.left = false;
 +			Remaster::g_state.toast[0] = 0;
++			Remaster::forgetGame();
 +			Remaster::g_menu = Remaster::Menu();
 +			Remaster::g_state.mute = false;
 +			Remaster::g_state.captureFrame = 0;
@@ -64916,7 +66083,7 @@ index d1baa70b..1a8cb222 100644
  		if (_macScreen && _game.platform == Common::kPlatformMacintosh && _game.heversion == 0) {
  			screenWidth *= 2;
  			screenHeight *= 2;
-@@ -1530,6 +1563,10 @@ Common::Error ScummEngine::init() {
+@@ -1530,6 +1565,10 @@ Common::Error ScummEngine::init() {
  			return Common::Error(Common::kUnsupportedColorMode, "This game requires dual graphics layer support which is disabled in this build");
  #endif
  			initGraphics(screenWidth, screenHeight);
@@ -64927,7 +66094,7 @@ index d1baa70b..1a8cb222 100644
  
  			if (_game.platform == Common::kPlatformNES)
  				_system->fillScreen(0x1d);
-@@ -2808,7 +2845,7 @@ Common::Error ScummEngine::go() {
+@@ -2808,7 +2847,7 @@ Common::Error ScummEngine::go() {
  	// and are not autosaves (the heuristic is not optimal, but it will have to do),
  	// and performs a mass rename. Unless the user has used all 99 slots, in which case
  	// we just bail because there's no easy way to fix that...
@@ -64936,7 +66103,7 @@ index d1baa70b..1a8cb222 100644
  		SaveStateDescriptor desc = getMetaEngine()->querySaveMetaInfos(_targetName.c_str(), 0);
  		if (desc.isValid() && !desc.isAutosave()) {
  			SaveStateList list = getMetaEngine()->listSaves(_targetName.c_str());
-@@ -2926,6 +2963,8 @@ Common::Error ScummEngine::go() {
+@@ -2926,10 +2965,18 @@ Common::Error ScummEngine::go() {
  		// of the main loop.
  
  		waitForTimer(delta * 4);
@@ -64945,7 +66112,18 @@ index d1baa70b..1a8cb222 100644
  
  		// Run the main loop
  		if (!isPaused()) {
-@@ -2959,6 +2998,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+-			scummLoop(delta);
++			{
++				Remaster::Perf::Watch step(Remaster::Perf::kGame);
++				const double began = Remaster::clockNow();
++				Remaster::finishStep();
++				scummLoop(delta);
++				_rmStepCost += (MIN(Remaster::clockNow() - began, 8.0) - _rmStepCost) * 0.1;
++			}
+ 
+ 			// The Mac GUI is updated after the engine has had a
+ 			// chance to update the screen. That way, it can draw
+@@ -2959,6 +3006,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	uint32 endTime, cur;
  	uint32 msecDelay = getIntegralTime(quarterFrames * (1000 / getTimerFrequency()));
  
@@ -64955,7 +66133,7 @@ index d1baa70b..1a8cb222 100644
  	if (_fastMode & 2)
  		msecDelay = 0;
  	else if (_fastMode & 1)
-@@ -2972,9 +3014,16 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2972,9 +3022,16 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  	if (VAR_LAST_FRAME_BURN_TIME != 0xFF)
  		VAR(VAR_LAST_FRAME_BURN_TIME) = msecDelay;
  
@@ -64972,7 +66150,7 @@ index d1baa70b..1a8cb222 100644
  
  		updateScreenShakeEffect();
  
-@@ -2986,6 +3035,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2986,6 +3043,7 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
  		if (_macGui && !freezeMacGui)
  			_macGui->updateWindowManager();
  
@@ -64980,18 +66158,33 @@ index d1baa70b..1a8cb222 100644
  		_system->updateScreen();
  		cur = _system->getMillis();
  
-@@ -2998,7 +3048,9 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+@@ -2996,9 +3054,24 @@ void ScummEngine::waitForTimer(int quarterFrames, bool freezeMacGui) {
+ 		_refreshDuration[_refreshArrayPos] = (int)(cur - screenUpdateTimerStart);
+ 		_refreshArrayPos = (_refreshArrayPos + 1) % ARRAYSIZE(_refreshDuration);
  #endif
++		if (_rmWide && Remaster::g_state.turnAt > 0) {
++			// The display does not hold us up: the pictures come at even times of their own. What the game has to do waits for the next one if it
++			// would not be ready before that.
++			const double until = Remaster::g_state.turnAt - Remaster::clockNow();
++			if (cur >= endTime && (until > _rmStepCost + Remaster::g_state.firstCost + 0.8 || until < -40 || cur > endTime + 25))
++				break;
++			Remaster::Perf::Watch sleep(Remaster::Perf::kSleep);
++			if (!Remaster::g_state.moreToDo || until < 1)
++				Remaster::rest(MAX(0.2, MIN(MIN(until - 0.1, 8.0), cur >= endTime ? 8.0 : (double)(endTime - cur))));
++			continue;
++		}
  		if (cur >= endTime)
  			break;
 -		_system->delayMillis(MIN<uint32>(10, endTime - cur));
 +		// With vertical sync the update has waited for the display already.
-+		if (!_rmWide || cur - pictureStart < 4)
++		if (!_rmWide || cur - pictureStart < 4) {
++			Remaster::Perf::Watch sleep(Remaster::Perf::kSleep);
 +			_system->delayMillis(MIN<uint32>(_rmWide ? 2 : 10, endTime - cur));
++		}
  	}
  
  	// Set the last wait time as the expected end time, which may be different
-@@ -3388,6 +3440,19 @@ void ScummEngine_v90he::scummLoop(int delta) {
+@@ -3388,6 +3461,19 @@ void ScummEngine_v90he::scummLoop(int delta) {
  }
  #endif
  
@@ -65011,7 +66204,7 @@ index d1baa70b..1a8cb222 100644
  void ScummEngine::scummLoop_updateScummVars() {
  	// MI2 NI DOS Demo, start playback if demo.rec was loaded succesfully.
  	if ((_game.id == GID_MONKEY2) && (_game.features & GF_DEMO) && (_game.platform == Common::kPlatformDOS) && !ConfMan.getBool("disable_mi2_ni_demo")) {
-@@ -3420,10 +3485,7 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3420,10 +3506,7 @@ void ScummEngine::scummLoop_updateScummVars() {
  		VAR(VAR_HAVE_MSG) = _haveMsg;
  
  	if (_game.version >= 3) {
@@ -65023,7 +66216,7 @@ index d1baa70b..1a8cb222 100644
  		if (VAR_DEBUGMODE != 0xFF) {
  			// This is NOT for the Mac version of Indy3/Loom
  			VAR(VAR_DEBUGMODE) = (_debugMode ? 1 : 0);
-@@ -3445,6 +3507,8 @@ void ScummEngine::scummLoop_updateScummVars() {
+@@ -3445,6 +3528,8 @@ void ScummEngine::scummLoop_updateScummVars() {
  }
  
  void ScummEngine::scummLoop_handleSaveLoad() {
@@ -65032,7 +66225,7 @@ index d1baa70b..1a8cb222 100644
  	if (_saveLoadFlag) {
  		bool success;
  		Common::U32String errMsg;
-@@ -3479,7 +3543,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3479,7 +3564,7 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  					VAR(VAR_GAME_LOADED) = GAME_FAILED_LOAD;
  			}
  
@@ -65041,7 +66234,7 @@ index d1baa70b..1a8cb222 100644
  				VAR(VAR_GAME_LOADED) = (_game.version == 8) ? 1 : GAME_PROPER_LOAD;
  		}
  
-@@ -3488,10 +3552,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
+@@ -3488,10 +3573,17 @@ void ScummEngine::scummLoop_handleSaveLoad() {
  			runScript(VAR(VAR_POST_SAVELOAD_SCRIPT), 0, 0, nullptr);
  
  		if (!success) {
@@ -65062,7 +66255,7 @@ index d1baa70b..1a8cb222 100644
  		} else if (_saveLoadFlag == 1 && _saveLoadSlot != 0 && !_saveTemporaryState && !isUsingOriginalGUI()) {
  			// Display "Save successful" message, except for auto saves
  			Common::U32String buf = Common::U32String::format(_("Successfully saved game in file:\n\n%s"), filename.c_str());
-@@ -4198,6 +4269,7 @@ void ScummEngine::scummLoop_handleSound() {
+@@ -4198,6 +4290,7 @@ void ScummEngine::scummLoop_handleSound() {
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::scummLoop_handleSound() {
  	ScummEngine_v6::scummLoop_handleSound();
@@ -65070,7 +66263,7 @@ index d1baa70b..1a8cb222 100644
  	if (_imuseDigital) {
  		_imuseDigital->flushTracks();
  		_imuseDigital->refreshScripts();
-@@ -4476,6 +4548,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
+@@ -4476,6 +4569,10 @@ void ScummEngine::messageDialog(const Common::U32String &message) {
  }
  
  void ScummEngine::pauseDialog() {
@@ -65082,7 +66275,7 @@ index d1baa70b..1a8cb222 100644
  		_pauseDialog = new PauseDialog(this, 4);
  	runDialog(*_pauseDialog);
 diff --git a/engines/scumm/scumm.h b/engines/scumm/scumm.h
-index 356a3602..acc27a7f 100644
+index 356a3602..8b3c640b 100644
 --- a/engines/scumm/scumm.h
 +++ b/engines/scumm/scumm.h
 @@ -30,6 +30,7 @@
@@ -65150,7 +66343,7 @@ index 356a3602..acc27a7f 100644
  	void putState(int obj, int state);
  	void setObjectState(int obj, int state, int x, int y);
  	int getOwner(int obj) const;
-@@ -1374,6 +1402,221 @@ public:
+@@ -1374,6 +1402,223 @@ public:
  	bool _cameraIsFrozen = false;
  
  	int _screenStartStrip = 0, _screenEndStrip = 0;
@@ -65204,6 +66397,8 @@ index 356a3602..acc27a7f 100644
 +	struct { float x = 0, y = 0, size = 1; } _rmFlyFrom[3]; ///< Where the three were in the picture, and how large, when they left the shuttle or the asteroid
 +	bool _rmFlyHome = false;
 +	struct RmFollow { bool on = false; int who = 0, lastX = 0, lastY = 0; float x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0; } _rmFollow; ///< The camera that goes along evenly
++	double _rmStepCost = 3;                                      ///< How long the game itself needs for a step, in ms
++	uint32 _rmSceneAt = 0;                                       ///< When this place was entered
 +	int rmLeft() const;
 +	int rmWay(int obj) const;
 +	bool _rmSaidOfName = false;      ///< In its last step the game said that there is something under the mouse, and it was this
@@ -65889,15 +67084,16 @@ index ddbaf988..c52c82f0 100644
  };
  
 diff --git a/graphics/module.mk b/graphics/module.mk
-index d6847ef5..74c28363 100644
+index d6847ef5..fce33f1a 100644
 --- a/graphics/module.mk
 +++ b/graphics/module.mk
-@@ -2,6 +2,10 @@ MODULE := graphics
+@@ -2,6 +2,11 @@ MODULE := graphics
  
  MODULE_OBJS := \
  	big5.o \
 +	remaster.o \
 +	remaster_crops.o \
++	remaster_perf.o \
 +	remaster_text.o \
 +	remaster_things.o \
  	blit/blit.o \
@@ -65905,10 +67101,10 @@ index d6847ef5..74c28363 100644
  	blit/blit-fast.o \
 diff --git a/graphics/remaster.cpp b/graphics/remaster.cpp
 new file mode 100644
-index 00000000..1d0797cc
+index 00000000..774fd343
 --- /dev/null
 +++ b/graphics/remaster.cpp
-@@ -0,0 +1,885 @@
+@@ -0,0 +1,913 @@
 +/* Dig Remaster - shared state. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#include <atomic>
 +#include "graphics/remaster.h"
@@ -65927,6 +67123,34 @@ index 00000000..1d0797cc
 +namespace Remaster {
 +
 +State g_state;
++void (*g_finishStep)() = nullptr;
++
++void forgetBoard() {
++	State &s = g_state;
++	s.numItems = s.numHotspots = s.numMovieLines = s.barTop = 0;
++	s.gridX = s.gridY = s.gridW = s.gridH = 0;
++	s.topicsX = s.topicsY = s.topicsW = s.topicsH = 0;
++	s.buttonW = 0;
++	s.sentence[0] = s.hover[0] = 0;
++	s.bag = State::Bag();
++	s.showHotspots = s.interactive = false;
++}
++
++void forgetGame() {
++	State &s = g_state;
++	forgetBoard();
++	s.tablet = State::Tablet();
++	s.lander = State::Lander();
++	s.maskValid = false;
++	s.room = -1;
++	s.numHeads = s.numBodies = s.numFigures = s.numGlints = s.pointerItem = 0;
++	s.medal = s.face = s.talkFace = -1;
++	s.caption[0] = s.story[0] = 0;
++	s.night = s.storm = s.eclipse = s.flash = s.taint = s.sight = s.tired = 0;
++	s.handLight[0] = s.handLight[1] = s.handLight[2] = 0;
++	s.fade = 1;
++	s.hold = false;
++}
 +// Never destroyed: strings cannot be freed any more when the program ends.
 +Common::Array<Common::String> &g_log = *new Common::Array<Common::String>;
 +Menu &g_menu = *new Menu;
@@ -66260,7 +67484,7 @@ index 00000000..1d0797cc
 +		if (t.room != room || x0 >= s.frameW || x0 + t.w <= 0 || y0 >= kHeight || y0 + t.h <= 0)
 +			continue;
 +		if (!any)
-+			memset(s.closer, 0, sizeof(s.closer));
++			s.closer.clear();
 +		any = true;
 +		for (int y = MAX(0, -y0); y < t.h && y0 + y < kHeight; y++)
 +			for (int x = MAX(0, -x0); x < t.w && x0 + x < s.frameW; x++)
@@ -66796,10 +68020,10 @@ index 00000000..1d0797cc
 +} // End of namespace Remaster
 diff --git a/graphics/remaster.h b/graphics/remaster.h
 new file mode 100644
-index 00000000..17365c16
+index 00000000..a8aac243
 --- /dev/null
 +++ b/graphics/remaster.h
-@@ -0,0 +1,535 @@
+@@ -0,0 +1,573 @@
 +/* Dig Remaster - shared state between the SCUMM engine, the OpenGL backend and the mixer.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef GRAPHICS_REMASTER_H
@@ -66869,6 +68093,30 @@ index 00000000..17365c16
 +
 +enum Panel { kPanelNone, kPanelHelp, kPanelLog, kPanelCredits, kPanelMessage };
 +
++/** A value for every pixel of a picture of the game. A step of it has ten of them, a megabyte: who only hands them on does not copy them. */
++struct Plane {
++	enum { kSize = kMaxWidth * kHeight };
++	Plane() : px(new byte[kSize]()) {}
++	Plane(const Plane &o) : px(new byte[kSize]) { memcpy(px, o.px, kSize); }
++	Plane(Plane &&o) : px(new byte[kSize]()) { SWAP(px, o.px); }
++	~Plane() { delete[] px; }
++	Plane &operator=(const Plane &o) {
++		if (this != &o)
++			memcpy(px, o.px, kSize);
++		return *this;
++	}
++	Plane &operator=(Plane &&o) {
++		SWAP(px, o.px);
++		return *this;
++	}
++	operator byte *() { return px; }
++	operator const byte *() const { return px; }
++	byte &operator[](int i) { return px[i]; }
++	const byte &operator[](int i) const { return px[i]; }
++	void clear() { memset(px, 0, kSize); }
++	byte *px;
++};
++
 +struct State {
 +	bool active;       ///< The Dig is running and the remaster renderer owns the picture
 +	int frameW;        ///< Width of the backend screen (320..576), height is always 200
@@ -66892,19 +68140,19 @@ index 00000000..17365c16
 +	bool videoZoomed;  ///< The renderer shows this movie enlarged, and not all of it
 +	int room;
 +	bool maskValid;
-+	byte mask[kMaxWidth * kHeight];
-+	byte back[kMaxWidth * kHeight];  ///< The scene without its actors
-+	byte flat[kMaxWidth * kHeight];  ///< Where the shadow lies that is drawn together with an animal or a thing
-+	byte shade[kMaxWidth * kHeight]; ///< Whose shadow, or soft edge, it is that the game has drawn there: his value in the mask
++	Plane mask;
++	Plane back;  ///< The scene without its actors
++	Plane flat;  ///< Where the shadow lies that is drawn together with an animal or a thing
++	Plane shade; ///< Whose shadow, or soft edge, it is that the game has drawn there: his value in the mask
 +	bool anyFlat;
-+	byte under[kMaxWidth * kHeight]; ///< Where somebody stands behind somebody else: his colour there
-+	byte underOn[kMaxWidth * kHeight]; ///< 255 where there is one
++	Plane under; ///< Where somebody stands behind somebody else: his colour there
++	Plane underOn; ///< 255 where there is one
 +	bool anyUnder;
-+	byte beam[kMaxWidth * kHeight];  ///< 1 where a bridge of light is all there is, 2 for a spirit. The mask says scene, the renderer makes the light
-+	byte glass[kMaxWidth * kHeight]; ///< 1 or 2 where a pane lies over the scene and over whoever is behind it, and brightens both
++	Plane beam;  ///< 1 where a bridge of light is all there is, 2 for a spirit. The mask says scene, the renderer makes the light
++	Plane glass; ///< 1 or 2 where a pane lies over the scene and over whoever is behind it, and brightens both
 +	bool anyBeam, anyGhost, anyGlass;
-+	byte front[kMaxWidth * kHeight]; ///< Which planes of the scene stand before somebody here, one bit each
-+	byte closer[kMaxWidth * kHeight]; ///< The line on which a plant or a stone stands that lies here on the ground. Whoever stands further up is behind it
++	Plane front; ///< Which planes of the scene stand before somebody here, one bit each
++	Plane closer; ///< The line on which a plant or a stone stands that lies here on the ground. Whoever stands further up is behind it
 +	bool anyNear = false;
 +	struct Spot { int16 x, y; } button[600]; ///< The pixels of the inventory button
 +	float buttonX = 0, buttonY = 0, buttonW = 0, buttonH = 0; ///< Where the painted one belongs in the frame, no width if the game draws its own
@@ -66969,6 +68217,7 @@ index 00000000..17365c16
 +	struct Body {
 +		int id, mask;                ///< Whose, and his value in the mask
 +		int costume;
++		int at = 0;                  ///< Which place of its animation the game shows
 +		bool runs = false;
 +		float facing = 0;            ///< Where he looks or turns to: 0 towards the viewer, 90 to the left, 180 away, -90 to the right
 +		bool goes = false;           ///< He is on his way,
@@ -66996,6 +68245,9 @@ index 00000000..17365c16
 +	float tickEvery = 83.3f;         ///< How long a step shall last
 +	uint32 swapped = 0;              ///< When the last picture went to the display, and how long that took on average
 +	float swapTook = 0;
++	bool moreToDo = false;           ///< Before that the renderer has something left to do
++	float firstCost = 1.5f;          ///< How long the first part of a step takes, that cannot wait
++	double turnAt = 0;               ///< When the next picture is due, see clockNow(). 0 where the display sets the pace
 +
 +	// Interface additions, drawn at the resolution of the display
 +	bool interactive;                ///< The player is in control
@@ -67094,6 +68346,16 @@ index 00000000..17365c16
 +
 +enum PointerKind { kPointNothing, kPointThing, kPointPerson, kPointExit };
 +extern State g_state;
++/** Whatever lay over the picture is gone: the board with the things, topics, names. Until the game says so again. */
++void forgetBoard();
++/** Another game begins: nothing of the one before it is left. */
++void forgetGame();
++/** The renderer takes a step of the game over in parts. Before the game changes what that is made of, the rest is done. */
++extern void (*g_finishStep)();
++inline void finishStep() {
++	if (g_finishStep)
++		g_finishStep();
++}
 +
 +
 +struct MenuItem {
@@ -67463,6 +68725,472 @@ index 00000000..d76c27e2
 +}
 +
 +} // End of namespace Remaster
+diff --git a/graphics/remaster_perf.cpp b/graphics/remaster_perf.cpp
+new file mode 100644
+index 00000000..0b8443c1
+--- /dev/null
++++ b/graphics/remaster_perf.cpp
+@@ -0,0 +1,380 @@
++/* Dig Remaster - a log of what takes how long. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
++#define FORBIDDEN_SYMBOL_ALLOW_ALL
++#include "graphics/remaster_perf.h"
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>
++#include <cmath>
++#include <cstdarg>
++#include <cstdio>
++#include <cstring>
++#include <ctime>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <vector>
++
++#ifdef _WIN32
++#define WIN32_LEAN_AND_MEAN
++#define NOMINMAX
++#include <windows.h>
++#endif
++
++namespace Remaster {
++
++double clockNow() {
++	return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++void rest(double ms) {
++	if (ms <= 0)
++		return;
++#ifdef _WIN32
++	// Windows wakes up when it likes: the last bit is waited for with open eyes
++	const double until = clockNow() + ms;
++	if (ms > 2.5)
++		Sleep((DWORD)(ms - 2));
++	while (clockNow() < until)
++		SwitchToThread();
++#else
++	std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(ms));
++#endif
++}
++
++namespace Perf {
++
++namespace {
++
++const char *const kNames[kParts] = { "game", "files", "take over", "movement", "networks", "compose", "light", "wait for light", "motion", "people", "textures", "lamps", "picture", "panels", "display", "sleep", "the rest" };
++
++enum { kRing = 240, kLongest = 4 * 1024 * 1024 }; // so many pictures say what is usual, and so large the file becomes
++
++struct Sum {
++	double all = 0, most = 0;
++	void add(double v) { all += v; most = std::max(most, v); }
++};
++
++struct Log {
++	FILE *file = nullptr;
++	std::mutex lock;
++	std::thread::id mine;
++	size_t size = 0;
++	bool full = false;
++
++	double last = 0, begun = 0;      ///< When the last picture was on the display, and since when this summary counts
++	double part[kParts] = { 0 };     ///< Of this picture
++	unsigned int bytes = 0;
++	std::string notes;
++
++	float ring[kRing] = { 0 };
++	unsigned int count = 0;          ///< Pictures so far
++	double usual = 0;
++
++	// Since the last summary
++	Sum sums[kParts], cards, sent;
++	std::vector<float> took;
++	int late = 0, jumps = 0, scrolled = 0, uneven = 0;
++	double cardNow = 0;
++
++	// The camera
++	struct Place { int room = -1; double x = 0, y = 0; bool cut = false, known = false; } now, before;
++	double vx = 0, vy = 0;
++} g;
++
++Watch *g_top = nullptr;
++std::atomic<int> g_beside(0), g_besideBegun(0), g_besideDone(0);
++std::atomic<long long> g_besideTook(0); // in microseconds
++int g_begunThen = 0;
++
++double clock() { return clockNow(); }
++
++/** Writes a line with the time of the day before it. */
++void line(const std::string &s) {
++	std::lock_guard<std::mutex> hold(g.lock);
++	if (!g.file || g.full)
++		return;
++	const auto t = std::chrono::system_clock::now();
++	const time_t seconds = std::chrono::system_clock::to_time_t(t);
++	const int ms = (int)(std::chrono::duration_cast<std::chrono::milliseconds>(t.time_since_epoch()).count() % 1000);
++	char when[32] = "";
++	if (const tm *d = localtime(&seconds))
++		snprintf(when, sizeof(when), "%02d:%02d:%02d.%03d  ", d->tm_hour, d->tm_min, d->tm_sec, ms);
++	g.size += fprintf(g.file, "%s%s\n", when, s.c_str());
++	if (g.size > kLongest) {
++		g.full = true;
++		fprintf(g.file, "%sThe log is full. It goes on with the next start of the game.\n", when);
++		fflush(g.file);
++	}
++}
++
++std::string format(const char *f, ...) {
++	char s[600];
++	va_list a;
++	va_start(a, f);
++	vsnprintf(s, sizeof(s), f, a);
++	va_end(a);
++	return s;
++}
++
++/** The parts that took longest first, as far as anybody would notice them. */
++std::string parts(const double *v, double least) {
++	int order[kParts];
++	for (int i = 0; i < kParts; i++)
++		order[i] = i;
++	std::sort(order, order + kParts, [v](int a, int b) { return v[a] > v[b]; });
++	std::string s;
++	for (int i = 0; i < kParts; i++)
++		if (v[order[i]] >= least)
++			s += format("%s%s %.1f", s.empty() ? "" : ", ", kNames[order[i]], v[order[i]]);
++	return s;
++}
++
++void summary(double t) {
++	const int n = (int)g.took.size();
++	if (n > 1) {
++		std::sort(g.took.begin(), g.took.end());
++		const double span = std::max(1.0, t - g.begun);
++		double mean[kParts];
++		for (int i = 0; i < kParts; i++)
++			mean[i] = g.sums[i].all / n;
++		std::string s = format("%.0f s: %.1f pictures a second, usually %.1f ms, one of a hundred over %.1f, the longest %.1f, %d late", span / 1000, n * 1000 / span, g.took[n / 2], g.took[std::min(n - 1, n * 99 / 100)], g.took[n - 1], g.late);
++		s += format(" | room %d", g.now.room);
++		if (g.scrolled)
++			s += format(", scrolled in %d pictures, %d of them uneven, %d jumps", g.scrolled, g.uneven, g.jumps);
++		if (g.cards.most > 0)
++			s += format(" | graphics card %.1f ms, at most %.1f", g.cards.all / n, g.cards.most);
++		const int jobs = g_besideDone.exchange(0);
++		const double took = g_besideTook.exchange(0) / 1000.0;
++		if (jobs)
++			s += format(" | networks beside it: %d jobs, %.0f ms", jobs, took);
++		s += " | each picture: " + parts(mean, 0.05) + format(" | textures %.2f MB a picture, at most %.1f", g.sent.all / n / 1048576, g.sent.most / 1048576);
++		line(s);
++	}
++	g.took.clear();
++	for (int i = 0; i < kParts; i++)
++		g.sums[i] = Sum();
++	g.cards = g.sent = Sum();
++	g.late = g.jumps = g.scrolled = g.uneven = 0;
++	g.begun = t;
++	std::lock_guard<std::mutex> hold(g.lock);
++	if (g.file)
++		fflush(g.file);
++}
++
++bool mine() { return g.file && std::this_thread::get_id() == g.mine; }
++
++} // End of anonymous namespace
++
++void open(const char *path) {
++	if (g.file)
++		return;
++	const std::string name = path;
++	const size_t dot = name.rfind('.');
++	const std::string old = name.substr(0, dot) + "-before" + (dot == std::string::npos ? "" : name.substr(dot));
++	remove(old.c_str());
++	rename(path, old.c_str());
++	g.file = fopen(path, "w");
++	if (!g.file)
++		return;
++	setvbuf(g.file, nullptr, _IOFBF, 1 << 16);
++	g.mine = std::this_thread::get_id();
++	g.took.reserve(4096);
++	fprintf(g.file, "What takes how long in The Dig REMAiSTER. All times in milliseconds.\n"
++		"LATE: a picture that came much later than usual, and what took the time. JUMP: the picture moved further at once than it should.\n"
++		"Every ten seconds a line sums it up.\n\n");
++#ifdef __linux__
++	char s[300];
++	if (FILE *f = fopen("/etc/os-release", "r")) {
++		while (fgets(s, sizeof(s), f))
++			if (!strncmp(s, "PRETTY_NAME=", 12))
++				fprintf(g.file, "System: %s", s + 12);
++		fclose(f);
++	}
++	if (FILE *f = fopen("/proc/cpuinfo", "r")) {
++		while (fgets(s, sizeof(s), f))
++			if (!strncmp(s, "model name", 10)) {
++				fprintf(g.file, "Processor: %s", strchr(s, ':') ? strchr(s, ':') + 2 : s);
++				break;
++			}
++		fclose(f);
++	}
++	if (FILE *f = fopen("/proc/meminfo", "r")) {
++		for (int i = 0; i < 3 && fgets(s, sizeof(s), f); i++)
++			fputs(s, g.file);
++		fclose(f);
++	}
++#endif
++	fprintf(g.file, "Threads: %u\n", std::thread::hardware_concurrency());
++	fflush(g.file);
++	// Whatever ends the program: what is known is kept
++	atexit([] {
++		if (g.file) {
++			summary(clock());
++			line("The end.");
++			fflush(g.file);
++		}
++	});
++}
++
++bool on() { return g.file != nullptr; }
++
++void tell(const char *f, ...) {
++	if (!g.file)
++		return;
++	char s[900];
++	va_list a;
++	va_start(a, f);
++	vsnprintf(s, sizeof(s), f, a);
++	va_end(a);
++	line(s);
++}
++
++void note(const char *f, ...) {
++	if (!mine() || g.notes.size() > 500)
++		return;
++	char s[300];
++	va_list a;
++	va_start(a, f);
++	vsnprintf(s, sizeof(s), f, a);
++	va_end(a);
++	if (!g.notes.empty())
++		g.notes += "; ";
++	g.notes += s;
++}
++
++Watch::Watch(Part p) : part(p), from(0), inner(0), outer(nullptr), counts(mine()) {
++	if (!counts)
++		return;
++	outer = g_top;
++	g_top = this;
++	from = clock();
++}
++
++void Watch::stop() {
++	if (!counts)
++		return;
++	counts = false;
++	const double all = clock() - from;
++	g.part[part] += std::max(0.0, all - inner);
++	g_top = outer;
++	if (outer)
++		outer->inner += all;
++}
++
++double Watch::took() const { return counts ? clock() - from : 0; }
++
++void uploaded(unsigned int bytes) {
++	if (mine())
++		g.bytes += bytes;
++}
++
++Beside::Beside() : from(clock()) {
++	g_besideBegun++;
++	g_beside++;
++}
++
++Beside::~Beside() {
++	g_beside--;
++	g_besideDone++;
++	g_besideTook += (long long)((clock() - from) * 1000);
++}
++
++void card(double ms) {
++	if (!mine())
++		return;
++	g.cardNow = ms;
++	g.cards.add(ms);
++}
++
++void camera(int room, double x, double y, bool cut) {
++	if (!mine())
++		return;
++	g.now.room = room;
++	g.now.x = x;
++	g.now.y = y;
++	g.now.cut = cut;
++	g.now.known = true;
++}
++
++void shown(bool menu, bool movie) {
++	if (!mine())
++		return;
++	const double t = clock(), took = g.last ? t - g.last : 0;
++	const int begun = g_besideBegun;
++	const bool atWork = begun != g_begunThen || g_beside > 0;
++	g_begunThen = begun;
++	g.last = t;
++	// What is still being measured: until now it belongs to this picture, from here on to the next one
++	double child = 0;
++	for (Watch *w = g_top; w; w = w->outer) {
++		const double all = t - w->from;
++		g.part[w->part] += std::max(0.0, all - w->inner - child);
++		child = all;
++		w->from = t;
++		w->inner = 0;
++	}
++	double known = 0;
++	for (int i = 0; i < kElse; i++)
++		known += g.part[i];
++	g.part[kElse] = std::max(0.0, took - known);
++	if (!g.begun)
++		g.begun = t;
++	if (took > 0 && took < 3000) {
++		g.ring[g.count++ % kRing] = (float)took;
++		if (g.count < 60 || g.count % 30 == 0) {
++			float s[kRing];
++			const int n = std::min<int>(g.count, kRing);
++			std::copy(g.ring, g.ring + n, s);
++			std::nth_element(s, s + n / 2, s + n);
++			g.usual = s[n / 2];
++		}
++		g.took.push_back((float)took);
++		for (int i = 0; i < kParts; i++)
++			g.sums[i].add(g.part[i]);
++		g.sent.add(g.bytes);
++		const std::string where = format("room %d at %.0f, %.0f%s%s", g.now.room, g.now.x, g.now.y, menu ? ", menu" : "", movie ? ", movie" : "");
++		if (g.count > 40 && took > g.usual * 1.5 && took > g.usual + 4) {
++			g.late++;
++			line(format("LATE %.1f ms instead of %.1f | %s | ", took, g.usual, where.c_str()) + parts(g.part, 0.7) + format(" | graphics card %.1f, textures %.1f MB", g.cardNow, g.bytes / 1048576.0) + (atWork ? " | networks at work" : "") + (g.notes.empty() ? "" : " | " + g.notes));
++		}
++		// The camera goes evenly, or it is put somewhere else. Everything in between is seen as a jerk.
++		if (g.now.known && g.before.known && g.now.room == g.before.room && !menu && !movie && took < 200) {
++			const double dx = g.now.x - g.before.x, dy = g.now.y - g.before.y, ex = g.vx * took, ey = g.vy * took, off = hypot(dx - ex, dy - ey), speed = hypot(g.vx, g.vy);
++			if (g.now.cut && hypot(dx, dy) > 1) {
++				g.jumps++;
++				line(format("CUT The game has put the camera %.1f, %.1f pixels further | %s%s%s", dx, dy, where.c_str(), g.notes.empty() ? "" : " | ", g.notes.c_str()));
++				g.vx = g.vy = 0;
++			} else {
++				if (off > 2.5 && off > speed * took * 0.8) {
++					g.jumps++;
++					line(format("JUMP %.1f, %.1f pixels of the game in %.1f ms, where %.1f, %.1f were to be expected | %s", dx, dy, took, ex, ey, where.c_str()));
++				}
++				if (speed > 0.01 || hypot(dx, dy) > 0.05) {
++					g.scrolled++;
++					g.uneven += off > 0.12 && off > speed * took * 0.35;
++				}
++				const double k = 1 - exp(-took / 60);
++				g.vx += (dx / took - g.vx) * k;
++				g.vy += (dy / took - g.vy) * k;
++			}
++		} else if (g.now.known && g.before.known && g.now.room != g.before.room) {
++			line(format("Room %d%s%s", g.now.room, g.notes.empty() ? "" : " | ", g.notes.c_str()));
++			g.vx = g.vy = 0;
++		}
++		g.before = g.now;
++	} else if (took >= 3000) {
++		line(format("Nothing was drawn for %.1f s | %s%s", took / 1000, parts(g.part, 5).c_str(), g.notes.empty() ? "" : (" | " + g.notes).c_str()));
++		g.before.known = false;
++		g.vx = g.vy = 0;
++	}
++	g.now.known = false;
++	std::fill(g.part, g.part + kParts, 0.0);
++	g.bytes = 0;
++	g.notes.clear();
++	if (t - g.begun >= 10000)
++		summary(t);
++}
++
++} // End of namespace Perf
++} // End of namespace Remaster
+diff --git a/graphics/remaster_perf.h b/graphics/remaster_perf.h
+new file mode 100644
+index 00000000..440c7e47
+--- /dev/null
++++ b/graphics/remaster_perf.h
+@@ -0,0 +1,74 @@
++/* Dig Remaster - a log of what takes how long. Part of a modified ScummVM. GPLv3 or later, see COPYING.
++ * Free of other headers, so that the start of the program can use it as well. */
++#ifndef GRAPHICS_REMASTER_PERF_H
++#define GRAPHICS_REMASTER_PERF_H
++
++namespace Remaster {
++
++/** Milliseconds of a clock that only goes forward, with all their fractions. */
++double clockNow();
++/** Waits that long, and hardly any longer. */
++void rest(double ms);
++
++namespace Perf {
++
++/** What the time of a picture is spent on. Each of them counts only its own, not that of what it calls. */
++enum Part {
++	kGame,                           ///< One step of the game: scripts, people, its own picture
++	kFiles,                          ///< Things of the game read from the disk
++	kTake,                           ///< The renderer takes the picture of the game over
++	kFlow,                           ///< and looks for what has moved in it
++	kNetwork,                        ///< Work handed to the networks, and what came back
++	kCompose,
++	kLight,                          ///< Glow, levels, lamps of a new picture
++	kLightWait,                      ///< The thread that works out the glow was not ready
++	kMotion,
++	kPeople,                         ///< Which drawing of whom
++	kTextures,
++	kLamps,
++	kPicture,                        ///< Everything else until the picture is handed to the graphics card
++	kPanels,
++	kDisplay,                        ///< Until the display has taken it: with vertical sync, or because the card is still busy
++	kSleep,
++	kElse,                           ///< Nobody knows
++	kParts
++};
++
++/** Begins the log. The one of the last time is kept beside it, as NAME-before.txt. */
++void open(const char *path);
++bool on();
++/** A line of its own, at once. */
++void tell(const char *format, ...);
++/** Belongs to the picture that is being made, and is told only if that one comes late. */
++void note(const char *format, ...);
++
++/** Measures as long as it lives. Only the thread that draws counts. */
++struct Watch {
++	explicit Watch(Part part);
++	~Watch() { stop(); }
++	void stop();
++	double took() const;             ///< Milliseconds until now, with everything in it
++	Part part;
++	double from, inner;
++	Watch *outer;
++	bool counts;
++};
++
++void uploaded(unsigned int bytes);
++/** A network at work beside all that, on any thread. On a graphics card it takes its time from the drawing. */
++struct Beside {
++	Beside();
++	~Beside();
++	double from;
++};
++/** So long the graphics card worked on one of the last pictures. */
++void card(double ms);
++/** Where the camera stands in the picture that is being drawn. @p cut: it was put there. */
++void camera(int room, double x, double y, bool cut);
++/** The picture is on the display. */
++void shown(bool menu, bool movie);
++
++} // End of namespace Perf
++} // End of namespace Remaster
++
++#endif
 diff --git a/graphics/remaster_text.cpp b/graphics/remaster_text.cpp
 new file mode 100644
 index 00000000..a5505047
@@ -67655,7 +69383,7 @@ index 00000000..ecc186d4
 +} // End of namespace Remaster
 diff --git a/graphics/remaster_update.h b/graphics/remaster_update.h
 new file mode 100644
-index 00000000..e741c843
+index 00000000..134c1580
 --- /dev/null
 +++ b/graphics/remaster_update.h
 @@ -0,0 +1,37 @@
@@ -67665,7 +69393,7 @@ index 00000000..e741c843
 +#define GRAPHICS_REMASTER_UPDATE_H
 +
 +#define REMASTER_VERSION "2.15"
-+#define REMASTER_BUILD "23" ///< Of this version: seen beside the credits in the menu
++#define REMASTER_BUILD "24" ///< Of this version: seen beside the credits in the menu
 +
 +namespace Remaster {
 +
