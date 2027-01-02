@@ -6,7 +6,7 @@ def again(i):
     p='/dev/shm/m/R/%d.pkl'%i; R=pickle.load(open(p,'rb')); L={j:d for j,d in R.items() if 'film' in d}; _,N=one((i,L)); ch=[]
     for j,d in N.items():
         a,b=R[j]['px'].astype(int),d['px'].astype(int)
-        if a.shape!=b.shape or (np.abs(a-b).max(2)>40).sum()>25: ch.append(j); R[j]=d
+        if a.shape!=b.shape or (np.abs(a-b).max(2)>16).sum()>25: ch.append(j); R[j]=d
     pickle.dump(R,open(p,'wb')); return i,ch
 if __name__=='__main__':
     H=pickle.load(open('/dev/shm/m/R/flags.pkl','rb')); I=[]

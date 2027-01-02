@@ -18,7 +18,7 @@ def one(a):
         if key not in S: S[key]=crop(Film(T,T.T[key[0]]) if key[0]!=i else F,key[1])
         q,X0,Y0=S[key]; X,Y=d['x'],d['y']; g=F.q[j][0].astype(np.float32).copy(); g[...,:3]*=g[...,3:]/255.; IM=TR(-X0,-Y0)@d['Z']@TR(X,Y); b=cv2.warpAffine(q,IM[:2].astype(np.float32),(g.shape[1],g.shape[0]),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP); c=d['c']; pth,av,hi_=seam(g,b,c,np.full(144,40.),rout=78); w=cover(pth,c,g.shape[:2]); yy_,xx_=np.mgrid[:g.shape[0],:g.shape[1]]; far=np.hypot(xx_-c[0],yy_-c[1])
         new=dil(head(b,p,c),7); old=dil(mine(hair(g,p),far),11)&(far<(50 if i==404 else 125)); ct=dil(cloth(g,p),11)&~dil(hair(g,p)>0,7); empty=b[...,3]<40
-        w=np.where(old&~new&(far<125)&(empty|(w>.5)),1.,w); w=np.where((g[...,3]<40)&~new,0.,w); b=np.where(ct[...,None],b+g*(1-b[...,3:]/255.),b)
+        w=np.where(old&~new&(far<125)&(empty|(w>.5)),1.,w); w=np.where((g[...,3]<40)&~new,0.,w); own=(cloth(g,p)>0)&~new; w=np.where(own&(p==0),0.,w); b=np.where(ct[...,None],b+g*(1-b[...,3:]/255.),b)
         px=(g*(1-w[...,None])+b*w[...,None]).clip(0,255).round().astype(np.uint8); n_,l_,s_,_=cv2.connectedComponentsWithStats((px[...,3]>24).astype(np.uint8),connectivity=8); small=np.isin(l_,[q for q in range(1,n_) if s_[q,4]<90]); px[small|(px[...,3]<=10)]=0; out[j]=dict(d,px=px,av=av,hi=hi_)
     return i,out
 if __name__=='__main__':
