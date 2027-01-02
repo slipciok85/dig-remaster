@@ -109,7 +109,7 @@ def join(out):
             if p not in M: head+=struct.pack('<2f',0,0); continue
             c=getattr(M[p],s); o=c.get('origin',(c['middle'],c['sole'])); head+=struct.pack('<2f',c['middle']-o[0],c['sole']-o[1])
         for s in SIGHT[:3]:
-            for k in range(5):
+            for k in range(6):
                 q=PATCH.get((p,s,k)); head+=struct.pack('<2h2H',*(q[0],q[1],q[2].shape[1],q[2].shape[0]) if q else (0,0,0,0)); head+=q[2].astype(np.uint8).tobytes() if q else b''
     for f in sorted(glob.glob(AV+'*.ivf')):
         if os.path.basename(f).startswith(('act.','things','stump.')): continue

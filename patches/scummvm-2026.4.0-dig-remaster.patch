@@ -515,7 +515,7 @@ index 6cddd032..fefd101b 100644
  	event.joystick.position = ev.caxis.value;
  	event.type = Common::EVENT_JOYAXIS_MOTION;
 diff --git a/backends/graphics/opengl/opengl-graphics.cpp b/backends/graphics/opengl/opengl-graphics.cpp
-index 459563a8..8eacb0b4 100644
+index 459563a8..e3e72968 100644
 --- a/backends/graphics/opengl/opengl-graphics.cpp
 +++ b/backends/graphics/opengl/opengl-graphics.cpp
 @@ -27,6 +27,7 @@
@@ -534,7 +534,7 @@ index 459563a8..8eacb0b4 100644
  	delete _gameScreen;
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
  	delete _renderer3d;
-@@ -749,6 +751,36 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -749,6 +751,45 @@ void OpenGLGraphicsManager::updateScreen() {
  	if (debugger)
  		debugger->onFrame();
  
@@ -568,10 +568,19 @@ index 459563a8..8eacb0b4 100644
 +		_forceRedraw = true;
 +	}
 +
++	// The remaster draws at the pace of the display, the pointer with it. A moved mouse is no reason for a picture in between: all
++	// that moves would be torn out of its even steps.
++	if (_remaster && !_forceRedraw && !_overlayVisible
++#ifdef USE_OSD
++	    && !_osdMessageSurface && !_osdIconSurface
++#endif
++	    )
++		return;
++
  	// We only update the screen when there actually have been any changes.
  	if (   !_forceRedraw
  	    && !_cursorNeedsRedraw
-@@ -817,7 +849,25 @@ void OpenGLGraphicsManager::updateScreen() {
+@@ -817,7 +858,25 @@ void OpenGLGraphicsManager::updateScreen() {
  	_targetBuffer->enableBlend(Framebuffer::kBlendModeOpaque);
  
  	// First step: Draw the (virtual) game screen.
@@ -598,7 +607,7 @@ index 459563a8..8eacb0b4 100644
  		_pipeline->drawTexture(_gameScreen->getGLTexture(), _gameDrawRect.left, _gameDrawRect.top, _gameDrawRect.width(), _gameDrawRect.height());
  	}
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1633,6 +1683,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
+@@ -1633,6 +1692,9 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
  }
  
  void OpenGLGraphicsManager::notifyContextDestroy() {
@@ -608,7 +617,7 @@ index 459563a8..8eacb0b4 100644
  	if (_gameScreen) {
  		_gameScreen->destroy();
  	}
-@@ -1852,6 +1905,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
+@@ -1852,6 +1914,54 @@ int OpenGLGraphicsManager::getGameRenderScale() const {
  	return _currentState.scaleFactor;
  }
  
@@ -663,7 +672,7 @@ index 459563a8..8eacb0b4 100644
  void OpenGLGraphicsManager::recalculateDisplayAreas() {
  	if (!_gameScreen
  #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-@@ -1872,6 +1973,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
+@@ -1872,6 +1982,8 @@ void OpenGLGraphicsManager::recalculateDisplayAreas() {
  
  	WindowedGraphicsManager::recalculateDisplayAreas();
  
@@ -4347,10 +4356,10 @@ index 00000000..f545a32a
 +#endif
 diff --git a/backends/graphics/opengl/remaster_hud.cpp b/backends/graphics/opengl/remaster_hud.cpp
 new file mode 100644
-index 00000000..0dd531ba
+index 00000000..bf0d3dd7
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_hud.cpp
-@@ -0,0 +1,2510 @@
+@@ -0,0 +1,2511 @@
 +/* Dig Remaster - labels, large subtitles and panels at display resolution.
 + * Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +// Before all others: it brings the standard library along, which ScummVM forbids later on
@@ -5656,8 +5665,9 @@ index 00000000..0dd531ba
 +	const uint32 age = now - _life->blinkStart;
 +	const float shut = age < 70 ? age / 70.0f : age < 115 ? 1 : age < 210 ? 1 - (age - 115) / 95.0f : 0;
 +
-+	// People: only mouth and lids change, the face stays as it was painted. Their films bend it too much.
-+	if (fine >= 6 && fine < 12 && _takes && _takes->portrait(fine) && drawnFace(who, fine, size, *l, heard, dt, now))
++	// Whoever calls, and the two who stay with the shuttle: only mouth and lids change, the face stays as it was painted. Their films bend it too much.
++	const bool plain = call || fine == 4 || fine == 5;
++	if (fine >= 0 && !plain && _takes && _takes->portrait(fine) && drawnFace(who, fine, size, *l, heard, dt, now))
 +		return face(who, size);
 +
 +	const int edge = isCall(who) && _tablet.screen ? 0 : MAX(2, size / 60), inner = size - 2 * edge;
@@ -35816,10 +35826,10 @@ index 00000000..36cd2ca6
 +#endif
 diff --git a/backends/graphics/opengl/remaster_renderer.cpp b/backends/graphics/opengl/remaster_renderer.cpp
 new file mode 100644
-index 00000000..84b330b1
+index 00000000..298c7232
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.cpp
-@@ -0,0 +1,10623 @@
+@@ -0,0 +1,10633 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING.
 + *
 + * Low frequency work (bloom, light shafts, shadows, ambience) happens here at game resolution, the
@@ -40122,7 +40132,8 @@ index 00000000..84b330b1
 +		redrawFaces();
 +		redraw = true;
 +	}
-+	return redraw || turn || _splashFade > 0;
++	(void)redraw; // what is new is seen when it is the turn of the next picture, and not in between
++	return turn || _splashFade > 0 || !_haveCur;
 +}
 +
 +/** Movies have 30 pictures a second, whatever the display does. Each of them stays for the same number of its periods. */
@@ -41619,14 +41630,16 @@ index 00000000..84b330b1
 +}
 +
 +/** Eyes are shut for a moment now and then, sometimes twice in a row. */
-+bool RemasterRenderer::blinks(int id, uint32 now) {
++int RemasterRenderer::blinks(int id, uint32 now) {
 +	const uint32 kEach = 3300, t = now + id * 1710, slot = t / kEach;
 +	uint32 h = slot * 2654435761u ^ id * 40503u;
 +	h ^= h >> 13;
 +	h *= 1540483477u;
 +	h ^= h >> 15;
 +	const int32 at = (int32)(t % kEach) - (int32)(h % (kEach - 700));
-+	return (at >= 0 && at < 130) || ((h >> 20) % 6 == 0 && at >= 270 && at < 390);
++	// The lid comes down over the eye and goes up again: half way, shut, half way
++	auto lid = [](int32 t_) { return t_ < 0 || t_ >= 200 ? 0 : t_ < 50 || t_ >= 135 ? 1 : 2; };
++	return lid(at) ? lid(at) : (h >> 20) % 6 == 0 ? lid(at - 320) : 0;
 +}
 +
 +/** How somebody painted holds his mouth, by what is heard: 0 shut, 1 a little open, 3 wide open, 4 round. */
@@ -43284,6 +43297,7 @@ index 00000000..84b330b1
 +	if (s.room != _camera.id || s.video)
 +		_gas.clear();
 +	_camera.id = s.video ? -1 : s.room;
++	_camera.heavy = s.hd && s.style == Remaster::kStylePixel && !s.video && s.room != 2; // there is more of the painting on both sides
 +	_camera.aim(s.scrollX + s.scrollFineX, s.scrollY + s.scrollFineY, now, cut, _tickAt, _beat);
 +
 +	for (uint i = 0; i < _glides.size(); i++)
@@ -44989,7 +45003,13 @@ index 00000000..84b330b1
 +}
 +
 +/** Low, Brink and Maggie as they are at this moment. The game says where they are in the room, where they look and where they are going. */
-+void RemasterRenderer::moveCrew(const Moment &m) {
++void RemasterRenderer::moveCrew(const Moment &real) {
++	// While the menu is open nobody takes a step: the time of the people stands still.
++	if (Remaster::g_menu.open && _crewSeen > 0 && real.shows > _crewSeen)
++		_crewRests += real.shows - _crewSeen;
++	_crewSeen = real.shows;
++	Moment m = real;
++	m.shows -= _crewRests;
 +	const Remaster::State &live = Remaster::g_state;
 +	struct Bumps : RemasterWalker::Ground {
 +		const RemasterLight &lamps;
@@ -44997,9 +45017,9 @@ index 00000000..84b330b1
 +		float high(float x, float y) const override { return lamps.bumpAt(x, y); }
 +	} bumps(_lamps);
 +	float camX = 0, camY = 0;
-+	_camera.at(m.shows, camX, camY);
-+	stepAside(m.shows); // as they stood in the last picture
-+	_drawnAt = m.shows;
++	_camera.at(real.shows, camX, camY);
++	stepAside(real.shows); // as they stood in the last picture
++	_drawnAt = real.shows;
 +	for (uint i = 0; i < _cur.folk.size(); i++) {
 +		Snapshot::Folk &f = _cur.folk[i];
 +		f.body = nullptr;
@@ -45040,7 +45060,7 @@ index 00000000..84b330b1
 +			if (!b->lost)
 +				b->lost = MAX<uint32>(m.ms, 1);
 +			float x, y;
-+			g->at(m.shows, x, y);
++			g->at(real.shows, x, y);
 +			const bool empty = f.pose && (f.pose->parts.empty() || !f.pose->rest.empty()); // nobody is there any more, or something else is, that nobody may miss
 +			b->on = !b->leaves && !b->first().acts && !empty && Remaster::since(b->lost, m.ms) < 260 && (hypotf(x - g->toX, y - g->toY) > 1.0f || !b->first().walker.settled());
 +			const RemasterNN::Figure *const art = f.art && f.pose && f.pose->kind == 2 && live.smoothActors ? f.art->figure.get() : nullptr;
@@ -45100,7 +45120,7 @@ index 00000000..84b330b1
 +				q.room = _cur.state.room;
 +				q.at = m.shows;
 +				q.art = f.art;
-+				g->at(m.shows, q.x, q.y);
++				g->at(real.shows, q.x, q.y);
 +				q.x += f.left * f.sx;
 +				q.y += f.top * f.sy;
 +				q.sx = f.sx;
@@ -45212,7 +45232,7 @@ index 00000000..84b330b1
 +				w.sy = f.sy;
 +				w.tired = o.person == 0 ? live.tired : 0;
 +				w.hurt = o.person == 1 && f.pose && RemasterTakes::hurtIn(f.pose->costume);
-+				g->at(w.now, w.x, w.y);
++				g->at(w.now + _crewRests, w.x, w.y);
 +				if (o.person >= 3 && roles.empty()) {
 +					int side = 0;
 +					bool turned = false;
@@ -45331,7 +45351,7 @@ index 00000000..84b330b1
 +			o.cut = role ? role->cut : 0;
 +			if (o.hidden()) {
 +				float x, y;
-+				g->at(m.shows, x, y);
++				g->at(real.shows, x, y);
 +				const float cx = x + role->x * f.sx, cy = y + role->y * f.sy;
 +				if (o.rim != was || o.cut != hadCut || fabsf(cx - o.cornerX) > 0.05f || fabsf(cy - o.cornerY) > 0.05f)
 +					o.stale = true;
@@ -45360,7 +45380,7 @@ index 00000000..84b330b1
 +		}
 +		f.body = b;
 +		float x, y;
-+		g->at(m.shows, x, y);
++		g->at(real.shows, x, y);
 +		if (f.acts && (fabsf(x - b->spotX) > 0.02f || fabsf(y - b->spotY) > 0.02f) && !b->alone)
 +			b->stale = true; // what lies around them came along
 +		b->spotX = x;
@@ -46445,10 +46465,10 @@ index 00000000..84b330b1
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_renderer.h b/backends/graphics/opengl/remaster_renderer.h
 new file mode 100644
-index 00000000..a16139e3
+index 00000000..79b6fd68
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_renderer.h
-@@ -0,0 +1,603 @@
+@@ -0,0 +1,604 @@
 +/* Dig Remaster - high resolution renderer. Part of a modified ScummVM. GPLv3 or later, see COPYING. */
 +#ifndef BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
 +#define BACKENDS_GRAPHICS_OPENGL_REMASTER_RENDERER_H
@@ -46915,7 +46935,7 @@ index 00000000..a16139e3
 +	struct Says { int id = -1, mouth = 0; uint32 since = 0, last = 0; };
 +	Says _says[16];
 +	int says(int id, uint32 now);
-+	static bool blinks(int id, uint32 now);
++	static int blinks(int id, uint32 now);
 +	enum { kLongestWait = 7000 };
 +	int _waitRoom = -1, _waitLeft = 0;
 +	uint32 _waitSince = 0, _waitMoved = 0;
@@ -47008,7 +47028,8 @@ index 00000000..a16139e3
 +		float snap = 0;   ///< Into how many steps a pixel of the game is divided; 0: everything is wherever it is
 +		float step(float v) const { return snap > 0 ? floorf(v * snap + 0.5f) / snap : v; }
 +	};
-+	void moveCrew(const Moment &m);
++	void moveCrew(const Moment &real);
++	double _crewSeen = 0, _crewRests = 0; ///< How long the menu has been open so far
 +	void stepAside(double shows);
 +	double _asideAt = 0, _drawnAt = 0;
 +	float watches(uint i, bool talks, bool silent) const;
@@ -51418,7 +51439,7 @@ index 00000000..8b561cab
 +#endif
 diff --git a/backends/graphics/opengl/remaster_takes.cpp b/backends/graphics/opengl/remaster_takes.cpp
 new file mode 100644
-index 00000000..3b727a1e
+index 00000000..96319da1
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_takes.cpp
 @@ -0,0 +1,876 @@
@@ -52258,8 +52279,8 @@ index 00000000..3b727a1e
 +		if (faced.empty())
 +			faced = d->px;
 +		if (v.lids)
-+			lay(_patch[t.person][t.sight][kLids], t.faces[v.number], *d, faced);
-+		if (v.mouth >= 0 && v.mouth < kStates && v.mouth != kLids)
++			lay(_patch[t.person][t.sight][v.lids == 1 ? kHalfLids : kLids], t.faces[v.number], *d, faced);
++		if (v.mouth >= 0 && v.mouth < kStates && v.mouth != kLids && v.mouth != kHalfLids)
 +			lay(_patch[t.person][t.sight][v.mouth], t.faces[v.number], *d, faced);
 +	}
 +	if (!faced.empty())
@@ -52300,7 +52321,7 @@ index 00000000..3b727a1e
 +} // End of namespace OpenGL
 diff --git a/backends/graphics/opengl/remaster_takes.h b/backends/graphics/opengl/remaster_takes.h
 new file mode 100644
-index 00000000..3968166f
+index 00000000..64d1524e
 --- /dev/null
 +++ b/backends/graphics/opengl/remaster_takes.h
 @@ -0,0 +1,176 @@
@@ -52327,7 +52348,7 @@ index 00000000..3968166f
 +	 *  kAct: he does something, see Part. kThings: what he carries, large; the degrees of each drawing are the number of the picture. kStump: what is laid over Brink's drawings
 +	 *  after he has lost his left hand, one small piece for each of them; the side is 1 if he is drawn mirrored. */
 +	enum Kind { kIdle, kTalk, kWalk, kRun, kStart, kDash, kChange, kStopLeft, kStopRight, kAway, kBack, kInAway, kOutAway, kInBack, kOutBack, kTalkToo, kKinds, kPortrait = kKinds, kAct, kThings, kStump, kVeer, kVeerRun };
-+	enum { kPeople = 6, kSights = 5, kFaces = 3, kStates = 5, kPortraits = 19 };
++	enum { kPeople = 6, kSights = 5, kFaces = 3, kStates = 6, kPortraits = 19 };
 +	/** Ahead of the picture is lower on it: the game looks down on its people. */
 +	static constexpr float kFloor = 0.354f;
 +
@@ -52400,7 +52421,7 @@ index 00000000..3968166f
 +	struct Drawing;
 +	/** A mouth or closed eyes, for his face as he stands there: colours, how much is covered, and how much of the drawing gives way to it. */
 +	struct Patch { int x = 0, y = 0, w = 0, h = 0; std::vector<uint8_t> px; };
-+	enum { kShut, kSmall, kLids, kWide, kRound }; ///< The mouth, and between them the eyes
++	enum { kShut, kSmall, kLids, kWide, kRound, kHalfLids }; ///< The mouth, and between them the eyes
 +
 +	RemasterTakes();
 +	~RemasterTakes();
@@ -52434,7 +52455,7 @@ index 00000000..3968166f
 +		float breath = 0, sway = 0, lean = 0;///< Pixels of the paintings: his chest up; hips to a side, his feet stay; his head ahead
 +		float hairX = 0, hairY = 0;          ///< What hangs loose, blown away
 +		int mouth = -1;                      ///< One of kShut, kSmall, kWide and kRound; -1 as it was drawn
-+		bool lids = false;                   ///< His eyes are shut
++		int lids = 0;                        ///< 1: his lids are half way down, 2: shut
 +		float gain[3] = { 1, 1, 1 };         ///< The light of the place
 +		float fine = 1, x = 0, y = 0;        ///< Pixels for one of the paintings; where between two of them he stands
 +		float spin = 0;                      ///< All of him is turned around his hips, in degrees
@@ -55952,7 +55973,7 @@ index dcfe41db..3c2916bc 100644
  	byte paintCelByleRLE(int xMoveCur, int yMoveCur);
  	byte paintCelCDATRLE(int xMoveCur, int yMoveCur);
 diff --git a/engines/scumm/camera.cpp b/engines/scumm/camera.cpp
-index d8227e16..3c082908 100644
+index d8227e16..397ab64c 100644
 --- a/engines/scumm/camera.cpp
 +++ b/engines/scumm/camera.cpp
 @@ -25,6 +25,7 @@
@@ -55976,7 +55997,7 @@ index d8227e16..3c082908 100644
  	pt->x = CLIP<short>(pt->x, VAR(VAR_CAMERA_MIN_X), VAR(VAR_CAMERA_MAX_X));
  	pt->y = CLIP<short>(pt->y, VAR(VAR_CAMERA_MIN_Y), VAR(VAR_CAMERA_MAX_Y));
  }
-@@ -266,6 +273,71 @@ void ScummEngine_v7::moveCamera() {
+@@ -266,6 +273,73 @@ void ScummEngine_v7::moveCamera() {
  		return;
  	}
  
@@ -56007,25 +56028,27 @@ index d8227e16..3c082908 100644
 +			go.vx = go.vy = 0;
 +		}
 +		if (go.on) {
-+			auto pace = [&](float d, float his, float &v) {
-+				float want = CLIP(1.7f * d + (d * his > 0 ? 0.6f * his : 0.0f), -190.0f, 190.0f);
-+				v += (want - v) * (1 - expf(-s * 3.4f));
-+				const float most = 3.6f * fabsf(d) + 3; // it slows down before the end of the place
-+				v = CLIP(v, -most, most);
-+				return fabsf(v * s) >= fabsf(d) && v * d > 0 ? d : v * s;
++			// Drawn after him by a spring that never swings over, a little ahead of where he is: no start, stop or end of the place has an edge
++			auto pace = [&](float &at, float &v, float to_, float his, float low, float high) {
++				const float often = 3.0f, goal = CLIP(to_ + 0.5f * his, low, high);
++				for (float left = s; left > 0; left -= 0.005f) {
++					const float t = MIN(left, 0.005f);
++					v += (often * often * (goal - at) - 2 * often * v) * t;
++					v = CLIP(v, -140.0f, 140.0f);
++					at += v * t;
++				}
 +			};
-+			go.x += pace(dx, go.ax, go.vx);
-+			go.y += pace(dy, go.ay, go.vy);
++			Common::Point low(-9999, -9999), high(9999, 9999);
++			clampCameraPos(&low);
++			clampCameraPos(&high);
++			pace(go.x, go.vx, to.x, go.ax, low.x, high.x);
++			pace(go.y, go.vy, to.y, go.ay, low.y, high.y);
 +			camera._cur.x = (int)floorf(go.x + 0.5f);
 +			camera._cur.y = (int)floorf(go.y + 0.5f);
 +			clampCameraPos(&camera._cur);
-+			camera._dest = walks && fabsf(dx) < 30 && fabsf(dy) < 30 ? camera._cur : to; // scripts wait for the two to be the same
-+			if (!walks && fabsf(to.x - go.x) < 1.2f && fabsf(to.y - go.y) < 1.2f) {
-+				camera._cur = to;
-+				go.x = to.x;
-+				go.y = to.y;
++			camera._dest = fabsf(dx) < 34 && fabsf(dy) < 34 ? camera._cur : to; // scripts wait for the two to be the same
++			if (!walks && fabsf(to.x - go.x) < 0.5f && fabsf(to.y - go.y) < 0.5f && fabsf(go.vx) + fabsf(go.vy) < 2)
 +				go.on = false;
-+			}
 +		} else {
 +			camera._dest = camera._cur;
 +		}
@@ -56619,7 +56642,7 @@ index 4e8ea57e..3794b9fd 100644
  	void clearRadioChatter();
  	int  clearMixerBuffer();
 diff --git a/engines/scumm/input.cpp b/engines/scumm/input.cpp
-index 3525910f..9ead9a46 100644
+index 3525910f..137cc507 100644
 --- a/engines/scumm/input.cpp
 +++ b/engines/scumm/input.cpp
 @@ -28,6 +28,7 @@
@@ -56707,16 +56730,15 @@ index 3525910f..9ead9a46 100644
  
  		if (_renderMode == Common::kRenderHercA || _renderMode == Common::kRenderHercG) {
  			_mouse.x -= (kHercWidth - _screenWidth * 2) / 2;
-@@ -255,6 +289,8 @@ void ScummEngine::parseEvent(Common::Event event) {
+@@ -255,6 +289,7 @@ void ScummEngine::parseEvent(Common::Event event) {
  			_mouse.y -= _macScreenDrawOffset;
  		}
  
-+		if (_rmWide && _currentRoom && Remaster::g_state.interactive && !Remaster::g_menu.open)
-+			rmUnderMouse(false);
++		// (what lies under it is looked up once for each picture, see rmTick(), and not for each of its thousand messages a second)
  		break;
  	case Common::EVENT_LBUTTONUP:
  		_leftBtnPressed &= ~msDown;
-@@ -384,7 +420,23 @@ void ScummEngine_v0::processInput() {
+@@ -384,7 +419,23 @@ void ScummEngine_v0::processInput() {
  
  #ifdef ENABLE_SCUMM_7_8
  void ScummEngine_v7::processInput() {
@@ -56740,7 +56762,7 @@ index 3525910f..9ead9a46 100644
  
  	if (_skipVideo && !_smushActive) {
  		abortCutscene();
-@@ -401,6 +453,10 @@ void ScummEngine::processInput() {
+@@ -401,6 +452,10 @@ void ScummEngine::processInput() {
  	//
  	// Clip the mouse coordinates, and compute _virtualMouse.x (and clip it, too)
  	//
@@ -56751,7 +56773,7 @@ index 3525910f..9ead9a46 100644
  	if (_mouse.x < 0)
  		_mouse.x = 0;
  	if (_mouse.x > _screenWidth-1)
-@@ -411,7 +467,7 @@ void ScummEngine::processInput() {
+@@ -411,7 +466,7 @@ void ScummEngine::processInput() {
  		_mouse.y = _screenHeight-1;
  
  	VirtScreen *vs = &_virtscr[kMainVirtScreen];
@@ -56760,7 +56782,7 @@ index 3525910f..9ead9a46 100644
  	_virtualMouse.y = _mouse.y - vs->topline;
  	if (_game.version >= 7)
  		_virtualMouse.y += _screenTop;
-@@ -575,10 +631,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
+@@ -575,10 +630,13 @@ void ScummEngine_v7::processKeyboard(Common::KeyState lastKeyHit) {
  	// a version dialog, unless VAR_VERSION_KEY is set to 0. However, the COMI
  	// version string is hard coded in the engine, hence we don't invoke
  	// versionDialog for it. Dig/FT version strings are partly hard coded, too.
@@ -57177,7 +57199,7 @@ index a3758d7f..5afbb845 100644
  		table[i] = i;
 diff --git a/engines/scumm/remaster.cpp b/engines/scumm/remaster.cpp
 new file mode 100644
-index 00000000..6615b02d
+index 00000000..dbf5d385
 --- /dev/null
 +++ b/engines/scumm/remaster.cpp
 @@ -0,0 +1,1900 @@
@@ -57677,8 +57699,8 @@ index 00000000..6615b02d
 +	rmFindGround();
 +	rs.scrollX = vs.xstart - _rmBorder;
 +	rs.scrollY = _screenTop;
-+	rs.scrollFineX = _rmFollow.on ? CLIP(_rmFollow.x - camera._cur.x, -1.0f, 1.0f) : 0;
-+	rs.scrollFineY = _rmFollow.on ? CLIP(_rmFollow.y - camera._cur.y, -1.0f, 1.0f) : 0;
++	rs.scrollFineX = _rmFollow.who ? CLIP(_rmFollow.x - camera._cur.x, -1.0f, 1.0f) : 0;
++	rs.scrollFineY = _rmFollow.who ? CLIP(_rmFollow.y - camera._cur.y, -1.0f, 1.0f) : 0;
 +	rs.numActors = 0;
 +	memset(rs.mask, 0, sizeof(rs.mask));
 +
