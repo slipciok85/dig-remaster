@@ -1,6 +1,6 @@
 """lib.py : where a face is a smear and no clear head of the same film is near, the most alike clear head out of all films of the same person takes its place.  python3 lib.py film:first:last ... -> /dev/shm/m/lib.pkl  {film: {drawing: as in bake.pkl, with 'film' of the clear head}}"""
 from bake import *
-O_=pickle.load(open('/dev/shm/m/bake.pkl','rb')); FL={i:(set(o[0]),np.asarray(o[1]),np.asarray(o[2])) for i,o in O_.items()}; del O_
+FL={i:(set(o[0]),np.asarray(o[1]),np.asarray(o[2])) for i,o in pickle.load(open('/dev/shm/m/R/flags.pkl','rb')).items()} # which drawings of each film have another head, are good, are held
 SH=pickle.load(open('sharp.pkl','rb')); BG=np.float32((96,104,116)); C=84 # half a crop
 def crop(F,j,c=None,half=C):
     "multiplied colours and cover around the head, and the corner"

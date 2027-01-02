@@ -12,18 +12,33 @@ def pack_(P,crf=24):
     b=p.stdout; o=32; R=[]
     while o<len(b): n=struct.unpack_from('<I',b,o)[0]; R.append(b[o+12:o+12+n]); o+=12+n
     assert len(R)==len(P),(len(R),len(P)); return R
+def tips(D,was,X,Y,w,h):
+    "long hair that flew out of the cut-out, and hangs on nothing now"
+    m=((was[...,:3].max(2)<62)&(was[...,3]>150)).astype(np.uint8); m[Y:Y+h,X:X+w]=0; n,l=cv2.connectedComponents(m); gone=np.zeros(m.shape,np.uint8)
+    for k in range(1,n):
+        q=l==k
+        if q.sum()<12: continue
+        r=[]
+        if X>0: y=np.where(q[Y:Y+h,X-1])[0]; r+=list(D[Y+y,X,3])
+        if X+w<m.shape[1]: y=np.where(q[Y:Y+h,X+w])[0]; r+=list(D[Y+y,X+w-1,3])
+        if Y>0: x=np.where(q[Y-1,X:X+w])[0]; r+=list(D[Y,X+x,3])
+        if r and np.mean(np.array(r)<60)>.5: gone|=q.astype(np.uint8)
+    if gone.any(): g=cv2.dilate(gone,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)))>0; g[Y:Y+h,X:X+w]=False; D[g,3]=0; D[g,:3]=90
+    return int(gone.sum())
 def work(a):
     i,R=a; T=Takes(SRC); t=T.T[i]; n=t['n']; out={}
-    for s in sorted({j//12 for j in R if SRC==IN or 'film' in R[j]}):
-        a0,b0=s*12,min(n,s*12+12); c,al=T.draw(t,a0,b0); D=np.concatenate([c,al[...,None]],3)
+    only=R; R=pickle.load(open('/dev/shm/m/R/%d.pkl'%i,'rb'))
+    for s in sorted({j//12 for j in only}):
+        a0,b0=s*12,min(n,s*12+12); c,al=T.draw(t,a0,b0); D=np.concatenate([c,al[...,None]],3); was=D.copy()
         for j in range(a0,b0):
             if j not in R: continue
             d=R[j]; px=d['px'].astype(np.float32); al_=px[...,3:]; col=np.where(al_>0,px[...,:3]*255/np.maximum(al_,1),90).clip(0,255); X,Y=d['x']-t['x0'],d['y']-t['y0']; h,w=px.shape[:2]; D[j-a0,Y:Y+h,X:X+w]=np.dstack([col,al_]).round().astype(np.uint8)
+            if t['person']==2 and 'film' in d: tips(D[j-a0],was[j-a0],X,Y,w,h)
         out[s]=pack_(D)
     return i,out
-IN=sys.argv[1] if len(sys.argv)>1 else ''; SRC=sys.argv[3] if len(sys.argv)>3 else IN # SRC: the films before any change, if IN has some of the heads already: only the dozens with heads out of other films are packed anew
+IN=sys.argv[1] if len(sys.argv)>1 else ''; SRC=sys.argv[3] if len(sys.argv)>3 else IN # SRC: the films before any change, if IN has heads already. A fourth one: {film: drawings}, only their dozens are packed anew
 if __name__=='__main__':
-    OUT=sys.argv[2]; B=pickle.load(open('/dev/shm/m/bake_all.pkl','rb')); T=Takes(IN); W=[(i,o[0]) for i,o in B.items() if o[0] and (SRC==IN or any('film' in d for d in o[0].values()))]; W.sort(key=lambda q:-len(q[1]))
+    OUT=sys.argv[2]; T=Takes(IN); H=pickle.load(open('/dev/shm/m/R/flags.pkl','rb')); W=list(pickle.load(open(sys.argv[4],'rb')).items()) if len(sys.argv)>4 else [(i,h[0]) for i,h in H.items() if h[0]]; W.sort(key=lambda q:-len(q[1]))
     with mp.Pool(2) as Q: N=dict(Q.imap_unordered(work,W))
     f=open(IN,'rb'); first=min(int(t['off'][0]) for t in T.T); head=bytearray(f.read(first)); g=open(OUT,'wb'); g.write(head); at=first; order=sorted(T.T,key=lambda t:int(t['off'][0])); tab={}
     for t in order:

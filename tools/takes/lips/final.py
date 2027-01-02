@@ -5,7 +5,7 @@ from choose import *
 E_=pickle.load(open('/home/claude/work/lips/eyes.pkl','rb'))
 EX={f['id']:f for f in pickle.load(open('/home/claude/work/lips/faces_exact.pkl','rb'))}
 def one(a):
-    o,R=a; i=o['id']; T=Takes(); t=T.T[i]; n=t['n']; p=t['person']; kind=t['kind']; F=Film(T,t); K=Look(F); Q_=Refs(T,p); loop=kind in (0,1,15,2,3); wrap='wrap' if loop else 'nearest'; o['more']=np.zeros((n,2),int); tones=[]; ok=np.zeros((n,3),bool); old={k:np.array(o[k]).copy() for k in ('m','sight','share','quiet','gone','lids')}
+    o,R=a; i=o['id']; p_='/dev/shm/m/R/%d.pkl'%i; R=pickle.load(open(p_,'rb')) if __import__('os').path.exists(p_) else {}; T=Takes(); t=T.T[i]; n=t['n']; p=t['person']; kind=t['kind']; F=Film(T,t); K=Look(F); Q_=Refs(T,p); loop=kind in (0,1,15,2,3); wrap='wrap' if loop else 'nearest'; o['more']=np.zeros((n,2),int); tones=[]; ok=np.zeros((n,3),bool); old={k:np.array(o[k]).copy() for k in ('m','sight','share','quiet','gone','lids')}
     for j,d in R.items():
         k=d['k']; Z=d['Z']; s_=old if d.get('film',i)==i else EX[d['film']]
         for b in range(3): o['m'][j,b]=(A3(s_['m'][k,b])@Z)[:2] if np.any(s_['m'][k][b]) else 0; o['sight'][j,b]=s_['sight'][k,b]
@@ -42,8 +42,8 @@ def one(a):
                 if o['score'][k,b]<.6: o['m'][k,b]=0
     o['share'][:,0]=np.where(mouth,255,0); o['quiet']=ramp(quiet,3); return o,(len(R),bad,int(eyes.sum()))
 if __name__=='__main__':
-    L=pickle.load(open('faces_exact.pkl','rb')); B=pickle.load(open('/dev/shm/m/bake_all.pkl','rb')); T=Takes()
-    with mp.Pool(2,maxtasksperchild=10) as Q: Z=list(Q.imap_unordered(one,[(o,B[o['id']][0] if o['id'] in B else {}) for o in L]))
+    L=pickle.load(open('faces_exact.pkl','rb')); T=Takes()
+    with mp.Pool(2,maxtasksperchild=10) as Q: Z=list(Q.imap_unordered(one,[(o,None) for o in L]))
     L=sorted([o for o,_ in Z],key=lambda o:o['id']); pickle.dump(L,open('faces.pkl','wb')); import collections; D=collections.defaultdict(lambda:np.zeros(4)); print('not there after all',sum(w[1] for _,w in Z))
     for o in L: t=T.T[o['id']]; D[('suit ' if t['person']>2 else '')+KIND[t['kind']]+' '+SIGHT[t['sight']]]+=[o['n'],(o['share'][:,0]>0).sum(),(o['quiet']>0).sum(),(o['share'][:,2]>0).sum()]
     for k in sorted(D): print('%-20s drawings %5d mouth %3d%% while silent %3d%% eyes %3d%%'%(k,D[k][0],*(100*D[k][1:]/D[k][0])))
